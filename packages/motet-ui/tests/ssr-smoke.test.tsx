@@ -27,6 +27,11 @@ const requiredProps: Record<string, object> = {
   },
   PromptStarterGrid: { onSelect: () => {} },
   CommandPalette: { open: true, onOpenChange: () => {}, items: [] },
+  DataTable: { rows: [], columns: [] },
+  Select: { options: [] },
+  Pagination: { page: 1, pageCount: 1, onPageChange: () => {} },
+  EmptyState: { title: 'Empty' },
+  Breadcrumbs: { items: [] },
 }
 
 describe('SSR smoke', () => {
@@ -65,6 +70,11 @@ describe('SSR smoke', () => {
         'ModelSelector',
         'PromptStarterGrid',
         'CommandPalette',
+        'DataTable',
+        'Select',
+        'Pagination',
+        'EmptyState',
+        'Breadcrumbs',
       ]),
     )
     console.info(`SSR smoke mounted: ${names.join(', ')}`)
