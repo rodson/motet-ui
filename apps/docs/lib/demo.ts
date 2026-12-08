@@ -82,6 +82,11 @@ const CJK = '\\u2E80-\\u9FFF\\uF900-\\uFAFF\\uFE30-\\uFE4F\\uFF00-\\uFFEF'
  */
 const STREAM_CHUNK = new RegExp(`[${CJK}]{1,2}\\s*|[^\\s${CJK}]+\\s*|\\s+`, 'g')
 
+/** Splits text into the chunks it streams in: words, or character pairs for CJK. */
+export function splitStreamChunks(text: string): string[] {
+  return text.match(STREAM_CHUNK) ?? []
+}
+
 export function buildFrames(script: DemoScript): Frame[] {
   const frames: Frame[] = [
     { phase: 'idle', input: '', prompt: null, parts: EMPTY_PARTS, hold: 900 },
@@ -142,7 +147,7 @@ export function buildFrames(script: DemoScript): Frame[] {
   const sources: ChatMessagePart[] = script.sources.length
     ? [{ type: 'sources', sources: script.sources }]
     : []
-  const words = script.reply.match(STREAM_CHUNK) ?? []
+  const words = splitStreamChunks(script.reply)
   let text = ''
   for (const word of words) {
     text += word

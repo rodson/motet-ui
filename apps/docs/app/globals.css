@@ -46,6 +46,12 @@ html[data-mt-theme='obsidian'] {
   --docs-dot: rgba(255, 255, 255, 0.07); /* dot-grid */
   --docs-subtle: #71717a; /* text-tertiary */
   --docs-glow: rgba(255, 255, 255, 0.05);
+  /* Callouts: neutral for info and ideas, Motet's status colours otherwise. */
+  --color-fd-info: #a1a1aa; /* text-secondary */
+  --color-fd-idea: #a1a1aa; /* text-secondary */
+  --color-fd-success: #10a37f; /* status-success */
+  --color-fd-warning: #f59e0b; /* status-warning */
+  --color-fd-error: #ef4444; /* status-danger */
 }
 
 html[data-mt-theme='paper'] {
@@ -69,6 +75,11 @@ html[data-mt-theme='paper'] {
   --docs-dot: rgba(13, 13, 13, 0.07); /* dot-grid */
   --docs-subtle: #71717a; /* text-tertiary */
   --docs-glow: rgba(13, 13, 13, 0.035);
+  --color-fd-info: #52525b; /* text-secondary */
+  --color-fd-idea: #52525b; /* text-secondary */
+  --color-fd-success: #0d8c6d; /* status-success */
+  --color-fd-warning: #d97706; /* status-warning */
+  --color-fd-error: #dc2626; /* status-danger */
 }
 
 /* Fumadocs tints its sidebar separately in dark mode (neutral.css, id selector). */
