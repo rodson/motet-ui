@@ -1,0 +1,30 @@
+/*
+ * Motet stylesheet entry. Compiled to `dist/styles.css` by
+ * `scripts/build-styles.mjs`; tests import it directly, so both go through the
+ * same PostCSS pipeline (`@tailwindcss/postcss` + `scripts/scope-styles.mjs`).
+ *
+ * Layers, in order:
+ * - `theme` — Tailwind's theme variables, re-rooted on `.motet`. Utilities read
+ *   them (`--spacing`, radii, text sizes); nothing else does.
+ * - `base` — Motet's preflight (scoped), `--mt-*` tokens and base rules.
+ * - `components` — every utility the library uses, compiled into the
+ *   `components.motet` sublayer. It sorts *before* Tailwind's `utilities`
+ *   layer, so a host app's own utilities win at equal specificity and
+ *   `className` overrides work without the host configuring anything.
+ * - `utilities` — reserved for the host; Motet never emits into it.
+ *
+ * Consumers import `motet-ui/styles.css` once and put `className="motet"` (or
+ * `<MotetProvider>`) on the root element.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base.motet-preflight);
+@import './tokens.css' layer(base.motet-tokens);
+@import './base.css' layer(base.motet-base);
+@import 'tailwindcss/utilities.css' layer(components.motet);
+
+/* Compile only the utilities the library itself uses. Tailwind resolves
+ * `@source` against this file, so the glob reaches `src/` and nothing outside
+ * the package; a consumer's tree is never scanned. */
+@source '../**/*.tsx';

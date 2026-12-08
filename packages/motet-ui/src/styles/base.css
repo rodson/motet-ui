@@ -1,0 +1,124 @@
+/*
+ * Motet base layer.
+ *
+ * Scoped under `.motet`: nothing here may restyle the host page. Motet's copy
+ * of Tailwind's preflight is imported separately (see `index.css`) and scoped
+ * by `scripts/scope-styles.mjs`.
+ */
+
+.motet {
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  background-color: var(--mt-bg-canvas);
+  color: var(--mt-text-primary);
+  border-color: var(--mt-border-subtle);
+}
+
+.motet code,
+.motet pre,
+.motet kbd {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.motet ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.motet ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.motet ::-webkit-scrollbar-thumb {
+  background: var(--mt-border-default);
+  border-radius: 9999px;
+}
+
+.motet ::-webkit-scrollbar-thumb:hover {
+  background: var(--mt-border-strong);
+}
+
+.motet-bg-dot-grid {
+  background-image: radial-gradient(var(--mt-dot-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes motet-thinking-shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.motet-text-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--mt-shimmer-base) 0%,
+    var(--mt-shimmer-base) 35%,
+    var(--mt-shimmer-peak) 50%,
+    var(--mt-shimmer-base) 65%,
+    var(--mt-shimmer-base) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: motet-thinking-shimmer 2.2s linear infinite;
+}
+
+@keyframes motet-cursor-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.motet-streaming-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background-color: var(--mt-text-primary);
+  animation: motet-cursor-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes motet-voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.motet-animate-voice-bar {
+  animation: motet-voice-bar 1.05s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes motet-fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motet-animate-fade-in {
+  animation: motet-fade-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

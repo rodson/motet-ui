@@ -1,0 +1,7 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+
+# esbuild (via tsup and vitest) needs its install script to pick the right native binary.
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,99 @@
+/*
+ * Motet design tokens.
+ *
+ * Every custom property is namespaced `--mt-*` so it can never collide with a
+ * host application's own variables. Themes are selected by the `data-mt-theme`
+ * attribute on the `.motet` root: the bare `.motet` class is Obsidian (dark),
+ * `.motet[data-mt-theme='paper']` is Paper (light).
+ *
+ * Values are copied verbatim from the source design.
+ */
+
+.motet {
+  color-scheme: dark;
+
+  --mt-bg-canvas: #09090b;
+  --mt-bg-sidebar: #0d0d0f;
+  --mt-bg-surface: #121215;
+  --mt-bg-elevated: #18181c;
+  --mt-bg-subtle: #1e1e23;
+  --mt-bg-hover: #24242a;
+  --mt-bg-active: #2c2c34;
+  --mt-bg-composer: #141418;
+  --mt-bg-user-bubble: #232329;
+  --mt-bg-code: #0e0e11;
+  --mt-bg-code-header: #16161a;
+
+  --mt-border-subtle: rgba(255, 255, 255, 0.06);
+  --mt-border-default: rgba(255, 255, 255, 0.11);
+  --mt-border-strong: rgba(255, 255, 255, 0.2);
+
+  --mt-text-primary: #f5f5f7;
+  --mt-text-secondary: #a1a1aa;
+  --mt-text-tertiary: #71717a;
+  --mt-text-muted: #52525b;
+
+  --mt-accent-solid: #ffffff;
+  --mt-accent-solid-hover: #e4e4e7;
+  --mt-accent-solid-fg: #09090b;
+
+  --mt-status-success: #10a37f;
+  --mt-status-success-bg: rgba(16, 163, 127, 0.14);
+  --mt-status-warning: #f59e0b;
+  --mt-status-warning-bg: rgba(245, 158, 11, 0.14);
+  --mt-status-danger: #ef4444;
+  --mt-status-danger-bg: rgba(239, 68, 68, 0.14);
+  --mt-status-reasoning: #e4e4e7;
+  --mt-status-reasoning-bg: rgba(255, 255, 255, 0.08);
+
+  --mt-shadow-composer:
+    0 12px 40px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  --mt-shadow-popover: 0 18px 50px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  --mt-dot-grid: rgba(255, 255, 255, 0.07);
+  --mt-shimmer-base: #71717a;
+  --mt-shimmer-peak: #f5f5f7;
+}
+
+.motet[data-mt-theme='paper'] {
+  color-scheme: light;
+
+  --mt-bg-canvas: #ffffff;
+  --mt-bg-sidebar: #f9f9fa;
+  --mt-bg-surface: #ffffff;
+  --mt-bg-elevated: #f7f7f8;
+  --mt-bg-subtle: #f1f1f4;
+  --mt-bg-hover: #ebebef;
+  --mt-bg-active: #e2e2e8;
+  --mt-bg-composer: #ffffff;
+  --mt-bg-user-bubble: #f4f4f6;
+  --mt-bg-code: #f7f7f9;
+  --mt-bg-code-header: #efeff2;
+
+  --mt-border-subtle: rgba(13, 13, 13, 0.06);
+  --mt-border-default: rgba(13, 13, 13, 0.11);
+  --mt-border-strong: rgba(13, 13, 13, 0.22);
+
+  --mt-text-primary: #0d0d0d;
+  --mt-text-secondary: #52525b;
+  --mt-text-tertiary: #71717a;
+  --mt-text-muted: #a1a1aa;
+
+  --mt-accent-solid: #0d0d0d;
+  --mt-accent-solid-hover: #27272a;
+  --mt-accent-solid-fg: #ffffff;
+
+  --mt-status-success: #0d8c6d;
+  --mt-status-success-bg: rgba(16, 163, 127, 0.1);
+  --mt-status-warning: #d97706;
+  --mt-status-warning-bg: rgba(217, 119, 6, 0.1);
+  --mt-status-danger: #dc2626;
+  --mt-status-danger-bg: rgba(220, 38, 38, 0.1);
+  --mt-status-reasoning: #18181b;
+  --mt-status-reasoning-bg: rgba(13, 13, 13, 0.06);
+
+  --mt-shadow-composer: 0 8px 30px -10px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --mt-shadow-popover: 0 16px 40px -10px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(13, 13, 13, 0.07);
+  --mt-dot-grid: rgba(13, 13, 13, 0.07);
+  --mt-shimmer-base: #71717a;
+  --mt-shimmer-peak: #0d0d0d;
+}
