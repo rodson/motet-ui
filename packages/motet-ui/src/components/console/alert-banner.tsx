@@ -46,7 +46,7 @@ export const AlertBanner = forwardRef<HTMLDivElement, AlertBannerProps>(function
       ref={ref}
       role={tone === 'warning' || tone === 'danger' ? 'alert' : 'status'}
       className={cn(
-        'flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border px-4 py-3.5',
+        'motet-stack-row flex justify-between gap-3 rounded-2xl border px-4 py-3.5',
         wrapper,
         className,
       )}
@@ -65,7 +65,7 @@ export const AlertBanner = forwardRef<HTMLDivElement, AlertBannerProps>(function
       </div>
 
       {(action || dismissible) && (
-        <div className="flex items-center gap-2 shrink-0 pl-7 sm:pl-0">
+        <div className="flex items-center gap-2 shrink-0 motet-lead-indent">
           {action}
           {dismissible && (
             <button

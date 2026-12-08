@@ -86,6 +86,26 @@ describe('shipped stylesheet', () => {
     expect(defaults).toContain('.motet *')
   })
 
+  it('declares the responsive layout classes in the base sublayer with their media blocks', () => {
+    const inBase = (selector: string, query?: string) => {
+      let hit = false
+      shipped.root.walkRules((rule) => {
+        if (layerOf(rule) !== 'components.motet-base' || !rule.selectors.includes(selector)) return
+        const parent = rule.parent as AtRule
+        const q = parent.type === 'atrule' && parent.name === 'media' ? parent.params.replace(/\s+/g, ' ') : undefined
+        if (q === query) hit = true
+      })
+      return hit
+    }
+    for (const cls of ['stack-row', 'toolbar-row', 'search-field', 'reveal-inline-flex', 'reveal-inline', 'display-type', 'lead-indent']) {
+      expect(inBase(`.motet-${cls}`), cls).toBe(true)
+    }
+    for (const cls of ['stack-row', 'search-field', 'reveal-inline-flex', 'reveal-inline', 'display-type', 'lead-indent']) {
+      expect(inBase(`.motet-${cls}`, '(min-width: 40rem)'), `${cls} @40rem`).toBe(true)
+    }
+    expect(inBase('.motet-toolbar-row', '(min-width: 64rem)')).toBe(true)
+  })
+
   it('does not emit a stray `.container` utility from prop names in source', () => {
     // `MotetPortal` has a `container` prop; Tailwind sees the word as a candidate.
     // `@source not inline('container')` in index.css must keep it out.

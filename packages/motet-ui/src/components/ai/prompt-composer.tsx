@@ -198,7 +198,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
           <div className="ml-auto flex items-center gap-2">
             <span
               aria-hidden="true"
-              className="hidden sm:inline font-mono text-[11px] text-[var(--mt-text-tertiary)]"
+              className="motet-reveal-inline font-mono text-[11px] text-[var(--mt-text-tertiary)]"
             >
               {isStreaming ? 'Generating' : '↵ Send'}
             </span>

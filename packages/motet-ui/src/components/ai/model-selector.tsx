@@ -234,7 +234,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
           </span>
           <span className="font-medium tracking-tight">{selected?.name ?? 'Select model'}</span>
           {!compact && selected?.tag && (
-            <span className="hidden sm:inline-flex rounded-full bg-[var(--mt-bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--mt-text-secondary)]">
+            <span className="motet-reveal-inline-flex rounded-full bg-[var(--mt-bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--mt-text-secondary)]">
               {selected.tag}
             </span>
           )}

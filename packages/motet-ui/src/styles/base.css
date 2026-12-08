@@ -136,3 +136,58 @@
   display: contents;
   background-color: transparent;
 }
+
+/* Responsive switches live here, not in `flex-col sm:flex-row`-style utility
+ * pairs: a host's `utilities` layer beats Motet's `components.motet` layer, so
+ * a host `.flex-col` would win at every width. The host never emits `.motet-*`.
+ * Because these sit in the base sublayer, host utilities cannot override them;
+ * use unlayered CSS for that. */
+.motet-stack-row {
+  flex-direction: column;
+}
+.motet-toolbar-row {
+  flex-direction: column;
+}
+.motet-search-field {
+  width: 100%;
+}
+.motet-reveal-inline-flex,
+.motet-reveal-inline {
+  display: none;
+}
+.motet-display-type {
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+}
+.motet-lead-indent {
+  padding-left: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+  .motet-stack-row {
+    flex-direction: row;
+    align-items: center;
+  }
+  .motet-search-field {
+    width: 240px;
+  }
+  .motet-reveal-inline-flex {
+    display: inline-flex;
+  }
+  .motet-reveal-inline {
+    display: inline;
+  }
+  .motet-display-type {
+    font-size: var(--text-4xl);
+  }
+  .motet-lead-indent {
+    padding-left: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .motet-toolbar-row {
+    flex-direction: row;
+    align-items: center;
+  }
+}

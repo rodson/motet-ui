@@ -39,7 +39,7 @@ export const VoiceWave = forwardRef<HTMLDivElement, VoiceWaveProps>(function Voi
     <div
       ref={ref}
       className={cn(
-        'flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-5 py-4 w-full',
+        'motet-stack-row flex items-center justify-between gap-4 rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-5 py-4 w-full',
         className,
       )}
       {...props}

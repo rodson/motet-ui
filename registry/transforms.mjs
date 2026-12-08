@@ -174,6 +174,17 @@ export function cssFromBase(css) {
           `base.css: '${selectors.join(', ')}' is neither a standalone .motet-* rule nor scoped to the .motet root`,
         )
       }
+    } else if (node.type === 'atrule' && node.name === 'media') {
+      const query = `@media ${collapse(node.params)}`
+      const rules = layer[query] ?? {}
+      node.each((child) => {
+        const selectors = child.type === 'rule' ? child.selectors.map(collapse) : []
+        if (!selectors.length || !selectors.every((selector) => STANDALONE.test(selector))) {
+          throw new Error(`base.css: ${query} may only hold standalone .motet-* rules`)
+        }
+        rules[selectors.join(', ')] = declarations(child)
+      })
+      layer[query] = rules
     } else if (node.type === 'atrule') {
       throw new Error(`base.css: unexpected @${node.name}; teach cssFromBase where it belongs`)
     }

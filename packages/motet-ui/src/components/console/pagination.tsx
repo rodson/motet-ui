@@ -27,7 +27,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
       ref={ref}
       aria-label="Pagination"
       className={cn(
-        'flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--mt-text-secondary)]',
+        'motet-stack-row flex items-center justify-between gap-3 text-xs text-[var(--mt-text-secondary)]',
         className,
       )}
       {...props}

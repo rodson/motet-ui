@@ -11,7 +11,7 @@ export interface TypographyProps extends HTMLAttributes<HTMLElement> {
 
 const variantStyles: Record<TypographyVariant, string> = {
   display:
-    'text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-[1.15] text-[var(--mt-text-primary)]',
+    'motet-display-type font-semibold tracking-[-0.03em] text-[var(--mt-text-primary)]',
   title: 'text-2xl font-semibold tracking-tight text-[var(--mt-text-primary)]',
   subtitle: 'text-xl font-semibold tracking-tight text-[var(--mt-text-primary)]',
   body: 'text-sm text-[var(--mt-text-secondary)]',

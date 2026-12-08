@@ -114,6 +114,8 @@ registry 按 shadcn 的方式把设计令牌写入你的全局 CSS：`:root` 上
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
+例外是 Motet 中少数响应式布局切换：它们放在 base 子层里，这样宿主自己的工具类就不会破坏它们。`flex-row` 之类的工具类无法覆盖它们，请改写不分层的 CSS。原因见[样式表顺序](./getting-started.mdx#layer-order)。
+
 ## 不要这样做 [#dont]
 
 - **不要把覆盖写在 `@layer base` 里。** 它会输给 Motet 自己的声明，而且没有任何提示（见上表）。

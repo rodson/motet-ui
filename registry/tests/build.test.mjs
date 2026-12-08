@@ -278,8 +278,21 @@ describe('tokens and styles', () => {
         '.motet-streaming-cursor',
         '.motet-text-shimmer',
         '.motet[data-motet-portal]',
+        '.motet-stack-row',
+        '.motet-toolbar-row',
+        '.motet-search-field',
+        '.motet-reveal-inline-flex, .motet-reveal-inline',
+        '.motet-display-type',
+        '.motet-lead-indent',
+        '@media (min-width: 40rem)',
+        '@media (min-width: 64rem)',
       ].sort(),
     )
+    expect(layer['@media (min-width: 40rem)']['.motet-stack-row']).toEqual({
+      'flex-direction': 'row',
+      'align-items': 'center',
+    })
+    expect(layer['@media (min-width: 64rem)']['.motet-toolbar-row']).toMatchObject({ 'flex-direction': 'row' })
     expect(layer['.motet-streaming-cursor']).toMatchObject({
       animation: 'motet-cursor-pulse 0.9s ease-in-out infinite',
       'background-color': 'var(--mt-text-primary)',

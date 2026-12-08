@@ -114,6 +114,8 @@ For a one-off change to a single component, pass `className`. Your Tailwind util
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
+The exception is Motet's few responsive layout switches, which live in the base sublayer so a host's own utilities cannot break them. A utility such as `flex-row` does not override those; write unlayered CSS instead. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
+
 ## What not to do [#dont]
 
 - **Don't put overrides in `@layer base`.** They lose to Motet's declarations without any warning (see the table above).

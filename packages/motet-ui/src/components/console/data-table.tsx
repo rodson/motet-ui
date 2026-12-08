@@ -175,10 +175,10 @@ function DataTableInner<T extends { id: string }>(
 
   return (
     <div ref={ref} className={cn('flex flex-col gap-3 w-full', className)} {...props}>
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="motet-toolbar-row flex justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
           {searchFilter && (
-            <div className="flex items-center gap-2 rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-3 h-9 w-full sm:w-[240px] focus-within:border-[var(--mt-text-primary)] transition-colors">
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-3 h-9 motet-search-field focus-within:border-[var(--mt-text-primary)] transition-colors">
               <Search
                 className="h-3.5 w-3.5 text-[var(--mt-text-tertiary)] shrink-0"
                 aria-hidden="true"

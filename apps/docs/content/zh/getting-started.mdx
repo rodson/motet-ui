@@ -98,6 +98,8 @@ export default function Page() {
 
 Motet 的全部 CSS 都放在 Tailwind 的 `components` 层里，位于名为 `components.motet-*` 的子层中。你的工具类在 `utilities` 层，排在它后面，所以总是你的工具类胜出：在 Motet 组件上写 `className="p-10"`，就能覆盖组件自带的内边距，与文件加载的先后无关。
 
+有少数布局规则是有意为之的例外。响应式切换（在 `40rem` 处由纵向变横向的堆叠布局、在 `64rem` 处变横向的工具栏、会变宽的搜索框、按宽度出现的提示文字、展示标题的字号）来自 Motet 的 base 子层 `components.motet-base`，写成 `.motet-*` 类。如果它们是 `components.motet` 里的工具类，任何宿主只要生成了 `.flex-col`，就会在所有宽度下压过旁边的 `lg:flex-row`。代价是宿主的工具类（例如 `className="flex-row"`）无法覆盖它们。要改这些规则，请使用不在任何层里的 CSS，做法与覆盖设计令牌相同。
+
 前提是浏览器读到 Motet 样式表之前，层的顺序 `theme, base, components, utilities` 已经声明过，因为 CSS 以每个层第一次出现的位置来确定顺序。`@import 'tailwindcss'` 会先声明这个顺序，Motet 的样式表也会。下面两种写法都没有问题：
 
 ```css title="app/globals.css"
