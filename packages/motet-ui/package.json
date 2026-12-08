@@ -3,12 +3,28 @@
   "version": "0.1.0",
   "description": "Monochrome React UI components for AI chat surfaces and the developer console around them.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rodson/motet-ui.git",
+    "directory": "packages/motet-ui"
+  },
+  "homepage": "https://rodson.github.io/motet-ui/",
+  "bugs": {
+    "url": "https://github.com/rodson/motet-ui/issues"
+  },
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "tailwindcss"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "exports": {
     ".": {
