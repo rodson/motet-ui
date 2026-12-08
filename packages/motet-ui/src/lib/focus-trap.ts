@@ -19,15 +19,25 @@ function getTabbables(container: HTMLElement): HTMLElement[] {
  * container itself); on deactivation or unmount the previously focused element
  * gets focus back if it is still in the document. Nested traps are ordered by
  * activation: only the top-most one handles Tab.
+ *
+ * `returnFocusRef`, when it holds an element, replaces `document.activeElement`
+ * as the return target: React applies `autoFocus` before effects run, so a
+ * caller that wants the trigger back must capture it during render.
  */
-export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElement | null>): void {
+export function useFocusTrap(
+  active: boolean,
+  containerRef: RefObject<HTMLElement | null>,
+  returnFocusRef?: RefObject<HTMLElement | null>,
+): void {
   useEffect(() => {
     const container = containerRef.current
     if (!active || !container) return
 
     const layer = {}
     const unregister = pushLayer('focus', layer)
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const captured = returnFocusRef?.current ?? null
+    const previous =
+      captured ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
 
     if (!container.contains(document.activeElement)) {
       const [first] = getTabbables(container)
@@ -68,5 +78,5 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
       unregister()
       if (previous?.isConnected) previous.focus()
     }
-  }, [active, containerRef])
+  }, [active, containerRef, returnFocusRef])
 }

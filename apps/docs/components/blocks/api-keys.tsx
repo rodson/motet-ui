@@ -10,7 +10,7 @@ import {
   EmptyState,
   Input,
   Modal,
-  SegmentedControl,
+  Select,
   SlideOverDrawer,
   type DataTableColumn,
 } from 'motet-ui'
@@ -166,11 +166,10 @@ export function ApiKeysBlock() {
         ) : (
           <div className="flex flex-col gap-4">
             <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="prod-server" />
-            <SegmentedControl
-              aria-label="Expires"
-              size="sm"
+            <Select
+              label="Expires"
               value={expiry}
-              onChange={setExpiry}
+              onChange={(v) => setExpiry(v as typeof expiry)}
               options={[{ value: '30', label: '30 days' }, { value: '90', label: '90 days' }, { value: 'never', label: 'Never' }]}
             />
           </div>

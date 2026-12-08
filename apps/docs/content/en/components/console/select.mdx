@@ -65,5 +65,5 @@ The registry item also installs the small `portal`, `position`, `scroll-into-vie
 ## Notes [#notes]
 
 - The menu is portalled to `document.body` in its own `.motet` root, with the theme of the select's nearest `.motet` ancestor, so it is not clipped by `overflow: hidden`. It is as wide as the button when it opens, opens below it, and flips above it when there is no room.
-- Its `z-index` is 40, below `Modal` and `SlideOverDrawer` (50). A `Select` inside either of those opens behind the panel; do not put one there.
+- The menu opens above the panel it is in, including a `Modal` or `SlideOverDrawer`, because overlays are ordered by when they opened: the one opened last paints on top.
 - A long list is not virtualised: the menu grows with the options.

@@ -15,6 +15,7 @@ vi.mock('@floating-ui/react-dom', async (importOriginal) => {
   }
 })
 
+import { Modal } from '@/components/console/modal'
 import { useFocusTrap } from '@/lib/focus-trap'
 import { usePosition } from '@/lib/position'
 import { useEscape } from '@/lib/use-escape'
@@ -414,5 +415,31 @@ describe('stacked layers', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(outerEsc).toHaveBeenCalledTimes(1)
     expect(innerEsc).toHaveBeenCalledTimes(1)
+  })
+})
+
+function AutoFocusModalHarness() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <button onClick={() => setOpen(true)}>open-modal</button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Dialog">
+        <input aria-label="name" autoFocus />
+      </Modal>
+    </div>
+  )
+}
+
+describe('Modal focus return with an autoFocus field', () => {
+  it('returns focus to the trigger, not <body>, after closing', async () => {
+    render(<AutoFocusModalHarness />)
+    const opener = screen.getByText('open-modal')
+    opener.focus()
+    fireEvent.click(opener)
+    await waitFor(() => expect(screen.getByLabelText('name')).toHaveFocus())
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByLabelText('name')).toBeNull())
+    expect(opener).toHaveFocus()
   })
 })

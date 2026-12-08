@@ -65,5 +65,5 @@ const regions: SelectOption[] = [
 ## 说明 [#notes]
 
 - 菜单会被 portal 到 `document.body`，放在自己的 `.motet` 根元素里，主题取自该 Select 最近的 `.motet` 祖先，所以不会被 `overflow: hidden` 裁剪。它打开时与按钮等宽，位于按钮下方，空间不够时会翻到上方。
-- 它的 `z-index` 是 40，低于 `Modal` 和 `SlideOverDrawer`（50）。放在这两者里的 `Select` 会在面板后面打开，请不要这样用。
+- 菜单会在它所在的面板之上打开，包括 `Modal` 和 `SlideOverDrawer`，因为各个浮层按打开的先后叠放：最后打开的在最上面。
 - 长列表没有虚拟化：菜单高度随选项数量增长。

@@ -58,7 +58,6 @@ The registry item also installs `overlay-shell` and the small `portal`, `focus-t
 - The panel is `role="dialog"` with `aria-modal="true"`, named by the title (`aria-labelledby`) and described by `subtitle` (`aria-describedby`, only when there is one). The ids are generated.
 - Opening moves focus to the first tabbable element in the panel, the close button, unless focus is already inside. Tab and Shift+Tab wrap inside the panel; disabled controls are skipped.
 - Closing returns focus to the element that had it when the drawer opened, if it is still on the page. If you open the drawer from a table row that you re-render, that element can be gone: focus something yourself in `onClose`. Safari does not focus a button on click, so there can be nothing to return to there either.
-- Known limitation: the trap notes the focused element only after React has applied `autoFocus`. With an `autoFocus` field in the body, focus falls to the page when the drawer closes instead of returning to the trigger; return it yourself in `onClose`.
 - Escape calls `onClose`. With stacked layers, only the top one handles Escape and the Tab trap. A mouse press on the dimmed area to the left calls `onClose`; a press that starts inside the panel does not.
 - The close button is named "Close drawer". The name is English and fixed.
 - The page behind is not inert and has no `aria-hidden`, and it can still scroll. `aria-modal` asks assistive technology to ignore it, with uneven support; use `inert` on your app root if you need a guarantee.
@@ -68,4 +67,4 @@ The registry item also installs `overlay-shell` and the small `portal`, `focus-t
 
 - Portalled to `document.body` in its own `.motet` root, with the theme of the nearest `.motet` ancestor read when it opens. It renders nothing on the server.
 - The drawer opens at once; there is no slide animation, only a fade of the backdrop. The name says where it sits, not how it moves.
-- `z-index: 50`, above a `Select` menu (40): a `Select` inside a drawer opens behind it.
+- The panel and its children paint above the backdrop, and a `Select` or `Tooltip` inside the drawer opens above it.

@@ -13,3 +13,8 @@ All notable changes to `motet-ui` are recorded here, newest first. Versions foll
 - A compiled stylesheet, `motet-ui/styles.css`, scoped to `.motet`, with the `motet-ui`, `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console` entry points.
 - A shadcn registry of 37 components that installs source into a Tailwind v4 app and follows its `.dark` class.
 - A bilingual (English and Chinese) documentation site with live previews, props tables and three full-page blocks.
+
+### Fixed
+
+- Menus, tooltips and toasts now stack by open order, so a `Select`, `ModelSelector` menu or `Tooltip` inside a `Modal` or `SlideOverDrawer` opens above it, and toasts stay above every overlay.
+- A `Modal` or `SlideOverDrawer` returns focus to its trigger on close even when its body has an `autoFocus` field.

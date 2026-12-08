@@ -70,7 +70,6 @@ The registry item also installs `overlay-shell` (the shared panel, focus trap an
 - Opening moves focus into the panel: to the first tabbable element, which is the close button, because the header comes first. If focus is already inside when the trap starts, as it is for an `autoFocus` field in the body, it stays there.
 - Tab and Shift+Tab are trapped: from the last tabbable element Tab wraps to the first, and from the first Shift+Tab wraps to the last. The trap counts buttons, links, inputs, selects, textareas and anything with a `tabindex` of 0 or more; disabled controls are skipped.
 - Closing returns focus to the element that had it when the dialog opened, if it is still on the page. Safari does not focus a button when it is clicked, so there may be nothing to return to there: focus the trigger yourself in that case.
-- Known limitation: the trap notes the focused element only after React has applied `autoFocus`. With an `autoFocus` field in the body, it notes that field, which is gone when the dialog closes, so focus falls to the page instead of the trigger. If you use `autoFocus`, keep a ref to the trigger and call `.focus()` on it in `onClose`.
 - Escape calls `onClose`. With layers stacked (a `Modal` over a `SlideOverDrawer`, a `CommandPalette`), only the top one reacts to Escape and to the Tab trap.
 - A mouse press on the dimmed backdrop calls `onClose`; a press that starts inside the panel does not, even if it is released outside.
 - The close button is named "Close dialog". The name is English and fixed.
@@ -80,4 +79,4 @@ The registry item also installs `overlay-shell` (the shared panel, focus trap an
 
 - The dialog is portalled to `document.body`, wrapped in its own `.motet` root that copies the theme of the nearest `.motet` ancestor of the `Modal`. The theme is read when the dialog opens.
 - It renders nothing on the server and on the first client render, so it adds nothing to a static export.
-- The backdrop sits at `z-index: 50`. A `Select` menu is `z-index: 40`, so a `Select` inside a `Modal` opens behind the panel: pick another control there, or move the choice out of the dialog.
+- The panel and its children paint above the backdrop, and a `Select` or `Tooltip` inside the panel opens above it.

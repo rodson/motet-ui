@@ -58,7 +58,6 @@ import { Badge, Button } from 'motet-ui/foundation'
 - 面板是 `role="dialog"` 且带 `aria-modal="true"`，名称来自标题（`aria-labelledby`），描述来自 `subtitle`（`aria-describedby`，仅在有副标题时设置）。id 是自动生成的。
 - 打开时，焦点会移到面板内第一个可聚焦元素（关闭按钮）上，除非焦点已经在面板内。Tab 和 Shift+Tab 会在面板内循环；被禁用的控件会被跳过。
 - 关闭时，焦点会回到抽屉打开前持有焦点的元素（如果它仍在页面上）。如果你从会被重新渲染的表格行打开抽屉，这个元素可能已经不存在：请在 `onClose` 里自行聚焦某处。Safari 在点击按钮时不会让它获得焦点，所以那里同样可能没有可返回的元素。
-- 已知限制：焦点锁定是在 React 应用完 `autoFocus` 之后才记录当前聚焦元素的。正文里有 `autoFocus` 字段时，抽屉关闭后焦点会落回页面，而不是触发按钮；请在 `onClose` 里自行还原。
 - Escape 会调用 `onClose`。多层叠加时，只有最上面的一层处理 Escape 和 Tab 锁定。在左侧变暗区域按下鼠标会调用 `onClose`；在面板内按下则不会。
 - 关闭按钮的名称是“Close drawer”，这个名称是英文的，不能修改。
 - 背后的页面不是 inert，也没有 `aria-hidden`，仍然可以滚动。`aria-modal` 是请辅助技术忽略它的手段，各家支持程度不一；需要保证时，请在应用根节点上使用 `inert`。
@@ -68,4 +67,4 @@ import { Badge, Button } from 'motet-ui/foundation'
 
 - 它被 portal 到 `document.body`，放在自己的 `.motet` 根元素里，主题取自它最近的 `.motet` 祖先，在打开时读取。它在服务端不输出任何内容。
 - 抽屉是立即打开的，没有滑入动画，只有遮罩的淡入。名称说明的是它的位置，而不是动效。
-- `z-index` 为 50，高于 `Select` 菜单（40）：抽屉里的 `Select` 会在它后面打开。
+- 抽屉及其子元素绘制在遮罩之上，抽屉内的 `Select` 或 `Tooltip` 会在它之上打开。
