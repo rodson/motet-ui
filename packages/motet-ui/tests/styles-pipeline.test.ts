@@ -104,6 +104,9 @@ describe('shipped stylesheet', () => {
       expect(inBase(`.motet-${cls}`, '(min-width: 40rem)'), `${cls} @40rem`).toBe(true)
     }
     expect(inBase('.motet-toolbar-row', '(min-width: 64rem)')).toBe(true)
+    // `.motet-display-type` is the only reference to the display sizes now.
+    expect(shipped.css).toMatch(/--text-3xl\s*:/)
+    expect(shipped.css).toMatch(/--text-4xl\s*:/)
   })
 
   it('does not emit a stray `.container` utility from prop names in source', () => {

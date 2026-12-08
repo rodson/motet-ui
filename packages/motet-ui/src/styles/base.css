@@ -140,8 +140,8 @@
 /* Responsive switches live here, not in `flex-col sm:flex-row`-style utility
  * pairs: a host's `utilities` layer beats Motet's `components.motet` layer, so
  * a host `.flex-col` would win at every width. The host never emits `.motet-*`.
- * Because these sit in the base sublayer, host utilities cannot override them;
- * use unlayered CSS for that. */
+ * A host utility of the same property (`flex-row`) still beats these at every
+ * width, so do not combine one with the class; it drops the switch. */
 .motet-stack-row {
   flex-direction: column;
 }
