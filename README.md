@@ -5,9 +5,8 @@
 Motet is a set of monochrome React components for AI chat surfaces and the developer console around them.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
-[![npm downloads per week](https://img.shields.io/npm/dw/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
-[![License](https://img.shields.io/npm/l/motet-ui)](./LICENSE)
+[![License](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
 
 [Documentation](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Changelog](./CHANGELOG.md)
 
@@ -98,7 +97,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 ## How it is built
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
-- A `ChatMessage` takes the same parts as the AI SDK's UI messages.
+- A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; one small mapping function connects `useChat`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
 - No Markdown renderer or syntax highlighter is bundled: pass yours through the `renderText` and `highlight` slots.
 - Styles are scoped to `.motet` and sit in a cascade layer below your utilities, so `className` overrides win.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.

@@ -5,9 +5,8 @@
 Motet 是一套黑白极简的 React 组件，面向 AI 对话界面，以及围绕它的开发者控制台。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
-[![npm 每周下载量](https://img.shields.io/npm/dw/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
-[![许可证](https://img.shields.io/npm/l/motet-ui)](./LICENSE)
+[![许可证](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
 
 [文档](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [更新日志](./CHANGELOG.md)
 
@@ -73,7 +72,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`ThinkingAccordion`](https://rodson.github.io/motet-ui/zh/docs/components/ai/thinking-accordion/)：模型的推理步骤，有思考中和已完成两种状态。
 - [`ToolCallCard`](https://rodson.github.io/motet-ui/zh/docs/components/ai/tool-call-card/)：一次工具调用的状态、耗时、参数和结果。
 - [`SourceCitations`](https://rodson.github.io/motet-ui/zh/docs/components/ai/source-citations/)：回答所依据的来源，另有指向某个来源的行内编号标记。
-- [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：仍在到达的文本，保留换行，可在末尾显示光标。
+- [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：正在流式输出的文本，保留换行，可在末尾显示光标。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
 - [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：点开后列出模型的按钮，每项带说明、标签、上下文窗口和延迟。
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
@@ -98,11 +97,11 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 设计思路
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
-- `ChatMessage` 接收的片段与 AI SDK 的 UI 消息结构一致。
+- `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；接入 `useChat` 只需要一个很小的映射函数。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 - 不内置 Markdown 渲染器和语法高亮：通过 `renderText` 和 `highlight` 插槽传入你自己的方案。
 - 样式限定在 `.motet` 之内，位于比你的工具类更低的级联层，所以 `className` 的覆盖总能生效。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
-- 组件带有正确的角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
+- 组件带有角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
 
 ## 文档
 
