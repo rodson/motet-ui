@@ -118,6 +118,17 @@ State styles are the exception: Motet's hover, focus, disabled and open styles r
 
 Utilities still win on Motet's few responsive layout switches too, with one consequence: a utility such as `flex-row` on one of them forces a single layout at every width and takes the responsive behaviour away. To change the breakpoint, write CSS. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
 
+### Tailwind's theme variables [#tailwind-variables]
+
+The npm stylesheet also declares, on `.motet`, the Tailwind theme variables its own utilities read: `--spacing`, `--text-*`, `--font-*` (with `--font-weight-*`), `--radius-*`, `--leading-*`, `--tracking-*`, `--container-*`, `--blur-*`, `--animate-*`, `--color-black` and Tailwind's `--default-*` font and transition variables. Inside a Motet root they take the place of your `@theme` values, so a utility of yours that reads one gets Motet's: if your app sets `--spacing: 0.3rem`, `p-4` measures 16px inside the root and 19.2px outside it. To use your value inside Motet too, redeclare it on `.motet` outside any layer, as with a token. Motet's own components then scale with it.
+
+```css title="app/globals.css"
+/* Outside any @layer. */
+.motet {
+  --spacing: 0.3rem;
+}
+```
+
 ## What not to do [#dont]
 
 - **Don't put overrides in `@layer base`.** They lose to Motet's declarations without any warning (see the table above).

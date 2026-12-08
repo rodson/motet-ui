@@ -118,6 +118,17 @@ registry 按 shadcn 的方式把设计令牌写入你的全局 CSS：`:root` 上
 
 Motet 中少数响应式布局切换上，工具类同样胜出，但有一个后果：在其上写 `flex-row` 之类的工具类，会让它在所有宽度下固定为同一种布局，响应式行为随之失效。要改断点，请直接写 CSS。原因见[样式表顺序](./getting-started.mdx#layer-order)。
 
+### Tailwind 主题变量 [#tailwind-variables]
+
+npm 包的样式表还会在 `.motet` 上声明它自己的工具类要读取的 Tailwind 主题变量：`--spacing`、`--text-*`、`--font-*`（含 `--font-weight-*`）、`--radius-*`、`--leading-*`、`--tracking-*`、`--container-*`、`--blur-*`、`--animate-*`、`--color-black`，以及 Tailwind 的 `--default-*` 字体与过渡变量。在 Motet 根元素之内，它们取代你在 `@theme` 中设置的值，所以你的工具类只要读取其中某个变量，拿到的就是 Motet 的取值：如果你的应用设置了 `--spacing: 0.3rem`，`p-4` 在根元素之内是 16px，在根元素之外是 19.2px。想在 Motet 内部也使用你的值，就像覆盖令牌一样，在不属于任何层的 CSS 中于 `.motet` 上重新声明它。Motet 自己的组件也会随之缩放。
+
+```css title="app/globals.css"
+/* Outside any @layer. */
+.motet {
+  --spacing: 0.3rem;
+}
+```
+
 ## 不要这样做 [#dont]
 
 - **不要把覆盖写在 `@layer base` 里。** 它会输给 Motet 自己的声明，而且没有任何提示（见上表）。
