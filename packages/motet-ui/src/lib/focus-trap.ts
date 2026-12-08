@@ -1,0 +1,67 @@
+'use client'
+
+import { type RefObject, useEffect } from 'react'
+
+const TABBABLE =
+  'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
+
+function getTabbables(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(TABBABLE)).filter(
+    (el) => el.tabIndex >= 0 && !el.hasAttribute('inert') && !el.closest('[hidden]'),
+  )
+}
+
+/**
+ * Traps Tab / Shift+Tab inside `containerRef` while `active`.
+ *
+ * On activation focus moves into the container (first tabbable, else the
+ * container itself); on deactivation or unmount the previously focused element
+ * gets focus back if it is still in the document.
+ */
+export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const container = containerRef.current
+    if (!active || !container) return
+
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    if (!container.contains(document.activeElement)) {
+      const [first] = getTabbables(container)
+      if (first) {
+        first.focus()
+      } else {
+        if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '-1')
+        container.focus()
+      }
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.defaultPrevented) return
+      const tabbables = getTabbables(container)
+      if (tabbables.length === 0) {
+        event.preventDefault()
+        return
+      }
+      const first = tabbables[0]!
+      const last = tabbables[tabbables.length - 1]!
+      const current = document.activeElement
+      const inside = current instanceof Node && container.contains(current)
+
+      if (event.shiftKey) {
+        if (!inside || current === first || current === container) {
+          event.preventDefault()
+          last.focus()
+        }
+      } else if (!inside || current === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      if (previous?.isConnected) previous.focus()
+    }
+  }, [active, containerRef])
+}

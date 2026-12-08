@@ -127,3 +127,11 @@
 .motet-animate-fade-in {
   animation: motet-fade-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Portalled overlays get their own `.motet` wrapper (see `lib/portal.tsx`) so
+ * Motet styles and theme reach them. The wrapper must stay invisible: no
+ * painted background, no layout space. */
+.motet[data-motet-portal] {
+  background-color: transparent;
+  min-height: 0;
+}
