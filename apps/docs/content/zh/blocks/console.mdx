@@ -1,0 +1,57 @@
+---
+title: Console
+description: 由指标卡、额度进度条、提示横幅和可排序、可筛选的数据表组成的用量仪表盘。
+full: true
+---
+
+import { ConsoleBlock } from '@/components/blocks/console'
+import { BlockSource } from '@/components/docs/block-source'
+
+这是一个 API 产品的计费与用量页面，只用 console 组件搭成：用 `AlertBanner` 提示额度告警，三个 `MetricCard`，放在 `SurfaceCard` 里的三根 `UsageQuotaBar`，以及一个带搜索、筛选标签、排序、选择和分页的最近请求 `DataTable`。它说明这些组件共用同一套令牌，所以用它们拼出来的页面看起来是设计过的，而不是东拼西凑的。
+
+## 预览 [#preview]
+
+所有功能都能用：切换时间范围、关闭横幅、搜索、按状态筛选、给某一列排序、勾选行。
+
+<Preview title="用量仪表盘" className="items-stretch p-3 sm:p-5">
+  <ConsoleBlock />
+</Preview>
+
+## 展示了什么 [#shows]
+
+- 用 `Select` 通过同一个状态驱动各项指标，页头由 `Breadcrumbs` 和标题组成。
+- 两个方向都有 `delta` 的 `MetricCard`：错误率下降，并用 `tone="success"` 保持绿色。
+- `UsageQuotaBar` 越过颜色阈值：请求数的进度条处于 92%，所以是红色。
+- `DataTable`：`filters` 保存在你自己的状态里，另有 `searchFilter`、可排序的列和批量操作。
+- 页面标题是真正的 `<h2>`，组件对布局不做任何假设：网格、间距和页面内边距都由你决定。
+
+## 代码 [#code]
+
+<Tabs items={['console.tsx', 'npm', 'shadcn']}>
+  <Tab value="console.tsx">
+    <BlockSource name="console" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/alert-banner.json \
+  https://rodson.github.io/motet-ui/r/breadcrumbs.json \
+  https://rodson.github.io/motet-ui/r/data-table.json \
+  https://rodson.github.io/motet-ui/r/metric-card.json \
+  https://rodson.github.io/motet-ui/r/select.json \
+  https://rodson.github.io/motet-ui/r/surface-card.json \
+  https://rodson.github.io/motet-ui/r/usage-quota-bar.json
+```
+  </Tab>
+</Tabs>
+
+这条 shadcn 命令还会一并装上其他组件所需要的 `badge`、`button`、`empty-state` 和 `pagination`。通过 shadcn 安装时，请从 `@/components/motet/<name>` 而不是 `motet-ui` 导入。前置条件见[快速开始](../getting-started.mdx)。
+
+## 说明 [#notes]
+
+数据是写在文件里的，这样不需要后端也能渲染。在你的应用里，`rows` 和各项指标来自你的 API，由筛选状态决定你传入哪些 `rows`。这里的一切都在浏览器中运行。

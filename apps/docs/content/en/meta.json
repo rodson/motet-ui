@@ -6,6 +6,11 @@
     "theming",
     "ai-sdk",
     "---Components---",
-    "components"
+    "components",
+    "---Blocks---",
+    "blocks",
+    "---Project---",
+    "changelog",
+    "contributing"
   ]
 }

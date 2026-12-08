@@ -1,0 +1,57 @@
+---
+title: API keys
+description: 密钥管理界面：带状态徽标的列表、详情抽屉、用于创建或轮换密钥的对话框，以及密钥输入框。
+full: true
+---
+
+import { ApiKeysBlock } from '@/components/blocks/api-keys'
+import { BlockSource } from '@/components/docs/block-source'
+
+这是每个 API 产品都需要的设置页。`DataTable` 列出所有密钥，状态用 `Badge` 表示；点击一行会打开 `SlideOverDrawer`，里面有该密钥的 `ApiKeyInput` 和详情；`Modal` 用来创建密钥或确认轮换，新的密钥只会在 `ApiKeyInput` 里出现一次。页面、抽屉和对话框三层可以正确叠放。
+
+## 预览 [#preview]
+
+先创建一个密钥，再点击某一行打开它的抽屉。在抽屉里轮换密钥：确认框会开在抽屉之上，按 Escape 只会关闭最上面的一层。对话框和抽屉会像在你的应用里一样覆盖整个浏览器窗口。
+
+<Preview title="API 密钥" className="items-stretch p-3 sm:p-5">
+  <ApiKeysBlock />
+</Preview>
+
+## 展示了什么 [#shows]
+
+- 带 `onRowClick` 的 `DataTable`：行可聚焦，按 Enter 打开抽屉。`emptyState` 换成了带同样“创建”操作的 `EmptyState`。
+- 由状态里的一个 id 驱动的 `SlideOverDrawer`（`open={selected !== null}`），标题栏带徽标，底栏有“撤销”和“轮换”。
+- 同一份状态驱动的 `Modal` 承担两项任务：创建用的表单和轮换用的确认框，表单未填写完整时 `Button` 保持禁用。
+- 用于密钥的 `ApiKeyInput`：默认遮盖，带显示和复制按钮。
+- 叠放的浮层：轮换确认框开在抽屉之上。每一层只在自己位于最上方时才处理 Escape 和 Tab 锁定，关闭对话框后焦点会回到抽屉里的按钮。
+
+## 代码 [#code]
+
+<Tabs items={['api-keys.tsx', 'npm', 'shadcn']}>
+  <Tab value="api-keys.tsx">
+    <BlockSource name="api-keys" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/api-key-input.json \
+  https://rodson.github.io/motet-ui/r/breadcrumbs.json \
+  https://rodson.github.io/motet-ui/r/data-table.json \
+  https://rodson.github.io/motet-ui/r/empty-state.json \
+  https://rodson.github.io/motet-ui/r/modal.json \
+  https://rodson.github.io/motet-ui/r/segmented-control.json \
+  https://rodson.github.io/motet-ui/r/slide-over-drawer.json
+```
+  </Tab>
+</Tabs>
+
+这条 shadcn 命令还会一并装上其他组件所需要的 `badge`、`button`、`input` 和 `pagination`。通过 shadcn 安装时，请从 `@/components/motet/<name>` 而不是 `motet-ui` 导入。前置条件见[快速开始](../getting-started.mdx)。
+
+## 说明 [#notes]
+
+密钥和秘密值都是写在文件里编出来的，创建或轮换只会改变本地状态。在你的应用里，秘密值由服务端生成并只返回一次，“撤销”和“轮换”则会调用你的 API。有效期的控件用的是 `SegmentedControl` 而不是 `Select`，因为 `Select` 的菜单会在 `Modal` 后面打开（见 [Select](../components/console/select.mdx) 页面）。

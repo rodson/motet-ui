@@ -274,7 +274,7 @@ describe('locales', () => {
 })
 
 describe('heading ids', () => {
-  /** Every `.mdx` under a locale's `components/`, as a path relative to it. */
+  /** Every `.mdx` under a locale's content folder, as a path relative to the locale root. */
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
       const full = join(dir, name)
@@ -282,6 +282,9 @@ describe('heading ids', () => {
     })
   const ids = (file: string) => [...readFileSync(file, 'utf8').matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
   const pages = walk(join(CONTENT, 'en', 'components')).map((f) => relative(join(CONTENT, 'en'), f))
+  const others = walk(join(CONTENT, 'en'))
+    .map((f) => relative(join(CONTENT, 'en'), f))
+    .filter((f) => !f.startsWith('components/'))
 
   it('finds component pages in every written group', () => {
     expect(pages.length).toBeGreaterThan(0)
@@ -291,5 +294,36 @@ describe('heading ids', () => {
     const en = ids(join(CONTENT, 'en', page))
     expect(en.length, `${page} has no heading ids`).toBeGreaterThan(0)
     expect(ids(join(CONTENT, 'zh', page))).toEqual(en)
+  })
+
+  // Blocks, guides, contributing and the changelog: where a page has ids, both locales have the same ones.
+  it.each(others)('%s has the same [#id] sequence in en and zh', (page) => {
+    expect(ids(join(CONTENT, 'zh', page))).toEqual(ids(join(CONTENT, 'en', page)))
+  })
+})
+
+describe('blocks, changelog and contributing', () => {
+  const BLOCKS = ['chat-page', 'console', 'api-keys']
+
+  it.each(LANGS)('%s has the three blocks, the changelog and the contributing page', (lang) => {
+    const pages = mdxPages(join(CONTENT, lang))
+    expect(pages).toEqual(expect.arrayContaining([...BLOCKS.map((b) => `blocks/${b}`), 'changelog', 'contributing']))
+    expect(pages.filter((p) => p.startsWith('blocks/'))).toHaveLength(BLOCKS.length)
+  })
+
+  it.each(LANGS)('%s block pages render the block and show its source', (lang) => {
+    for (const block of BLOCKS) {
+      const page = readFileSync(join(CONTENT, lang, 'blocks', `${block}.mdx`), 'utf8')
+      expect(page, `${lang}/${block} has a Preview`).toContain('<Preview')
+      expect(page, `${lang}/${block} shows its source`).toContain(`<BlockSource name="${block}" />`)
+      expect(existsSync(join(import.meta.dirname, '../components/blocks', `${block}.tsx`))).toBe(true)
+    }
+  })
+
+  it('the top-level sidebar lists blocks, changelog and contributing in both locales', () => {
+    for (const lang of LANGS) {
+      const pages = readMeta(join(CONTENT, lang, 'meta.json'))?.pages ?? []
+      expect(pages).toEqual(expect.arrayContaining(['blocks', 'changelog', 'contributing']))
+    }
   })
 })
