@@ -1,0 +1,70 @@
+---
+title: CommandPalette
+description: A modal search-and-run palette for grouped commands, with filtering and keyboard navigation.
+---
+
+import { CommandPaletteDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`CommandPalette` is a modal dialog with a search field and a grouped list of commands. It is controlled: you decide when it is open, and bind whatever shortcut opens it. Use it for app-wide actions such as new chat, switch model or change theme.
+
+## Preview [#preview]
+
+Open it with the button, type to filter (try "theme"), use the arrow keys and Enter, and press Escape to close.
+
+<Preview title="Open, filter, run">
+  <CommandPaletteDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { CommandPalette, type CommandItem } from 'motet-ui/ai'
+
+const [open, setOpen] = useState(false)
+
+useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault()
+      setOpen(true)
+    }
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [])
+
+const items: CommandItem[] = [
+  { id: 'new', group: 'Chat', label: 'New chat', hint: 'N', onSelect: newChat },
+  { id: 'dark', group: 'Appearance', label: 'Switch to dark theme', onSelect: goDark },
+]
+
+<CommandPalette open={open} onOpenChange={setOpen} items={items} />
+```
+
+The component binds no key itself, as the snippet shows. Typing filters by label, group and `hint`, case-insensitively, and the list keeps its groups. Choosing a command (click or Enter) runs its `onSelect` and then closes the palette by calling `onOpenChange(false)`.
+
+## Install [#install]
+
+<InstallTabs component="CommandPalette" />
+
+## Props [#props]
+
+`CommandPalette` takes only the props below and renders no wrapper element, so it has no ref and no `className`.
+
+<PropsTable props={PROPS.CommandPalette} id="props" />
+
+## Accessibility [#accessibility]
+
+- The panel is a `role="dialog"` with `aria-modal="true"` and the fixed name "Command palette". It is portalled to `document.body`, and the rest of the page is not made inert.
+- Focus is trapped: on open it moves to the search field, Tab and Shift+Tab cycle inside the panel, and on close focus returns to the element that had it before.
+- Escape closes the palette. With other overlays open, only the top-most one reacts. A click on the backdrop and the close button ("Close command palette") also close it.
+- The search field is a `role="combobox"` with `aria-autocomplete="list"`, `aria-controls` pointing at the list, `aria-expanded` and `aria-activedescendant` for the highlighted row. It is named by `placeholder`.
+- The list is a `role="listbox"` named "Commands". Each group is a `role="group"` labelled by its heading, and each command a `role="option"` with `aria-selected` on the highlighted one. Focus stays in the field.
+- Arrow Down and Arrow Up move the highlight and wrap around; Home and End jump to the first and last row; Enter runs the highlighted command. While an input method is composing text, these keys are ignored. Moving the pointer over a row highlights it.
+- With no match the list is replaced by `emptyText` in a `role="status"` element. The footer key hints are `aria-hidden`.
+- "Command palette", "Commands", "Close command palette" and the footer hints ("Navigate", "Select", "Close") are English and fixed; `placeholder` and `emptyText` are yours.
+
+## Notes [#notes]
+
+The dialog mounts only while `open`, so the query and highlighted row reset every time it opens. The portal copies the theme from the nearest `.motet` ancestor of where you render `CommandPalette`. Render it inside your Motet root.

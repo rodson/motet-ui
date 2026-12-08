@@ -1,0 +1,66 @@
+---
+title: CodeBlock
+description: 代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
+---
+
+import { CodeBlockDemo, CodeBlockRunnable } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`CodeBlock` 在带边框的面板中展示一段代码，附有语言标签、行号和 Copy 按钮。它还可以带一个 Run 按钮和 stdout 面板，但它自己从不运行代码：由你处理 `onRun`，再把结果传回来。适用于聊天回复中的代码，以及产品界面里的短代码片段。
+
+## 预览 [#preview]
+
+<Preview title="Copy">
+  <CodeBlockDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { CodeBlock } from 'motet-ui/ai'
+
+<CodeBlock language="ts" filename="stream.ts" code={source} />
+```
+
+内置的高亮器是一个很小的逐行分词器，支持 `ts`、`tsx`、`js`、`jsx`、`json`、`css`、`bash`、`python` 和 `html`（以及 `typescript`、`py`、`sh` 等别名），会给注释、字符串、数字、字面量和关键字着色。它在行与行之间不保留状态，所以跨行的块注释或模板字符串只有起始那一行会着色。需要更多能力时，传入 `highlight` 并用你自己的高亮器渲染；此时不再绘制行号。
+
+## 变体 [#variants]
+
+设置 `runnable` 后会出现 Run 按钮。传入 `runOutput` 显示 stdout 面板，传入 `runStatus` 显示退出码和耗时。`runOutput` 为 `undefined` 时不显示该面板。
+
+<Preview title="runnable">
+  <CodeBlockRunnable />
+</Preview>
+
+```tsx
+<CodeBlock
+  language="bash"
+  code="pnpm test"
+  runnable
+  onRun={run}
+  runOutput={output}
+  runStatus={{ exitCode: 0, durationMs: 812 }}
+/>
+```
+
+## 安装 [#install]
+
+<InstallTabs component="CodeBlock" />
+
+## 属性 [#props]
+
+`CodeBlock` 接受 `<div>` 的属性（`children` 除外），转发 ref，并把 `className` 合并到根元素上。
+
+<PropsTable props={PROPS.CodeBlock} id="props" />
+
+## 无障碍 [#accessibility]
+
+- Copy 和 Run 是带可见文字的原生按钮，可用 Tab、Enter 和 Space 操作。复制之后，按钮文字会变为“Copied”，直到 `copiedResetMs` 到期；这个变化不会被播报。
+- 代码位于一个可聚焦的 `role="region"`（`tabindex="0"`）中，名称取自 `filename`，没有时为“`language` code”，这样键盘用户可以滚动过长的行。
+- 行号和图标都带 `aria-hidden`，因此行号不会被朗读，也不会出现在对代码的文本选择中。
+- stdout 面板的内容包在 `role="status"` 中，即礼貌型 live region，所以面板显示之后才到达的输出会被播报。只有设置了 `runOutput`，面板才会挂载。
+- “Copy”“Copied”“Run”“stdout”是英文，且不可更改。
+
+## 备注 [#notes]
+
+Copy 依赖异步剪贴板 API，浏览器只在安全来源上提供它。当它不可用或写入被拒绝时，会调用 `onCopyError`，按钮不会变化；可借此提示用户。“已复制”的计时器会在卸载时清除。

@@ -1,0 +1,69 @@
+---
+title: ThinkingAccordion
+description: A collapsible panel showing a model's reasoning steps, with a thinking state and a done state.
+---
+
+import { ThinkingAccordionDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ThinkingAccordion` displays the reasoning a model produced before answering. While `status` is `thinking` it shows a shimmering label and marks the last step as in progress; once `done` it shows how long the thinking took. The panel opens and closes on click. Inside `ChatMessage`, a `reasoning` part renders one of these.
+
+## Preview [#preview]
+
+Toggle the panel, then use the button below to finish or restart the thinking.
+
+<Preview title="Thinking, then done">
+  <ThinkingAccordionDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ThinkingAccordion } from 'motet-ui/ai'
+
+<ThinkingAccordion
+  status={done ? 'done' : 'thinking'}
+  durationSeconds={done ? 12 : null}
+  steps={[
+    { id: '1', label: 'Read the schemas', detail: 'Both define a user.' },
+    { id: '2', label: 'Draft the migration' },
+  ]}
+  defaultOpen
+/>
+```
+
+`durationSeconds` is required but may be `null`. With a number the done label reads "Thought for 12s" (one decimal for non-integers: "12.5s"); with `null` it reads "Thought", because an unknown duration should not be shown as a time. A duration of `0` is a real reading and shows "Thought for 0s".
+
+To change the wording, for example in another language, pass `thinkingLabel` and `formatDoneLabel`. `formatDoneLabel` receives the seconds, or `null`:
+
+```tsx
+<ThinkingAccordion
+  status="done"
+  durationSeconds={12}
+  steps={steps}
+  thinkingLabel="正在思考…"
+  formatDoneLabel={(s) => (s === null ? '已思考' : `已思考 ${s} 秒`)}
+/>
+```
+
+## Install [#install]
+
+<InstallTabs component="ThinkingAccordion" />
+
+## Props [#props]
+
+`ThinkingAccordion` accepts the attributes of a `<div>` except `children` and `defaultValue`, forwards its ref and merges `className` onto the root. It is controlled with `open` and `onOpenChange`, or uncontrolled with `defaultOpen`.
+
+<PropsTable props={PROPS.ThinkingAccordion} id="props" />
+
+## Accessibility [#accessibility]
+
+- The header is a native `<button>` with `aria-expanded` and `aria-controls`, so Enter and Space toggle it.
+- The open panel is a `role="region"` labelled by the header button. The steps are an ordered list.
+- The step markers, the check icons and the brain and chevron icons are `aria-hidden`; the state is in the text. The shimmer on the thinking label is decoration only.
+- There is no live region: when `status` changes from `thinking` to `done` the new label is not announced.
+- The step counter ("3 steps") is English and fixed. The two main labels can be replaced with `thinkingLabel` and `formatDoneLabel`.
+
+## Notes [#notes]
+
+The steps are mounted only while the panel is open. Opening state is not tied to `status`, so a panel the reader closed stays closed when the status flips to `done`. Drive `open` yourself if you want it to collapse automatically.

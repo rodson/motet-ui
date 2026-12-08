@@ -1,0 +1,66 @@
+---
+title: PromptComposer
+description: 聊天输入框：可自动增高的输入区，带模式标签、附件，以及发送、停止和语音按钮。
+---
+
+import { PromptComposerDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`PromptComposer` 是聊天底部的输入组件。它自己不保存任何状态：文字、三个模式标签、附件列表和流式标志都由你掌管。回复流式输出期间，它会把发送按钮换成停止按钮。
+
+## 预览 [#preview]
+
+输入一条消息，切换一个模式，添加一个附件，然后按 Enter 或点击发送。脚本回复需要几秒钟；点击停止可以提前结束。
+
+<Preview title="输入、发送、停止">
+  <PromptComposerDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { PromptComposer, type ComposerModes } from 'motet-ui/ai'
+
+const [value, setValue] = useState('')
+const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: false, web: false })
+
+<PromptComposer
+  value={value}
+  onChange={setValue}
+  onSubmit={() => {
+    send(value, modes)
+    setValue('')
+  }}
+  onStop={abort}
+  isStreaming={isStreaming}
+  modes={modes}
+  onModesChange={setModes}
+/>
+```
+
+组件在提交时不会清空输入框，请在 `onSubmit` 中自行处理。输入区会随内容增高，最高 180px，之后出现滚动；每当 `value` 变化（包括由你设置，例如从起点填入）时都会重新适配高度。
+
+显示哪些按钮取决于传入的属性：Attach file 需要 `onAddAttachment`，删除按钮需要 `onRemoveAttachment`，Voice 需要 `onVoiceTrigger`，并在输入框为空白时取代发送按钮。文字为空白时，发送按钮是禁用的。
+
+## 安装 [#install]
+
+<InstallTabs component="PromptComposer" />
+
+## 属性 [#props]
+
+`PromptComposer` 接受 `<div>` 的属性（`onChange`、`onSubmit` 和 `children` 除外），把 ref 转发到根元素，并把 `className` 与 `style` 合并到根元素上。
+
+<PropsTable props={PROPS.PromptComposer} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 输入区是原生 `<textarea>`，无障碍名称固定为“Message”；`placeholder` 只是提示，并不是名称。
+- Enter 提交，Shift+Enter 插入换行。输入法组词期间、`isStreaming` 为 true 时以及文字为空白时，Enter 都会被忽略。
+- 模式标签是带可见文字的原生按钮，并设置 `aria-pressed`。
+- 仅含图标的按钮带有 `aria-label`：“Attach file”“Remove `name`”“Send message”“Stop generating”和“Start voice mode”。文字为空白时发送按钮是 `disabled`，因此会退出 Tab 顺序。
+- 提示文字（“↵ Send”“Generating”）带 `aria-hidden`。没有任何机制播报回复已开始或已停止，请使用你自己的 live region。
+- 这些标签都是英文且不可更改；只有 `placeholder` 可以本地化。
+
+## 备注 [#notes]
+
+模式名称是 `deepSearch`、`think` 和 `web`，分别显示为“Deep search”“Think”和“Search”。组件只负责上报它们，其含义由你的请求代码决定。
