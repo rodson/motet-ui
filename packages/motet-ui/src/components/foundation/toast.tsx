@@ -9,8 +9,6 @@ export interface ToastProps {
   actionLabel?: string
   onAction?: () => void
   open: boolean
-  /** Reserved for the host; Toast is fully controlled and never closes itself. */
-  onOpenChange?: (open: boolean) => void
   icon?: ReactNode
 }
 

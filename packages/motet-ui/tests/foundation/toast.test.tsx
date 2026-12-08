@@ -29,22 +29,12 @@ describe('Toast', () => {
     expect(status.closest('[data-motet-portal]')).toHaveAttribute('data-mt-theme', 'paper')
   })
 
-  it('fires onAction and nothing else, and sets no timers', async () => {
+  it('fires onAction and sets no timers', async () => {
     const onAction = vi.fn()
-    const onOpenChange = vi.fn()
     const spy = vi.spyOn(globalThis, 'setTimeout')
-    render(
-      <Toast
-        open
-        message="Deleted"
-        actionLabel="Undo"
-        onAction={onAction}
-        onOpenChange={onOpenChange}
-      />,
-    )
+    render(<Toast open message="Deleted" actionLabel="Undo" onAction={onAction} />)
     await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
     expect(onAction).toHaveBeenCalledOnce()
-    expect(onOpenChange).not.toHaveBeenCalled()
     const toastTimers = spy.mock.calls.filter(([, ms]) => ms === 3000 || ms === 2000 || ms === 5000)
     expect(toastTimers).toHaveLength(0)
     spy.mockRestore()
