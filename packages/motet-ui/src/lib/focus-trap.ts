@@ -26,7 +26,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     if (!active || !container) return
 
     const layer = {}
-    const unregister = pushLayer(layer)
+    const unregister = pushLayer('focus', layer)
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
     if (!container.contains(document.activeElement)) {
@@ -40,7 +40,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || event.defaultPrevented || !isTopLayer(layer)) return
+      if (event.key !== 'Tab' || event.defaultPrevented || !isTopLayer('focus', layer)) return
       const tabbables = getTabbables(container)
       if (tabbables.length === 0) {
         event.preventDefault()

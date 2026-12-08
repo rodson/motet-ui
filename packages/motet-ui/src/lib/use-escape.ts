@@ -17,10 +17,10 @@ export function useEscape(active: boolean, onEscape: () => void): void {
   useEffect(() => {
     if (!active) return
     const layer = {}
-    const unregister = pushLayer(layer)
+    const unregister = pushLayer('escape', layer)
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
-      if (isTopLayer(layer)) latest.current()
+      if (isTopLayer('escape', layer)) latest.current()
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {

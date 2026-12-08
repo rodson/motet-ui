@@ -331,10 +331,88 @@ describe('stacked layers', () => {
     fireEvent.click(opener)
     await waitFor(() => expect(screen.getByText('inner')).toHaveFocus())
 
+    // jsdom's focus() on a detached node is a no-op, so spy to prove the guard.
+    const focusSpy = vi.spyOn(opener, 'focus')
     expect(() => fireEvent.click(screen.getByText('close'))).not.toThrow()
     await waitFor(() => expect(screen.queryByText('inner')).toBeNull())
     expect(opener.isConnected).toBe(false)
+    expect(focusSpy).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(opener)
     expect(document.activeElement?.isConnected).toBe(true)
+  })
+
+  function Overlay({
+    name,
+    escapeFirst,
+    onEscape,
+    children,
+  }: {
+    name: string
+    escapeFirst: boolean
+    onEscape: () => void
+    children?: React.ReactNode
+  }) {
+    const ref = useRef<HTMLDivElement>(null)
+    if (escapeFirst) {
+      // eslint-disable-next-line react-hooks/rules-of-hooks
+      useEscape(true, onEscape)
+      useFocusTrap(true, ref)
+    } else {
+      useFocusTrap(true, ref)
+      useEscape(true, onEscape)
+    }
+    return (
+      <div ref={ref}>
+        <button>{name}-a</button>
+        <button>{name}-b</button>
+        {children}
+      </div>
+    )
+  }
+
+  it.each([true, false])('works with both hooks in one component (escapeFirst=%s)', async (escapeFirst) => {
+    const onEscape = vi.fn()
+    render(<Overlay name="o" escapeFirst={escapeFirst} onEscape={onEscape} />)
+    await waitFor(() => expect(screen.getByText('o-a')).toHaveFocus())
+    screen.getByText('o-b').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(screen.getByText('o-a')).toHaveFocus()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([true, false])('routes keys to the inner of two stacked overlays (escapeFirst=%s)', async (escapeFirst) => {
+    const outerEsc = vi.fn()
+    const innerEsc = vi.fn()
+    function App({ inner }: { inner: boolean }) {
+      return (
+        <Overlay name="outer" escapeFirst={escapeFirst} onEscape={outerEsc}>
+          {inner && <InnerHost />}
+        </Overlay>
+      )
+    }
+    function InnerHost() {
+      return <Overlay name="inner" escapeFirst={escapeFirst} onEscape={innerEsc} />
+    }
+    const { rerender } = render(<App inner={false} />)
+    await waitFor(() => expect(screen.getByText('outer-a')).toHaveFocus())
+    rerender(<App inner />)
+    await waitFor(() => expect(screen.getByText('inner-a')).toHaveFocus())
+
+    screen.getByText('inner-b').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(screen.getByText('inner-a')).toHaveFocus()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(innerEsc).toHaveBeenCalledTimes(1)
+    expect(outerEsc).not.toHaveBeenCalled()
+
+    rerender(<App inner={false} />)
+    await waitFor(() => expect(screen.queryByText('inner-a')).toBeNull())
+    screen.getByText('outer-b').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(screen.getByText('outer-a')).toHaveFocus()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(outerEsc).toHaveBeenCalledTimes(1)
+    expect(innerEsc).toHaveBeenCalledTimes(1)
   })
 })
