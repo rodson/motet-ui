@@ -190,7 +190,14 @@ describe('shipped stylesheet', () => {
 
   it('does not apply a Tailwind class prefix', () => {
     // Prefixing would break class-name parity between the npm and registry outputs.
-    expect(shipped.css).not.toMatch(/\.mt-[\w-]+\s*\{/)
+    // Tailwind v4's prefix is variant syntax (`mt:flex`), so it would show up as a
+    // selector starting `.mt\:`. A plain `.mt-1` is just margin-top.
+    expect(shipped.css).not.toMatch(/\.mt\\:/)
+  })
+
+  it('compiles margin-top utilities normally (`mt-1` is not a prefix)', async () => {
+    const { root } = await compile(`@import './index.css';\n@source inline('mt-1');`)
+    expect(selectorsIn(root, 'components.motet').some((sel) => sel.endsWith('.mt-1'))).toBe(true)
   })
 })
 

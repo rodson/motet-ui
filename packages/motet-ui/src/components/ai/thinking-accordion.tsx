@@ -120,7 +120,7 @@ export const ThinkingAccordion = forwardRef<HTMLDivElement, ThinkingAccordionPro
               {steps.map((step, index) => {
                 const isLatestActive = isThinking && index === steps.length - 1
                 return (
-                  <li key={step.id} className="relative flex flex-col gap-1">
+                  <li key={step.id} className="relative">
                     <span
                       aria-hidden="true"
                       className={cn(
@@ -142,7 +142,7 @@ export const ThinkingAccordion = forwardRef<HTMLDivElement, ThinkingAccordionPro
                       )}
                     </div>
                     {step.detail && (
-                      <p className="text-xs leading-relaxed text-[var(--mt-text-tertiary)]">
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--mt-text-tertiary)]">
                         {step.detail}
                       </p>
                     )}

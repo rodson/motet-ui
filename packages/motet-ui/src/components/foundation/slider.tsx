@@ -6,7 +6,7 @@ import { useControllableState } from '../../lib/use-controllable-state'
 
 export interface SliderProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
-  /** Accessible name for the range input, shown as the visible label. */
+  /** Accessible name for the range input, shown as the on-screen label. */
   label?: string
   value?: number
   defaultValue?: number
