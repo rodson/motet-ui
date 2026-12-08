@@ -29,6 +29,20 @@ describe('Input', () => {
     const err = screen.getByText('Required')
     expect(input.getAttribute('aria-describedby')).toContain(err.id)
   })
+  it('draws the invalid border in the full danger colour (Ruling 85)', () => {
+    // At 60% the border measured 2.48:1 on Obsidian's surface and 2.72:1 on
+    // Paper, under WCAG 1.4.11's 3:1 for non-text contrast; the full token clears it.
+    render(
+      <div className="motet">
+        <Input label="Name" error="Required" />
+      </div>,
+    )
+    const frame = screen.getByLabelText('Name').parentElement as HTMLElement
+    expect(frame).toHaveClass('border-[var(--mt-status-danger)]')
+    expect(frame.className).not.toMatch(/status-danger\)\]\/\d+/)
+    // `--mt-status-danger` in Obsidian, at full opacity.
+    expect(getComputedStyle(frame).borderTopColor).toBe('rgb(239, 68, 68)')
+  })
   it('not invalid without error; shows hint', () => {
     render(<Input label="Name" hint="Optional" />)
     expect(screen.getByLabelText('Name')).not.toHaveAttribute('aria-invalid')

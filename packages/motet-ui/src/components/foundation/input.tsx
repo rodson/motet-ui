@@ -48,7 +48,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         className={cn(
           'group flex items-center gap-2 rounded-xl border bg-[var(--mt-bg-surface)] px-3 h-10 transition-all',
           error
-            ? 'border-[var(--mt-status-danger)]/60 focus-within:border-[var(--mt-status-danger)]'
+            ? 'border-[var(--mt-status-danger)] focus-within:border-[var(--mt-status-danger)]'
             : 'border-[var(--mt-border-default)] hover:border-[var(--mt-border-strong)] focus-within:border-[var(--mt-text-primary)]',
         )}
       >
