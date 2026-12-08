@@ -99,6 +99,11 @@ describe('shipped stylesheet', () => {
     expect(shipped.css).not.toMatch(/\.outline\b(?!-)/)
   })
 
+  it('does not emit a stray `.block` utility from `scrollIntoView({ block })`', () => {
+    // `block: 'nearest'` is an API option name, not a class; it is blocked in index.css.
+    expect(shipped.css).not.toMatch(/\.block\b(?!-)/)
+  })
+
   it('relocates Tailwind\'s `@layer properties` fallback into the motet root', () => {
     // Emitted once a shadow/ring/translate utility is used; unscoped it would
     // reset `--tw-*` on every element of the host page. It must survive the

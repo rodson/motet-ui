@@ -17,6 +17,16 @@ const requiredProps: Record<string, object> = {
   SourceCitations: { sources: [] },
   StreamingText: { text: '' },
   VoiceWave: { state: 'idle' },
+  ChatMessage: { id: 'm', role: 'assistant' },
+  PromptComposer: {
+    value: '',
+    onChange: () => {},
+    onSubmit: () => {},
+    modes: { deepSearch: false, think: false, web: false },
+    onModesChange: () => {},
+  },
+  PromptStarterGrid: { onSelect: () => {} },
+  CommandPalette: { open: true, onOpenChange: () => {}, items: [] },
 }
 
 describe('SSR smoke', () => {
@@ -49,6 +59,11 @@ describe('SSR smoke', () => {
         'SourceCitations',
         'InlineCitation',
         'VoiceWave',
+        'ChatMessage',
+        'PromptComposer',
+        'ModelSelector',
+        'PromptStarterGrid',
+        'CommandPalette',
       ]),
     )
     console.info(`SSR smoke mounted: ${names.join(', ')}`)
