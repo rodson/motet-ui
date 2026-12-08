@@ -112,6 +112,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     .map((p) => p.text)
     .join('\n\n')
 
+  const hasActions = Boolean(copyText || onVoteChange || onSpeak || onRegenerate)
+
   const handleCopy = () => {
     const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
     if (!clipboard) {
@@ -232,23 +234,25 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 
         {parts.map(renderPart)}
 
-        {!streaming && copyText && (
+        {!streaming && hasActions && (
           <div
             role="group"
             aria-label="Message actions"
             className="flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
           >
-            <ActionButton
-              onClick={handleCopy}
-              label={copied ? 'Copied' : 'Copy'}
-              icon={
-                copied ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )
-              }
-            />
+            {copyText && (
+              <ActionButton
+                onClick={handleCopy}
+                label={copied ? 'Copied' : 'Copy'}
+                icon={
+                  copied ? (
+                    <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )
+                }
+              />
+            )}
             {onVoteChange && (
               <>
                 <ActionButton

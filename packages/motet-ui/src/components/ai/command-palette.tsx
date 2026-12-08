@@ -13,6 +13,7 @@ import {
 import { cn } from '../../lib/utils'
 import { useFocusTrap } from '../../lib/focus-trap'
 import { MotetPortal } from '../../lib/portal'
+import { scrollOptionIntoView } from '../../lib/scroll-into-view'
 import { useEscape } from '../../lib/use-escape'
 import { Kbd } from '../foundation/kbd'
 
@@ -93,7 +94,7 @@ function PaletteDialog({
   const active = hasResults ? Math.min(activeIndex, results.length - 1) : 0
 
   useEffect(() => {
-    if (hasResults) document.getElementById(optionId(active))?.scrollIntoView?.({ block: 'nearest' })
+    if (hasResults) scrollOptionIntoView(optionId(active))
     // optionId is derived from a stable id
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, hasResults])

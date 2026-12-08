@@ -174,6 +174,33 @@ describe('ChatMessage', () => {
     }
   })
 
+  it('shows the action bar for a tool-only reply, without a copy button', () => {
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'tool', tool: { id: 't', name: 'tool', status: 'success' } }]}
+        onRegenerate={() => {}}
+        onVoteChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Regenerate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Good response' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+  })
+
+  it('renders no action bar when no action is available', () => {
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'tool', tool: { id: 't', name: 'tool', status: 'success' } }]}
+      />,
+    )
+    expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+  })
+
   it('wires regenerate and a controlled speaking state', async () => {
     const user = userEvent.setup()
     const onRegenerate = vi.fn()

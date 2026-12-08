@@ -99,8 +99,7 @@ describe('shipped stylesheet', () => {
     expect(shipped.css).not.toMatch(/\.outline\b(?!-)/)
   })
 
-  it('does not emit a stray `.block` utility from `scrollIntoView({ block })`', () => {
-    // `block: 'nearest'` is an API option name, not a class; it is blocked in index.css.
+  it('emits no `.block` rule: no component uses it and `scrollIntoView({ block })` lives in a .ts file', () => {
     expect(shipped.css).not.toMatch(/\.block\b(?!-)/)
   })
 
@@ -217,6 +216,11 @@ describe('utility compilation', () => {
 
     expect(utilities.some((selector) => selector.endsWith('.p-4'))).toBe(true)
     expect(selectorsIn(root, 'utilities')).toEqual([])
+  })
+
+  it('does not exclude the `block` utility, so a component may use it', async () => {
+    const { root } = await compile(`@import './index.css';\n@source inline('block');`)
+    expect(selectorsIn(root, 'components.motet').some((sel) => sel.endsWith('.block'))).toBe(true)
   })
 
   it('scopes utilities with :where(.motet) and adds no specificity', async () => {
