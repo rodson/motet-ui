@@ -354,14 +354,17 @@ describe('stacked layers', () => {
     children?: React.ReactNode
   }) {
     const ref = useRef<HTMLDivElement>(null)
+    // `escapeFirst` is fixed for a mount; the tests run both hook orders to prove neither
+    // order matters. The branch is the point of the fixture, so rules-of-hooks does not apply.
+    /* eslint-disable react-hooks/rules-of-hooks */
     if (escapeFirst) {
-      // eslint-disable-next-line react-hooks/rules-of-hooks
       useEscape(true, onEscape)
       useFocusTrap(true, ref)
     } else {
       useFocusTrap(true, ref)
       useEscape(true, onEscape)
     }
+    /* eslint-enable react-hooks/rules-of-hooks */
     return (
       <div ref={ref}>
         <button>{name}-a</button>
