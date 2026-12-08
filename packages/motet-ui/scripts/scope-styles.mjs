@@ -20,6 +20,12 @@ import selectorParser from 'postcss-selector-parser'
  * Everything else (`components.motet-tokens`, `components.motet-base`) is
  * already authored under `.motet`.
  *
+ * - Tailwind's `@layer properties` fallback (`*, ::before, ::after, ::backdrop`
+ *   initialising `--tw-*` variables for older Safari/Firefox) is emitted once
+ *   any shadow/ring/translate utility is used. Left alone it would reset those
+ *   variables on every element of the host page, so it is moved into
+ *   `components.motet-preflight` and re-rooted on `.motet` like the rest.
+ *
  * `@property` registrations and `@keyframes` are left alone: they are inert
  * outside a matching rule and Motet's keyframes are prefixed `motet-`.
  */
@@ -27,6 +33,7 @@ export default function motetScope() {
   return {
     postcssPlugin: 'motet-scope',
     Once(root) {
+      relocateProperties(root)
       root.walkRules((rule) => {
         const layer = layerName(rule.parent)
         if (!SCOPED_LAYERS.has(layer)) return
@@ -36,6 +43,25 @@ export default function motetScope() {
   }
 }
 motetScope.postcss = true
+
+/**
+ * Moves Tailwind's `@layer properties` into Motet's own layer. Its universal
+ * selector list gains `:root` so the `.motet` element itself is covered too
+ * (`:root` is re-rooted to `.motet` by the scoping pass).
+ */
+function relocateProperties(root) {
+  root.walkAtRules('layer', (atRule) => {
+    if (atRule.params.trim() !== 'properties') return
+    if (!atRule.nodes) {
+      atRule.remove()
+      return
+    }
+    atRule.params = 'components.motet-preflight'
+    atRule.walkRules((rule) => {
+      rule.selector = `:root, ${rule.selector}`
+    })
+  })
+}
 
 /** Layers whose selectors Tailwind authored for the document root. */
 const SCOPED_LAYERS = new Set(['components.motet-theme', 'components.motet-preflight', 'components.motet'])

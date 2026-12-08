@@ -44,3 +44,5 @@
 /* Prop names in component source can be picked up as candidates; this list blocks
  * ones that would emit real utilities. */
 @source not inline('container');
+@source not inline('outline');
+@source not inline('inline');

@@ -93,6 +93,24 @@ describe('shipped stylesheet', () => {
     expect(shipped.css).not.toMatch(/\.container\b/)
   })
 
+  it('does not emit stray `.outline` / `.inline` utilities from variant names and comments', () => {
+    // `Badge`/`Button` have an `outline` variant and comments say "inline";
+    // both are real Tailwind utilities, so they are blocked in index.css.
+    expect(shipped.css).not.toMatch(/\.outline\b(?!-)/)
+    expect(shipped.css).not.toMatch(/\.inline\s*[{,]/)
+  })
+
+  it('scopes Tailwind\'s `@layer properties` fallback to the motet root', () => {
+    // Emitted once a shadow/ring/translate utility is used; unscoped it would
+    // reset `--tw-*` on every element of the host page.
+    expect(shipped.css).not.toMatch(/@layer properties/)
+    const scoped = selectorsIn(shipped.root, 'components.motet-preflight')
+    expect(scoped.some((s) => s.includes('--tw-'))).toBe(false)
+    const universal = scoped.filter((s) => s.endsWith('::backdrop'))
+    expect(universal.length).toBeGreaterThan(0)
+    for (const s of universal) expect(s).toMatch(/^(:where\(\.motet\)|\.motet)/)
+  })
+
   it('keeps the portal wrapper out of layout and paint', () => {
     // Checked on the compiled CSS so the assertion is about what ships; the
     // jsdom side is covered by `tests/styles-freshness.test.tsx`, which pins

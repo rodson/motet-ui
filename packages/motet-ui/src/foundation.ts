@@ -1,2 +1,16 @@
-// `motet-ui/foundation` entry point. Re-exports are added when foundation components land.
-export {}
+export { Button } from './components/foundation/button'
+export type { ButtonProps, ButtonSize, ButtonVariant } from './components/foundation/button'
+export { Kbd } from './components/foundation/kbd'
+export type { KbdProps } from './components/foundation/kbd'
+export { Badge } from './components/foundation/badge'
+export type { BadgeProps, BadgeVariant } from './components/foundation/badge'
+export { Input } from './components/foundation/input'
+export type { InputProps } from './components/foundation/input'
+export { SurfaceCard } from './components/foundation/surface-card'
+export type { SurfaceCardProps } from './components/foundation/surface-card'
+export { Typography } from './components/foundation/typography'
+export type { TypographyProps, TypographyVariant } from './components/foundation/typography'
+export { Toast } from './components/foundation/toast'
+export type { ToastProps } from './components/foundation/toast'
+export { MotetProvider } from './components/foundation/provider'
+export type { MotetProviderProps } from './components/foundation/provider'
