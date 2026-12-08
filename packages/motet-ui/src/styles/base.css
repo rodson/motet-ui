@@ -15,6 +15,11 @@
   line-height: 1.5;
   background-color: var(--mt-bg-canvas);
   color: var(--mt-text-primary);
+}
+
+/* The demo set a default border colour on `*`; scoped so it stays in Motet. */
+.motet,
+.motet * {
   border-color: var(--mt-border-subtle);
 }
 
