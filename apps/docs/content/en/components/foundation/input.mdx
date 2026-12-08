@@ -1,0 +1,58 @@
+---
+title: Input
+description: A text field with a label, hint, error message and optional icon or trailing content.
+---
+
+import { InputDemo, InputSlots } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Input` wraps a native `<input>` with a label row, a bordered field and an error line. Use it for single-line text. It is uncontrolled unless you pass `value`, exactly like a native input.
+
+## Preview [#preview]
+
+<Preview title="Validation">
+  <InputDemo />
+</Preview>
+
+Type an uppercase letter or a space to see the error.
+
+## Usage [#usage]
+
+```tsx
+import { Input } from 'motet-ui/foundation'
+
+<Input label="Email" type="email" placeholder="you@example.com" />
+
+<Input
+  label="Project name"
+  value={name}
+  onChange={(event) => setName(event.target.value)}
+  error={valid ? undefined : 'Use lowercase letters only.'}
+/>
+```
+
+## Variants [#variants]
+
+An icon at the start, trailing content in `rightSlot`, `mono` for code-like values, and the disabled state.
+
+<Preview title="Slots, mono and disabled">
+  <InputSlots />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Input" />
+
+## Props [#props]
+
+`className` goes on the outer wrapper. `ref` and every other attribute (`type`, `value`, `onChange`, `disabled`, `placeholder`, …) go to the `<input>`.
+
+<PropsTable props={PROPS.Input} id="props" />
+
+## Accessibility [#accessibility]
+
+- With a `label`, a `<label htmlFor>` is tied to the input. The id is generated, or taken from your `id`.
+- Without a `label` there is no accessible name: pass `aria-label` (it reaches the input).
+- `error` sets `aria-invalid="true"` and the message gets an id that is appended to `aria-describedby`, after any value you pass yourself. The message is not a live region, so it is not announced when it appears; it is read when the field is focused.
+- `hint` is plain text beside the label and is not linked with `aria-describedby`. Put anything essential in the label or the error.
+- Native behaviour is intact: disabled, `required`, autofill and `type` all apply to the `<input>`.

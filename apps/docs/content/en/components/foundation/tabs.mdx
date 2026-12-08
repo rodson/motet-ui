@@ -1,0 +1,71 @@
+---
+title: Tabs
+description: A tab list for switching between views, with optional counts.
+---
+
+import { TabsDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Tabs` renders the row of tabs only, with the selected underline. It does not render or hide panels: you show the content that belongs to the selected value. Use it for peer views of the same thing. For a compact choice of mode, use [SegmentedControl](./segmented-control.mdx).
+
+## Preview [#preview]
+
+<Preview title="Tabs with a count">
+  <TabsDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { useState } from 'react'
+import { Tabs } from 'motet-ui/foundation'
+
+export function Sections() {
+  const [tab, setTab] = useState<'overview' | 'keys'>('overview')
+  return (
+    <>
+      <Tabs
+        aria-label="Project sections"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'keys', label: 'API keys', count: 3 },
+        ]}
+      />
+      {tab === 'overview' ? <Overview /> : <Keys />}
+    </>
+  )
+}
+```
+
+It is generic over the value type. Without `value` it is uncontrolled, starting at `defaultValue` or the first item.
+
+```ts
+interface TabItem<T extends string> {
+  value: T
+  label: string
+  count?: number
+}
+```
+
+## Install [#install]
+
+<InstallTabs component="Tabs" />
+
+## Props [#props]
+
+Other `<div>` attributes are forwarded to the tab list, and `className` is merged onto it. `ref` is forwarded too.
+
+<PropsTable props={PROPS.Tabs} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root is `role="tablist"` and each tab is a `<button role="tab">` with `aria-selected`. Name the list with `aria-label` or `aria-labelledby`.
+- Only the selected tab is in the Tab order. Arrow keys (left, right, up, down) move between tabs and wrap; Home and End jump to the first and last. Focusing a tab selects it (automatic activation).
+- `Tabs` sets no `id` and no `aria-controls`, and renders no `tabpanel`. The panel is yours: give it `role="tabpanel"` and an `aria-label` if you want it announced as one. The preview uses a labelled region instead.
+- Selecting the tab that is already selected does not call `onChange`.
+
+## Notes [#notes]
+
+`count` is shown as a small number after the label and is part of the tab's text, so it is read with the label ("API keys 3").

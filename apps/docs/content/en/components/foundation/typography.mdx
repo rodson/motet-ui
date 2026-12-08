@@ -1,0 +1,55 @@
+---
+title: Typography
+description: Five text styles that render a sensible element by default and can render any other.
+---
+
+import { TypographyDemo, TypographyAs } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Typography` applies Motet's type scale and text colours to a heading, paragraph or caption. The style comes from `variant`; the element comes from `as`. They are independent, so you can keep the document outline correct and still pick the look.
+
+## Preview [#preview]
+
+<Preview title="Variants">
+  <TypographyDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Typography } from 'motet-ui/foundation'
+
+<Typography variant="title">Usage</Typography>
+<Typography>Body text.</Typography>
+<Typography variant="caption">Updated 3 minutes ago</Typography>
+```
+
+The default elements are `h1` for `display`, `h2` for `title`, `h3` for `subtitle`, `p` for `body` and `span` for `caption`.
+
+## Variants [#variants]
+
+Use `as` when the heading level should differ from the look.
+
+<Preview title="as">
+  <TypographyAs />
+</Preview>
+
+```tsx
+<Typography variant="title" as="h3">Looks like a title, is an h3</Typography>
+```
+
+## Install [#install]
+
+<InstallTabs component="Typography" />
+
+## Props [#props]
+
+`Typography` accepts every attribute of an HTML element and forwards its ref. `className` is merged after the variant styles.
+
+<PropsTable props={PROPS.Typography} id="props" />
+
+## Accessibility [#accessibility]
+
+- The default elements for `display`, `title` and `subtitle` are headings, so a page can end up with several `h1` elements. Use `as` to keep one `h1` and a correct order of levels.
+- `body` and `caption` are `p` and `span`; they add no role.
+- Text colour comes from the theme tokens: `body` is secondary, `caption` is tertiary. Check contrast if you place them on a custom background.

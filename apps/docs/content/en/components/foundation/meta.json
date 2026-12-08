@@ -1,0 +1,21 @@
+{
+  "title": "Foundation",
+  "pages": [
+    "api-key-input",
+    "badge",
+    "brand-glyph",
+    "button",
+    "input",
+    "kbd",
+    "motet-mark",
+    "motet-provider",
+    "segmented-control",
+    "slider",
+    "switch",
+    "surface-card",
+    "tabs",
+    "toast",
+    "tooltip",
+    "typography"
+  ]
+}

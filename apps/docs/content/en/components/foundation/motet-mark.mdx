@@ -1,0 +1,42 @@
+---
+title: MotetMark
+description: Motet's logo, a ring with three concentric arcs, drawn in the current colour.
+---
+
+import { MotetMarkDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`MotetMark` is the library's logo as a monochrome SVG. Use it for a product mark, a favicon source or a loading screen. For the small orbital avatar used in chat, see [BrandGlyph](./brand-glyph.mdx).
+
+## Preview [#preview]
+
+<Preview title="Sizes">
+  <MotetMarkDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { MotetMark } from 'motet-ui/foundation'
+
+<MotetMark />
+<MotetMark size={48} title="Motet" className="text-[var(--mt-text-primary)]" />
+```
+
+The mark is drawn in `currentColor`, so it follows the surrounding text colour.
+
+## Install [#install]
+
+<InstallTabs component="MotetMark" />
+
+## Props [#props]
+
+Other SVG attributes are forwarded to the `<svg>`, except `width`, `height` and `children`. `ref` is forwarded too.
+
+<PropsTable props={PROPS.MotetMark} id="props" />
+
+## Accessibility [#accessibility]
+
+- Without `title` the mark is decorative: `aria-hidden="true"` and `focusable="false"`.
+- With `title` it becomes `role="img"` and is named by a `<title>` element inside the SVG through `aria-labelledby`.
+- Pass `title` when the mark stands alone (a logo link, for example). Skip it when text next to it already says the same thing.

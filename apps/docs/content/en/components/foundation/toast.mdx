@@ -1,0 +1,65 @@
+---
+title: Toast
+description: A controlled, transient message shown at the bottom of the screen, with an optional action.
+---
+
+import { ToastDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Toast` confirms something that just happened ("Draft deleted") and can offer one action such as Undo. It is controlled and has no timers: you decide when `open` changes. Use it for feedback that needs no decision. For a message that must stay, use a banner.
+
+## Preview [#preview]
+
+<Preview title="Toast with an undo action">
+  <ToastDemo />
+</Preview>
+
+The toast appears at the bottom centre of the window, not inside the frame.
+
+## Usage [#usage]
+
+```tsx
+import { useEffect, useState } from 'react'
+import { Button, Toast } from 'motet-ui/foundation'
+
+export function Delete() {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const id = setTimeout(() => setOpen(false), 3500)
+    return () => clearTimeout(id)
+  }, [open])
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Delete</Button>
+      <Toast open={open} message="Draft deleted" actionLabel="Undo" onAction={restore} />
+    </>
+  )
+}
+```
+
+The action button does not close the toast. Close it yourself in `onAction` if that is what you want.
+
+## Install [#install]
+
+<InstallTabs component="Toast" />
+
+## Props [#props]
+
+`Toast` takes only these props. It has no `className`, `style` or ref.
+
+<PropsTable props={PROPS.Toast} id="props" />
+
+## Accessibility [#accessibility]
+
+- The toast has `role="status"` and `aria-live="polite"`, so a screen reader announces the message without interrupting. The region is created together with its text, so announcement depends on the screen reader.
+- The action is a native `<button>` with a focus ring. Focus is not moved to the toast and Escape does not close it, so an action that only exists in the toast is not reachable by keyboard before it disappears. Do not make the toast the only way to do something important, and keep it open long enough to read.
+- Do not use it for errors the user has to act on.
+
+## Notes [#notes]
+
+- It is rendered through a portal into `document.body`, so it is not clipped by an `overflow: hidden` parent. On the server and on the first client render it renders nothing.
+- A hidden anchor element is rendered where you place `Toast`; the portal copies the theme of the nearest Motet root from it.
+- Position is fixed at the bottom centre of the viewport. One `Toast` renders one message; for a queue, keep the list in your state and render the current one.

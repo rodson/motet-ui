@@ -1,0 +1,42 @@
+---
+title: BrandGlyph
+description: The orbital glyph used as the default assistant avatar.
+---
+
+import { BrandGlyphDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`BrandGlyph` is a small geometric SVG, a ring with a diagonal and a centre dot. It is the default, replaceable avatar for the assistant in chat messages, and it can serve as a loading mark. For the Motet logo itself, use [MotetMark](./motet-mark.mdx).
+
+## Preview [#preview]
+
+<Preview title="Sizes and spinning">
+  <BrandGlyphDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { BrandGlyph } from 'motet-ui/foundation'
+
+<BrandGlyph />
+<BrandGlyph size={32} spinning />
+```
+
+The glyph draws in `currentColor`, so set its colour with a text colour class on it or on a parent.
+
+## Install [#install]
+
+<InstallTabs component="BrandGlyph" />
+
+## Props [#props]
+
+Other SVG attributes are forwarded to the `<svg>`, except `width` and `height`, which `size` controls. `ref` is forwarded too.
+
+<PropsTable props={PROPS.BrandGlyph} id="props" />
+
+## Accessibility [#accessibility]
+
+- The glyph is decorative: it renders `aria-hidden="true"`.
+- The attribute is applied before your props, so you can override it. To make it meaningful, pass `role="img"`, an `aria-label` and `aria-hidden={false}`.
+- `spinning` is a CSS rotation. It has no semantics, so say that something is loading in text next to it.

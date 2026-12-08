@@ -1,0 +1,63 @@
+---
+title: Button
+description: 原生按钮，含五种变体、五种尺寸、图标、快捷键提示与加载状态。
+---
+
+import { ButtonDemo, ButtonVariants, ButtonSizes, ButtonSlots } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Button` 是组件库的操作控件：一个真正的 `<button>`，带有 Motet 的变体和尺寸。一个视图中的主要操作用 `primary`，其余操作用较低调的变体。若需要外观像按钮的链接，请使用路由的链接组件并自行设置样式，而不是 `Button`。
+
+## 预览 [#preview]
+
+<Preview title="Button">
+  <ButtonDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Button } from 'motet-ui/foundation'
+
+<Button onClick={save}>Save</Button>
+<Button variant="outline" leftIcon={<Plus />}>New key</Button>
+<Button variant="danger" loading>Deleting</Button>
+```
+
+## 变体 [#variants]
+
+五种视觉强调程度。
+
+<Preview title="variant">
+  <ButtonVariants />
+</Preview>
+
+四种文字尺寸、方形的 `icon` 尺寸，以及圆角两端的 `pill`。仅含图标的按钮需要设置 `aria-label`。
+
+<Preview title="size 与 pill">
+  <ButtonSizes />
+</Preview>
+
+图标、快捷键提示与加载状态。点击“保存”查看效果。
+
+<Preview title="leftIcon、rightIcon、shortcut 与 loading">
+  <ButtonSlots />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Button" />
+
+## 属性 [#props]
+
+`Button` 接受 `<button>` 的全部原生属性并转发 ref。`type` 默认为 `"button"`，所以除非你设置 `type="submit"`，它不会提交表单。
+
+<PropsTable props={PROPS.Button} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 它是原生 `<button>`：Tab 聚焦，Enter 与空格键触发，并有可见的焦点环。
+- `loading` 会设置 `disabled` 与 `aria-busy="true"`。被禁用的按钮会离开 Tab 顺序，所以如果焦点原本在按钮上就会丢失；如有需要，请自行移动焦点。
+- `shortcut` 文本是按钮内容的一部分，会作为名称的一部分被朗读（例如 `Search ⌘K`）。它不会注册任何按键。
+- 通过 `leftIcon` 或 `rightIcon` 传入的图标不会被自动隐藏，纯装饰图标请自行加上 `aria-hidden="true"`。
+- 仅含图标的按钮（`size="icon"`）没有文字，请设置 `aria-label`。

@@ -93,23 +93,6 @@ export type ComponentName = (typeof COMPONENT_PAGES)[number]['name']
  * manifest name is neither written nor listed.
  */
 export const UNWRITTEN: readonly ComponentName[] = [
-  // foundation (9b)
-  'ApiKeyInput',
-  'Badge',
-  'BrandGlyph',
-  'Button',
-  'Input',
-  'Kbd',
-  'MotetMark',
-  'MotetProvider',
-  'SegmentedControl',
-  'Slider',
-  'Switch',
-  'SurfaceCard',
-  'Tabs',
-  'Toast',
-  'Tooltip',
-  'Typography',
   // ai (9c)
   'ChatMessage',
   'CodeBlock',

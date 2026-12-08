@@ -1,0 +1,52 @@
+---
+title: Slider
+description: 单滑块范围控件，带标签读数，并支持完整的键盘操作。
+---
+
+import { SliderDemo, SliderFormatted } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Slider` 在一个范围内选取一个数字，例如温度或 token 上限。当前值显示在标签旁。它基于原生的 `<input type="range">`，所以鼠标与触摸拖动的行为与平台一致。
+
+## 预览 [#preview]
+
+<Preview title="受控，小数步长">
+  <SliderDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Slider } from 'motet-ui/foundation'
+
+<Slider label="Temperature" min={0} max={2} step={0.05} value={t} onChange={setT} />
+<Slider label="Volume" defaultValue={40} formatValue={(n) => `${n}%`} />
+```
+
+不传 `value` 时为非受控，从 `defaultValue` 或 `min` 开始。`step` 小于 1 时，读数默认显示两位小数，除非你提供 `formatValue`。
+
+## 变体 [#variants]
+
+`formatValue` 会改变读数，同时也会作为 `aria-valuetext` 提供给辅助技术。
+
+<Preview title="formatValue">
+  <SliderFormatted />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Slider" />
+
+## 属性 [#props]
+
+其他 `<div>` 属性（包括 `aria-*`）会传给根容器，而不是滑块输入框，`className` 也合并到根容器上。ref 转发到该容器。
+
+<PropsTable props={PROPS.Slider} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 控件本身是真正的 range 输入框，因此由平台提供 `slider` role 以及 `aria-valuemin`、`aria-valuemax`、`aria-valuenow`。可见的滑块圆点只是装饰，带有 `aria-hidden`。
+- 无障碍名称来自 `label`（设为 `aria-label`）。没有 `label` 时滑块没有名称，而你传入的 `aria-label` 会落在容器上而不是输入框上。请始终设置 `label`。
+- `formatValue` 同时会设置 `aria-valuetext`，读屏软件会读出“40%”而不是“40”。
+- 按键：左与下减少一个 `step`，右与上增加一个 `step`；Page Down 与 Page Up 每次移动十个步长；Home 与 End 跳到 `min` 与 `max`。
+- 取值会被限制在范围内，并按 `step` 的精度取整，因此 `0.05` 的步长不会累积浮点误差。

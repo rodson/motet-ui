@@ -1,0 +1,68 @@
+---
+title: ApiKeyInput
+description: A masked text field for secrets, with reveal and copy buttons.
+---
+
+import { ApiKeyInputDemo, ApiKeyInputReadOnly } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`ApiKeyInput` shows a secret as a mask, reveals it on request and copies the real value to the clipboard. Use it wherever a key or token is displayed. It is built on [Input](./input.mdx), so it takes the same `label`, `hint`, `error` and `leftIcon`.
+
+## Preview [#preview]
+
+<Preview title="Reveal, edit and copy">
+  <ApiKeyInputDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { useState } from 'react'
+import { ApiKeyInput } from 'motet-ui/foundation'
+
+export function KeyField() {
+  const [key, setKey] = useState('sk-motet-4f9a1c7e2b8d5036a1e4c9d2')
+  return (
+    <ApiKeyInput
+      label="Secret key"
+      value={key}
+      onChange={setKey}
+      onCopy={() => console.log('copied')}
+      onCopyError={(error) => console.error(error)}
+    />
+  )
+}
+```
+
+`value` is always required. The field shows `sk-mote••••••••••••••••••c9d2` (the first 7 and last 4 characters around a mask) until the reveal button is pressed. A value of 12 characters or fewer is fully masked.
+
+## Variants [#variants]
+
+Without `onChange` the field is read-only, even when revealed.
+
+<Preview title="Read-only">
+  <ApiKeyInputReadOnly />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="ApiKeyInput" />
+
+## Props [#props]
+
+`ApiKeyInput` also accepts the remaining attributes of a text input (`name`, `placeholder`, `disabled`, `className` for the outer wrapper and so on). `type`, `rightSlot`, `mono` and `defaultValue` are not available: the reveal and copy buttons take the right slot and the field is always monospace.
+
+<PropsTable props={PROPS.ApiKeyInput} id="props" />
+
+## Accessibility [#accessibility]
+
+- The label is a real `<label>` tied to the field, as in `Input`. An `error` sets `aria-invalid` and is linked through `aria-describedby`.
+- The two buttons are native `<button type="button">` elements, reachable with Tab and activated with Enter or Space, with a visible focus ring.
+- Their names are `Reveal API key` / `Hide API key` and `Copy API key` / `Copied`. These are fixed English strings in this version and cannot be overridden.
+- The field is `readOnly` unless the key is revealed and `onChange` is set. While masked, assistive technology reads the mask, not the key.
+- Copying gives no spoken confirmation: the button name changes to `Copied` but there is no live region. If you need one, announce it yourself from `onCopy`.
+
+## Notes [#notes]
+
+- Copying uses `navigator.clipboard`. Where it is missing (an insecure origin, for instance) or the write is rejected, `onCopyError` is called and nothing else happens, so show your own message there.
+- The component keeps no copy of the key beyond the `copied` flag, and clears its reset timer on unmount.

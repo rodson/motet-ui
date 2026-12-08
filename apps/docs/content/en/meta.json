@@ -1,3 +1,11 @@
 {
-  "pages": ["---Guides---", "index", "getting-started", "theming", "ai-sdk"]
+  "pages": [
+    "---Guides---",
+    "index",
+    "getting-started",
+    "theming",
+    "ai-sdk",
+    "---Components---",
+    "components"
+  ]
 }
