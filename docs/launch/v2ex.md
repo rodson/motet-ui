@@ -29,6 +29,8 @@
 pnpm add motet-ui
 ```
 
+然后引入一次 `motet-ui/styles.css`，把组件渲染在 `MotetProvider` 之内即可，不需要 Tailwind。
+
 或者用 shadcn CLI 把源码复制进项目（需要 Tailwind v4）：
 
 ```sh

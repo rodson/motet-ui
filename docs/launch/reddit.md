@@ -47,4 +47,6 @@ Comments on the design and the accessibility are welcome.
 
 [`../assets/hero.png`](../assets/hero.png), attached to both posts.
 
+r/webdev allows self-promotion only on Showoff Saturday, with the matching flair (as of writing; verify before posting), so the r/webdev post goes up on a Saturday.
+
 The repo owner posts these personally, after checking each subreddit's current rules on self-promotion.

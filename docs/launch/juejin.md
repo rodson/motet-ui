@@ -27,7 +27,11 @@ Motet 是我为这个场景做的一套 React 组件库。它把两边放进同�
 一轮 AI 回复往往不只是一段文字：先有推理，再调用工具，然后输出正文、代码和引用来源。`ChatMessage` 把一轮消息表示为一个有序的片段列表，片段类型有 `text`、`reasoning`、`tool`、`sources`、`code`、`file` 和 `data`：
 
 ```tsx
-import { ChatMessage, type ChatMessagePart } from 'motet-ui/ai'
+import type { ChatMessagePart, CitationSource } from 'motet-ui/ai'
+
+const sources: CitationSource[] = [
+  { id: 's1', title: 'ChatMessage', url: 'https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/' },
+]
 
 const parts: ChatMessagePart[] = [
   { type: 'reasoning', status: 'done', durationSeconds: 4, steps: [{ id: '1', label: 'Find the component' }] },
