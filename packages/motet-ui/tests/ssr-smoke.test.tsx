@@ -9,6 +9,16 @@ const isComponent = (name: string, value: unknown): value is React.ElementType =
   return typeof value === 'object' && value !== null && '$$typeof' in value
 }
 
+// Components whose props have no safe empty default get the minimum to render.
+const requiredProps: Record<string, object> = {
+  ThinkingAccordion: { status: 'done', durationSeconds: 1, steps: [] },
+  ToolCallCard: { tool: { id: 't', name: 'tool', status: 'running' } },
+  CodeBlock: { code: '' },
+  SourceCitations: { sources: [] },
+  StreamingText: { text: '' },
+  VoiceWave: { state: 'idle' },
+}
+
 describe('SSR smoke', () => {
   const components = Object.entries(api).filter(([name, value]) => isComponent(name, value))
 
@@ -32,15 +42,23 @@ describe('SSR smoke', () => {
         'SurfaceCard',
         'Toast',
         'Typography',
+        'StreamingText',
+        'ThinkingAccordion',
+        'ToolCallCard',
+        'CodeBlock',
+        'SourceCitations',
+        'InlineCitation',
+        'VoiceWave',
       ]),
     )
     console.info(`SSR smoke mounted: ${names.join(', ')}`)
   })
 
-  it.each(components)('%s renders to a string without throwing', (_name, Component) => {
-    // Deliberately no props: the goal is "no server crash", not valid usage.
+  it.each(components)('%s renders to a string without throwing', (name, Component) => {
+    // Goal is "no server crash", not valid usage: no props unless required to type-check.
     const C = Component as React.ElementType
-    expect(isValidElement(<C />)).toBe(true)
-    expect(() => renderToString(<C />)).not.toThrow()
+    const props = requiredProps[name] ?? {}
+    expect(isValidElement(<C {...props} />)).toBe(true)
+    expect(() => renderToString(<C {...props} />)).not.toThrow()
   })
 })
