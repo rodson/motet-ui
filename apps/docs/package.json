@@ -5,9 +5,9 @@
   "description": "The motet-ui documentation site (Fumadocs on Next.js, static export).",
   "type": "module",
   "scripts": {
-    "predev": "pnpm --filter motet-ui build",
+    "predev": "pnpm --filter motet-ui build && node scripts/sync-registry.mjs",
     "dev": "next dev",
-    "prebuild": "pnpm --filter motet-ui build",
+    "prebuild": "pnpm --filter motet-ui build && node scripts/sync-registry.mjs",
     "build": "next build",
     "postbuild": "node scripts/check-export.mjs",
     "test": "vitest run",

@@ -13,3 +13,5 @@ registry/.tmp
 # docs app (Fumadocs)
 .source
 next-env.d.ts
+# Copied from registry/public/r by apps/docs/scripts/sync-registry.mjs before build and dev.
+apps/docs/public/r

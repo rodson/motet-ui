@@ -68,6 +68,38 @@ for (const lang of ['en', 'zh']) {
   }
 }
 
+// The shadcn registry, copied in by sync-registry.mjs: the index, the item the
+// guides install, and every item an exported page advertises a URL for.
+const REGISTRY_URL = 'https://rodson.github.io/motet-ui/r/'
+const registryIndex = read('r/registry.json')
+const chatMessage = read('r/chat-message.json')
+if (registryIndex) {
+  try {
+    JSON.parse(registryIndex)
+  } catch {
+    fail('r/registry.json is not JSON')
+  }
+}
+if (chatMessage) {
+  try {
+    const item = JSON.parse(chatMessage)
+    if (item.name !== 'chat-message') fail(`r/chat-message.json has name ${JSON.stringify(item.name)}`)
+  } catch {
+    fail('r/chat-message.json is not JSON')
+  }
+}
+const advertised = new Set()
+for (const file of walk(out).filter((path) => path.endsWith('.html'))) {
+  const html = readFileSync(file, 'utf8')
+  for (const [, name] of html.matchAll(/https:\/\/rodson\.github\.io\/motet-ui\/r\/([\w-]+)\.json/g)) {
+    advertised.add(name)
+  }
+}
+for (const name of advertised) {
+  if (!existsSync(join(out, 'r', `${name}.json`))) fail(`pages advertise ${REGISTRY_URL}${name}.json but r/${name}.json is not exported`)
+}
+const registryFiles = walk(join(out, 'r')).filter((file) => file.endsWith('.json')).length
+
 // Static search index, both locales.
 const search = read('api/search')
 if (search) {
@@ -133,5 +165,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `check-export: ${where}/ ok (pages en, zh; ${docPages} docs pages; search index; ${cssFiles.length} CSS file(s), layer order)`,
+  `check-export: ${where}/ ok (pages en, zh; ${docPages} docs pages; ${registryFiles} registry file(s), ${advertised.size} advertised; search index; ${cssFiles.length} CSS file(s), layer order)`,
 )
