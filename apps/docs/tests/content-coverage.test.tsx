@@ -244,3 +244,24 @@ describe('locales', () => {
     })
   })
 })
+
+describe('heading ids', () => {
+  /** Every `.mdx` under a locale's `components/`, as a path relative to it. */
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name)
+      return statSync(full).isDirectory() ? walk(full) : name.endsWith('.mdx') ? [full] : []
+    })
+  const ids = (file: string) => [...readFileSync(file, 'utf8').matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
+  const pages = walk(join(CONTENT, 'en', 'components')).map((f) => relative(join(CONTENT, 'en'), f))
+
+  it('finds component pages in every written group', () => {
+    expect(pages.length).toBeGreaterThan(0)
+  })
+
+  it.each(pages)('%s has the same [#id] sequence in en and zh', (page) => {
+    const en = ids(join(CONTENT, 'en', page))
+    expect(en.length, `${page} has no heading ids`).toBeGreaterThan(0)
+    expect(ids(join(CONTENT, 'zh', page))).toEqual(en)
+  })
+})

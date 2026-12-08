@@ -317,7 +317,7 @@ export function CommandPaletteDemo() {
       settings: 'Settings',
     },
     zh: {
-      open: 'Open command palette',
+      open: '打开命令面板',
       idle: '尚未执行任何命令。',
       ran: (label: string) => `已执行：${label}`,
       placeholder: '搜索命令…',
@@ -348,8 +348,7 @@ export function CommandPaletteDemo() {
   ]
   return (
     <div className="flex flex-col items-center gap-3">
-      {/* The accessible name stays English (the library's own dialog name is English). */}
-      <Button variant="outline" onClick={() => setOpen(true)} aria-haspopup="dialog">
+            <Button variant="outline" onClick={() => setOpen(true)} aria-haspopup="dialog">
         {t.open}
       </Button>
       <Typography variant="caption" role="status">
@@ -670,7 +669,7 @@ export function ToolCallCardDemo() {
   const lang = useDocsLang()
   const t = useText({
     en: { desc: 'Look up an invoice', run: 'Run', succeed: 'Succeed', fail: 'Fail', timeout: 'TimeoutError: no response after 8s', testDesc: 'Run the unit tests' },
-    zh: { desc: '查询发票', run: 'Run', succeed: 'Succeed', fail: 'Fail', timeout: 'TimeoutError：8 秒内无响应', testDesc: '运行单元测试' },
+    zh: { desc: '查询发票', run: '设为运行中', succeed: '设为成功', fail: '设为出错', timeout: 'TimeoutError：8 秒内无响应', testDesc: '运行单元测试' },
   })
   const [status, setStatus] = useState<ToolCallData['status']>('running')
   const base = { id: 'c1', name: 'fetch_invoice', description: t.desc, kind: 'api' as const, input: '{ "id": "inv_2041" }' }

@@ -54,7 +54,7 @@ const models: AIModelOption[] = [
 - The button has `aria-haspopup="listbox"` and `aria-expanded`, and `aria-controls` while open. Its accessible name is its content: the selected model's name and tag. Add an `aria-label` if you need a name such as "Model".
 - Enter and Space (a native button click) toggle the menu. Arrow Down and Arrow Up on the closed button open it with the selected model highlighted.
 - When the menu opens, focus moves to the listbox (`role="listbox"`, named by its "Select model" heading) and the highlighted option is exposed through `aria-activedescendant`. Options are `role="option"` with `aria-selected` on the chosen model.
-- In the list: Arrow Down and Arrow Up move and wrap; Home and End jump; Enter or Space chooses and closes; Tab closes and puts focus back on the button; Escape closes and puts focus back on the button. A click outside closes without moving focus.
+- In the list: Arrow Down and Arrow Up move and wrap; Home and End jump; Enter or Space chooses and closes; Tab closes the menu and focus then continues after the button (the button is focused first, but the browser carries on with the Tab, so it lands on the next tabbable element); Escape closes and puts focus back on the button. A click outside closes without moving focus.
 - The menu is not a focus trap and is not modal. It opens below the button and flips above it when there is no room.
 - Icons are `aria-hidden`. "Select model" and "N available" in the menu are English and fixed.
 

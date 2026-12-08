@@ -54,7 +54,7 @@ const models: AIModelOption[] = [
 - 按钮带有 `aria-haspopup="listbox"` 和 `aria-expanded`，打开时还有 `aria-controls`。它的无障碍名称就是它的内容：所选模型的名称与标签。若需要“模型”之类的名称，请添加 `aria-label`。
 - Enter 与 Space（原生按钮的点击）切换菜单。在关闭状态的按钮上按方向键下或方向键上会打开菜单，并高亮当前所选模型。
 - 菜单打开时，焦点移到列表框（`role="listbox"`，由“Select model”标题命名），高亮的选项通过 `aria-activedescendant` 暴露。选项是 `role="option"`，所选模型带 `aria-selected`。
-- 在列表中：方向键下和上移动并循环；Home 和 End 跳转；Enter 或 Space 选中并关闭；Tab 关闭并把焦点还给按钮；Escape 关闭并把焦点还给按钮。点击外部会关闭，但不会移动焦点。
+- 在列表中：方向键下和上移动并循环；Home 和 End 跳转；Enter 或 Space 选中并关闭；Tab 关闭菜单，焦点随后继续移到按钮之后（先聚焦按钮，但浏览器会接着完成这次 Tab，所以落在下一个可聚焦元素上）；Escape 关闭并把焦点还给按钮。点击外部会关闭，但不会移动焦点。
 - 菜单不是焦点陷阱，也不是模态的。它在按钮下方打开，空间不足时翻到上方。
 - 图标带 `aria-hidden`。菜单里的“Select model”和“N available”是英文，且不可更改。
 

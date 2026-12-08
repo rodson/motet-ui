@@ -200,6 +200,12 @@ describe('ai previews', () => {
     })
   })
 
+  it('CommandPalette trigger is Chinese under zh', () => {
+    render(<Zh><previews.CommandPaletteDemo /></Zh>)
+    expect(screen.getByRole('button', { name: '打开命令面板' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Open command palette/ })).toBeNull()
+  })
+
   describe('ModelSelector', () => {
     it('opens, switches the model with the mouse, and closes', () => {
       render(<previews.ModelSelectorDemo />)
@@ -333,6 +339,8 @@ describe('ai previews', () => {
       expect(screen.getByText('参数')).toBeInTheDocument()
       expect(screen.queryByText('Arguments')).toBeNull()
       expect(screen.queryByText('Running')).toBeNull()
+      for (const n of ['设为运行中', '设为成功', '设为出错']) expect(screen.getByRole('button', { name: n })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /^(Run|Succeed|Fail)$/ })).toBeNull()
     })
   })
 
