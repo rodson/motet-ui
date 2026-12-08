@@ -14,7 +14,7 @@ export interface ToastProps {
 
 /**
  * Controlled toast. No internal timers: the host decides when `open` flips.
- * Rendered through a portal; a zero-size inline anchor lets the portal inherit
+ * Rendered through a portal; a zero-size anchor element lets the portal inherit
  * the surrounding Motet theme.
  */
 export function Toast({ message, actionLabel, onAction, open, icon }: ToastProps) {

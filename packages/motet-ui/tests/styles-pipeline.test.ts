@@ -93,22 +93,59 @@ describe('shipped stylesheet', () => {
     expect(shipped.css).not.toMatch(/\.container\b/)
   })
 
-  it('does not emit stray `.outline` / `.inline` utilities from variant names and comments', () => {
-    // `Badge`/`Button` have an `outline` variant and comments say "inline";
-    // both are real Tailwind utilities, so they are blocked in index.css.
+  it('does not emit a stray `.outline` utility from the variant name', () => {
+    // `Badge`/`Button` have an `outline` variant; it is a real Tailwind utility,
+    // so it is blocked in index.css. (`inline` is deliberately not blocked.)
     expect(shipped.css).not.toMatch(/\.outline\b(?!-)/)
-    expect(shipped.css).not.toMatch(/\.inline\s*[{,]/)
   })
 
-  it('scopes Tailwind\'s `@layer properties` fallback to the motet root', () => {
+  it('relocates Tailwind\'s `@layer properties` fallback into the motet root', () => {
     // Emitted once a shadow/ring/translate utility is used; unscoped it would
-    // reset `--tw-*` on every element of the host page.
+    // reset `--tw-*` on every element of the host page. It must survive the
+    // move (old Safari/Firefox rely on it) with every selector under `.motet`.
     expect(shipped.css).not.toMatch(/@layer properties/)
-    const scoped = selectorsIn(shipped.root, 'components.motet-preflight')
-    expect(scoped.some((s) => s.includes('--tw-'))).toBe(false)
-    const universal = scoped.filter((s) => s.endsWith('::backdrop'))
-    expect(universal.length).toBeGreaterThan(0)
-    for (const s of universal) expect(s).toMatch(/^(:where\(\.motet\)|\.motet)/)
+    let fallback: Rule | null = null
+    shipped.root.walkRules((rule) => {
+      if (layerOf(rule) !== 'components.motet-preflight') return
+      if (rule.parent?.type !== 'atrule' || (rule.parent as AtRule).name !== 'supports') return
+      if (rule.selectors[0] === '.motet') fallback = rule
+    })
+    expect(fallback).not.toBeNull()
+    const rule = fallback as unknown as Rule
+    const declared: Record<string, string> = {}
+    rule.walkDecls((decl) => {
+      declared[decl.prop] = decl.value
+    })
+    expect(declared['--tw-translate-y']).toBe('0')
+    expect(declared['--tw-shadow']).toBe('0 0 #0000')
+    for (const selector of rule.selectors) {
+      expect(selector).toMatch(/^(\.motet$|:where\(\.motet\) )/)
+    }
+  })
+
+  it('prefixes every @keyframes with motet- and points animations at them', () => {
+    const names: string[] = []
+    shipped.root.walkAtRules('keyframes', (atRule) => {
+      names.push(atRule.params.trim())
+    })
+    expect(names.length).toBeGreaterThan(0)
+    for (const name of names) expect(name).toMatch(/^motet-/)
+    expect(names).toEqual(expect.arrayContaining(['motet-spin', 'motet-ping']))
+
+    const animations: Record<string, string> = {}
+    shipped.root.walkRules((rule) => {
+      if (!/\.animate-(spin|ping)$/.test(rule.selector)) return
+      rule.walkDecls('animation', (decl) => {
+        animations[rule.selector] = decl.value
+      })
+    })
+    expect(Object.keys(animations)).toHaveLength(2)
+    let theme = ''
+    shipped.root.walkDecls(/^--animate-(spin|ping)$/, (decl) => {
+      theme += `${decl.prop}:${decl.value};`
+    })
+    expect(theme).toContain('--animate-spin:motet-spin 1s')
+    expect(theme).toContain('--animate-ping:motet-ping 1s')
   })
 
   it('keeps the portal wrapper out of layout and paint', () => {
@@ -131,7 +168,8 @@ describe('shipped stylesheet', () => {
     const unlayered: string[] = []
     const outsideRoot: string[] = []
     shipped.root.walkRules((rule) => {
-      // Keyframe steps are not selectors and are prefixed `motet-`.
+      // Keyframe steps (`0%`, `to`) are not selectors; their at-rule names are
+      // asserted to be `motet-`-prefixed in the keyframes test above.
       if (rule.parent?.type === 'atrule' && (rule.parent as AtRule).name === 'keyframes') return
       const layer = layerOf(rule)
       if (layer === null) unlayered.push(rule.selector)

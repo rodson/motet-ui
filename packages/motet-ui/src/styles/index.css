@@ -45,4 +45,3 @@
  * ones that would emit real utilities. */
 @source not inline('container');
 @source not inline('outline');
-@source not inline('inline');

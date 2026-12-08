@@ -26,14 +26,20 @@ import selectorParser from 'postcss-selector-parser'
  *   variables on every element of the host page, so it is moved into
  *   `components.motet-preflight` and re-rooted on `.motet` like the rest.
  *
- * `@property` registrations and `@keyframes` are left alone: they are inert
- * outside a matching rule and Motet's keyframes are prefixed `motet-`.
+ * - Keyframe names are document-global, so every `@keyframes <name>` Tailwind
+ *   emits (`spin`, `ping`, ...) is renamed `motet-<name>` and every
+ *   `animation`, `animation-name` and `--animate-*` value referencing it is
+ *   rewritten to match. Motet's own keyframes already carry the prefix.
+ *
+ * `@property` registrations are left alone: they are inert outside a matching
+ * rule.
  */
 export default function motetScope() {
   return {
     postcssPlugin: 'motet-scope',
     Once(root) {
       relocateProperties(root)
+      prefixKeyframes(root)
       root.walkRules((rule) => {
         const layer = layerName(rule.parent)
         if (!SCOPED_LAYERS.has(layer)) return
@@ -43,6 +49,24 @@ export default function motetScope() {
   }
 }
 motetScope.postcss = true
+
+/** Renames unprefixed `@keyframes` and the animation values that use them. */
+function prefixKeyframes(root) {
+  const renamed = new Set()
+  root.walkAtRules('keyframes', (atRule) => {
+    const name = atRule.params.trim()
+    if (name.startsWith('motet-')) return
+    renamed.add(name)
+    atRule.params = `motet-${name}`
+  })
+  if (renamed.size === 0) return
+  root.walkDecls((decl) => {
+    if (decl.prop !== 'animation' && decl.prop !== 'animation-name' && !decl.prop.startsWith('--animate-')) return
+    decl.value = decl.value.replace(/(^|[\s,])([\w-]+)(?=[\s,]|$)/g, (match, lead, word) =>
+      renamed.has(word) ? `${lead}motet-${word}` : match,
+    )
+  })
+}
 
 /**
  * Moves Tailwind's `@layer properties` into Motet's own layer. Its universal
