@@ -1,4 +1,5 @@
 import type { DemoPhase } from './demo'
+import { NPM_INSTALL, shadcnInstall } from './install'
 
 /**
  * Copy for the home page, in both locales. The docs pages themselves are MDX
@@ -6,8 +7,9 @@ import type { DemoPhase } from './demo'
  * here. Component and theme names stay in English in both.
  */
 
-export const NPM_INSTALL = 'npm install motet-ui'
-export const SHADCN_INSTALL = 'npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json'
+// The hero shows the same commands as the docs' install tabs (`lib/install.ts`).
+export { NPM_INSTALL }
+export const SHADCN_INSTALL = shadcnInstall('chat-message')
 
 export interface ComponentGroup {
   id: 'foundation' | 'ai' | 'console'
