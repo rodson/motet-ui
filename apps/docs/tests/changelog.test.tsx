@@ -8,6 +8,8 @@ import { parseChangelog } from '@/lib/changelog'
 const ROOT = join(import.meta.dirname, '../../..')
 const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8')
 const version: string = JSON.parse(read('packages/motet-ui/package.json')).version
+/** A release heading reads `unreleased` until publish day, then the ISO date it shipped. */
+const STATUS = /^(?:unreleased|\d{4}-\d{2}-\d{2})$/
 
 describe('changelog', () => {
   const { releases } = parseChangelog(read('CHANGELOG.md'))
@@ -16,8 +18,8 @@ describe('changelog', () => {
     expect(releases[0]?.version).toBe(version)
   })
 
-  it('stays "unreleased" until a release is written (Task 10 changes this line)', () => {
-    expect(releases[0].status).toBe('unreleased')
+  it('marks the newest release "unreleased" or with its publish date', () => {
+    expect(releases[0].status).toMatch(STATUS)
   })
 
   it.each(['en', 'zh'])('the %s page states the package version and renders the file', (lang) => {
@@ -41,7 +43,8 @@ describe('changelog', () => {
 
   it('renders each release as a heading with its sections and inline code', () => {
     render(<ChangelogView releases={releases} />)
-    expect(screen.getByRole('heading', { level: 2, name: `${version} — unreleased` })).toBeInTheDocument()
+    const name = new RegExp(`^${version.replace(/\./g, '\\.')} — ${STATUS.source.slice(1, -1)}$`)
+    expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'Added' })).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(3)
     expect(document.querySelector('li code')?.textContent).toBe('ApiKeyInput')

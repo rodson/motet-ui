@@ -40,6 +40,8 @@ Pick `motet-ui`, choose the bump, and describe the change from a consumer's poin
 
 Every future release needs its own changeset (`pnpm changeset`); the first release, 0.1.0, is published directly from the version in `package.json`.
 
+The docs site renders the root `CHANGELOG.md`, but changesets writes its entries to `packages/motet-ui/CHANGELOG.md`. A version PR therefore also adds its section to the root file, headed `## <version> — <YYYY-MM-DD>`, before it is merged. The 0.1.0 heading reads `unreleased` until 0.1.0 is published; give it its publish date (`## 0.1.0 — YYYY-MM-DD`) then.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org) (`feat(ui): ...`, `fix(docs): ...`).
