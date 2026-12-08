@@ -139,6 +139,26 @@ describe('PromptComposer', () => {
     expect(onAdd).toHaveBeenCalledTimes(1)
   })
 
+  // jsdom has no layout engine, so this pins the mechanism, not pixels: the
+  // action cluster's auto start-margin keeps Send/Stop/Voice right-aligned
+  // whether it shares the line with the chips or wraps onto its own, and
+  // `min-w-0` lets the chips shrink and wrap before they push the actions
+  // down. The visual proof is the docs home demo at a 390px viewport.
+  it('keeps the actions right-aligned when the row wraps', () => {
+    const states = [
+      { props: { value: 'hi' }, action: 'Send message' },
+      { props: { isStreaming: true, onStop: () => {} }, action: 'Stop generating' },
+      { props: { onVoiceTrigger: () => {} }, action: 'Start voice mode' },
+    ]
+    for (const { props, action } of states) {
+      const { unmount } = render(<Harness {...props} />)
+      const chips = screen.getByRole('button', { name: 'Deep search' }).parentElement
+      expect(chips).toHaveClass('min-w-0')
+      expect(screen.getByRole('button', { name: action }).parentElement).toHaveClass('ml-auto')
+      unmount()
+    }
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(
       <Harness

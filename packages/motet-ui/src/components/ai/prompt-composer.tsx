@@ -163,7 +163,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         />
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {onAddAttachment && (
               <button
                 type="button"
@@ -195,7 +195,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             <span
               aria-hidden="true"
               className="hidden sm:inline font-mono text-[11px] text-[var(--mt-text-tertiary)]"
