@@ -17,11 +17,18 @@ describe('SSR smoke', () => {
     // Guard against the filter silently matching nothing / dropping a name.
     expect(names).toEqual(
       expect.arrayContaining([
+        'ApiKeyInput',
         'Badge',
+        'BrandGlyph',
         'Button',
         'Input',
         'Kbd',
         'MotetProvider',
+        'SegmentedControl',
+        'Slider',
+        'Switch',
+        'Tabs',
+        'Tooltip',
         'SurfaceCard',
         'Toast',
         'Typography',
