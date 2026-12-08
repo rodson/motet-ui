@@ -60,6 +60,11 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   onCopy?: () => void
   /** Fires when the clipboard is unavailable or the write is rejected. */
   onCopyError?: (error: unknown) => void
+  /** Overrides the labels of every reasoning part. Omitted keys keep the English defaults. */
+  reasoningLabels?: {
+    thinking?: ReactNode
+    formatDone?: (seconds: number | null) => ReactNode
+  }
   onRegenerate?: () => void
   onSpeak?: () => void
   speaking?: boolean
@@ -85,6 +90,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onVoteChange,
     onCopy,
     onCopyError,
+    reasoningLabels,
     onRegenerate,
     onSpeak,
     speaking = false,
@@ -179,9 +185,11 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           <ThinkingAccordion
             key={index}
             status={part.status}
-            durationSeconds={part.durationSeconds ?? 0}
+            durationSeconds={part.durationSeconds ?? null}
             steps={part.steps ?? (part.text ? [{ id: 'text', label: part.text }] : [])}
             defaultOpen={part.status === 'thinking'}
+            thinkingLabel={reasoningLabels?.thinking}
+            formatDoneLabel={reasoningLabels?.formatDone}
           />
         )
       case 'tool':

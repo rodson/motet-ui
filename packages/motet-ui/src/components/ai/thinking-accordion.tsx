@@ -14,19 +14,22 @@ export interface ThinkingStep {
 export interface ThinkingAccordionProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'defaultValue'> {
   status: 'thinking' | 'done'
-  durationSeconds: number
+  /** Duration for the done label. `null` means unknown: the label carries no time. */
+  durationSeconds: number | null
   steps: ThinkingStep[]
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
   /** Replaces the label shown while `status` is `thinking`. */
   thinkingLabel?: ReactNode
-  /** Replaces the label shown once done. Receives the raw seconds. */
-  formatDoneLabel?: (seconds: number) => ReactNode
+  /** Replaces the label shown once done. Receives the raw seconds, or `null` when unknown. */
+  formatDoneLabel?: (seconds: number | null) => ReactNode
 }
 
-const defaultDoneLabel = (seconds: number) =>
-  `Thought for ${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)}s`
+const defaultDoneLabel = (seconds: number | null) =>
+  seconds === null
+    ? 'Thought'
+    : `Thought for ${Number.isInteger(seconds) ? seconds : seconds.toFixed(1)}s`
 
 export const ThinkingAccordion = forwardRef<HTMLDivElement, ThinkingAccordionProps>(
   function ThinkingAccordion(

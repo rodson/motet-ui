@@ -324,4 +324,57 @@ describe('ChatMessage', () => {
     )
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  describe('reasoningLabels', () => {
+    it('reaches the thinking label of a reasoning part', () => {
+      render(
+        <ChatMessage
+          id="r1"
+          role="assistant"
+          reasoningLabels={{ thinking: '思考中…' }}
+          parts={[{ type: 'reasoning', status: 'thinking', text: 'x' }]}
+        />,
+      )
+      expect(screen.getByText('思考中…')).toBeInTheDocument()
+      expect(screen.queryByText('Thinking and verifying steps…')).toBeNull()
+    })
+
+    it('reaches formatDone and receives null when duration is missing', () => {
+      const formatDone = vi.fn((s: number | null) => (s === null ? '已思考' : `思考了 ${s} 秒`))
+      render(
+        <ChatMessage
+          id="r2"
+          role="assistant"
+          reasoningLabels={{ formatDone }}
+          parts={[
+            { type: 'reasoning', status: 'done', text: 'a' },
+            { type: 'reasoning', status: 'done', durationSeconds: 0, text: 'b' },
+          ]}
+        />,
+      )
+      expect(screen.getByText('已思考')).toBeInTheDocument()
+      expect(screen.getByText('思考了 0 秒')).toBeInTheDocument()
+    })
+
+    it('renders "Thought" without a duration claim by default', () => {
+      render(
+        <ChatMessage id="r3" role="assistant" parts={[{ type: 'reasoning', status: 'done', text: 'a' }]} />,
+      )
+      expect(screen.queryByText(/Thought for/)).toBeNull()
+      expect(screen.getByText('Thought')).toBeInTheDocument()
+    })
+
+    it('keeps the default for a label left out of a partial object', () => {
+      render(
+        <ChatMessage
+          id="r4"
+          role="assistant"
+          reasoningLabels={{ formatDone: () => '完' }}
+          parts={[{ type: 'reasoning', status: 'thinking', text: 'a' }]}
+        />,
+      )
+      expect(screen.getByText('Thinking and verifying steps…')).toBeInTheDocument()
+    })
+  })
 })
+

@@ -81,4 +81,29 @@ describe('ThinkingAccordion', () => {
     expect(screen.getByText('Plan')).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  it('renders "Thought" with no digits when the duration is unknown', () => {
+    render(<ThinkingAccordion status="done" durationSeconds={null} steps={steps} />)
+    const text = screen.getByRole('button').textContent ?? ''
+    expect(text).toContain('Thought')
+    expect(text).not.toMatch(/Thought for/)
+    expect(text.replace(/\d+ steps?/, '')).not.toMatch(/\d/)
+  })
+
+  it('keeps 0 as a real reading and formats 12 and 12.5 explicitly', () => {
+    const { rerender } = render(<ThinkingAccordion status="done" durationSeconds={0} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Thought for 0s')
+    rerender(<ThinkingAccordion status="done" durationSeconds={12} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Thought for 12s')
+    rerender(<ThinkingAccordion status="done" durationSeconds={12.5} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Thought for 12.5s')
+  })
+
+  it('passes null to a custom formatDoneLabel and accepts a node', () => {
+    const fn = vi.fn((s: number | null) => <em data-testid="n">{s === null ? '已思考' : `${s}秒`}</em>)
+    render(<ThinkingAccordion status="done" durationSeconds={null} steps={steps} formatDoneLabel={fn} />)
+    expect(fn).toHaveBeenCalledWith(null)
+    expect(screen.getByTestId('n')).toHaveTextContent('已思考')
+  })
 })
+
