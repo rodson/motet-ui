@@ -50,6 +50,7 @@ describe('SSR smoke', () => {
         'ApiKeyInput',
         'Badge',
         'BrandGlyph',
+        'MotetMark',
         'Button',
         'Input',
         'Kbd',
