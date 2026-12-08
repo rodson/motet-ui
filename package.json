@@ -11,7 +11,7 @@
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
-    "dev:docs": "echo 'TODO(Task 8): the docs app does not exist yet'",
+    "dev:docs": "pnpm --filter motet-ui build && pnpm --filter docs dev",
     "registry:build": "pnpm --filter @motet-ui/registry build"
   }
 }

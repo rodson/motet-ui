@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+/* Motet's shipped stylesheet. Everything in it is scoped to `.motet` and lives
+ * in `components.motet-*` sublayers; its own `@layer theme, base, components,
+ * utilities;` statement repeats Tailwind's order, so it is a no-op here. */
+@import 'motet-ui/styles.css';
