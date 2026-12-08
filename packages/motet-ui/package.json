@@ -39,6 +39,7 @@
   "scripts": {
     "build": "tsup && node scripts/build-styles.mjs",
     "test": "vitest run",
+    "test:packaging": "pnpm build && vitest run --config vitest.packaging.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {

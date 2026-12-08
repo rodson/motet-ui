@@ -18,6 +18,7 @@
     "scripts",
     "tsup.config.ts",
     "vitest.config.ts",
+    "vitest.packaging.config.ts",
     "vitest.setup.ts"
   ],
   "exclude": [

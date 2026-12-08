@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/postcss'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 import motetScope from './scripts/scope-styles.mjs'
 
 export default defineConfig({
@@ -20,6 +20,8 @@ export default defineConfig({
     // Vitest keys a cached CSS module on the file that was imported, not on the
     // files it `@import`s, so editing `src/styles/*.css` can serve a stale
     // compilation (see `tests/styles-freshness.test.tsx`).
+    // Packaging tests run against the built bundle through `pnpm test:packaging`.
+    exclude: [...configDefaults.exclude, 'tests/packaging/**'],
     fsModuleCache: false,
   },
 })

@@ -32,6 +32,11 @@ const requiredProps: Record<string, object> = {
   Pagination: { page: 1, pageCount: 1, onPageChange: () => {} },
   EmptyState: { title: 'Empty' },
   Breadcrumbs: { items: [] },
+  Modal: { open: true, onClose: () => {}, title: 'Title', children: null },
+  SlideOverDrawer: { open: true, onClose: () => {}, title: 'Title', children: null },
+  MetricCard: { label: 'Label', value: '0' },
+  UsageQuotaBar: { label: 'Quota', used: 0, limit: 1 },
+  AlertBanner: { title: 'Title' },
 }
 
 describe('SSR smoke', () => {
@@ -75,6 +80,11 @@ describe('SSR smoke', () => {
         'Pagination',
         'EmptyState',
         'Breadcrumbs',
+        'Modal',
+        'SlideOverDrawer',
+        'MetricCard',
+        'UsageQuotaBar',
+        'AlertBanner',
       ]),
     )
     console.info(`SSR smoke mounted: ${names.join(', ')}`)
