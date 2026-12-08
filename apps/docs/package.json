@@ -9,6 +9,7 @@
     "dev": "next dev",
     "prebuild": "pnpm --filter motet-ui build",
     "build": "next build",
+    "postbuild": "node scripts/check-export.mjs",
     "test": "vitest run",
     "pretypecheck": "pnpm --filter motet-ui build",
     "typecheck": "tsc --noEmit"

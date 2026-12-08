@@ -1,0 +1,119 @@
+#!/usr/bin/env node
+/**
+ * Checks the static export after `next build`, so a broken site fails the
+ * build instead of shipping. Runs as `postbuild`; pass a directory to check
+ * something other than `out/`.
+ *
+ * The CSS check covers the cascade the site depends on: Tailwind's layers in
+ * order, Motet's sublayers inside `components` (so docs utilities win), and
+ * the `.motet` theme rules. The minifier folds `@layer a, b;` order
+ * statements into first appearance, which is how CSS defines layer order
+ * anyway, so order is checked by first appearance.
+ */
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
+
+const BASE_PATH = '/motet-ui'
+const out = resolve(process.argv[2] ?? 'out')
+const failures = []
+const fail = (message) => failures.push(message)
+
+function read(file) {
+  const path = join(out, file)
+  if (!existsSync(path)) {
+    fail(`missing ${file}`)
+    return ''
+  }
+  return readFileSync(path, 'utf8')
+}
+
+function walk(dir) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    return entry.isDirectory() ? walk(path) : [path]
+  })
+}
+
+// Pages and redirect.
+const root = read('index.html')
+if (root && !/http-equiv="refresh"[^>]*url=\.\/en\//.test(root)) {
+  fail('index.html does not redirect to ./en/')
+}
+for (const lang of ['en', 'zh']) {
+  for (const page of [`${lang}/index.html`, `${lang}/docs/index.html`]) {
+    const html = read(page)
+    if (!html) continue
+    if (!html.includes(`<html lang="${lang}"`)) fail(`${page} is missing <html lang="${lang}">`)
+    if (!html.includes('data-mt-theme="obsidian"')) fail(`${page} is missing data-mt-theme`)
+    if (!html.includes(`${BASE_PATH}/_next/`)) fail(`${page} does not load assets from ${BASE_PATH}/_next/`)
+    if (/fonts\.(googleapis|gstatic)\.com/.test(html)) fail(`${page} loads remote fonts`)
+  }
+}
+for (const asset of ['favicon.svg', 'logo.svg']) read(asset)
+
+// Static search index, both locales.
+const search = read('api/search')
+if (search) {
+  try {
+    const index = JSON.parse(search)
+    const ids = JSON.stringify(index.internalDocumentIDStore ?? index)
+    for (const lang of ['en', 'zh']) {
+      if (!ids.includes(`/${lang}/docs`)) fail(`search index has no ${lang} documents`)
+    }
+  } catch {
+    fail('api/search is not JSON')
+  }
+}
+
+// CSS cascade.
+const cssFiles = walk(join(out, '_next')).filter((file) => file.endsWith('.css'))
+if (cssFiles.length === 0) fail('no CSS in _next/')
+const css = cssFiles.map((file) => readFileSync(file, 'utf8')).join('\n')
+
+/** Layer names in order of first appearance, from blocks and order statements. */
+function layerOrder(text) {
+  const seen = []
+  for (const [, names] of text.matchAll(/@layer\s+([^{;]+)[{;]/g)) {
+    for (const name of names.split(',').map((n) => n.trim())) {
+      if (name && !seen.includes(name)) seen.push(name)
+    }
+  }
+  return seen
+}
+
+function expectOrder(order, expected, label) {
+  const at = expected.map((name) => order.indexOf(name))
+  const missing = expected.filter((_, i) => at[i] === -1)
+  if (missing.length) return fail(`${label}: missing layer(s) ${missing.join(', ')}`)
+  for (let i = 1; i < at.length; i++) {
+    if (at[i] < at[i - 1]) fail(`${label}: ${expected[i]} comes before ${expected[i - 1]}`)
+  }
+}
+
+if (css) {
+  const order = layerOrder(css)
+  expectOrder(order, ['theme', 'base', 'components', 'utilities'], 'tailwind layers')
+  expectOrder(
+    order,
+    [
+      'components.motet-preflight',
+      'components.motet-theme',
+      'components.motet-tokens',
+      'components.motet-base',
+      'components.motet',
+    ],
+    'motet sublayers',
+  )
+  if (!/\.motet[\s,{[:]/.test(css)) fail('no .motet rules in CSS')
+  if (!/\.motet\[data-mt-theme=["']?paper/.test(css)) fail('no Paper theme rules in CSS')
+  if (!/html\[data-mt-theme=["']?obsidian/.test(css)) fail('no Obsidian chrome mapping in CSS')
+}
+
+const where = relative(process.cwd(), out) || '.'
+if (failures.length) {
+  console.error(`check-export: ${failures.length} problem(s) in ${where}/`)
+  for (const message of failures) console.error(`  - ${message}`)
+  process.exit(1)
+}
+console.log(`check-export: ${where}/ ok (pages en, zh; search index; ${cssFiles.length} CSS file(s), layer order)`)
