@@ -31,18 +31,25 @@ describe('built package inside a Tailwind v4 host', () => {
     expect(hostCss).toMatch(/\.bg-surface\s*{[^}]*var\(--bg-surface\)/)
   })
 
-  it("lets the host's className win over the component's own value (npm build)", () => {
-    const { MetricCard, EmptyState } = api
+  it("lets the host's className replace the component's own value (npm build)", () => {
+    const { MetricCard } = api
     mountWithHost(
       <div className="motet">
         <MetricCard label="L" value="1" className="p-10" data-testid="plain" />
-        <MetricCard label="L" value="1" className="px-10" data-testid="longhand" />
-        <EmptyState title="E" className="bg-surface" data-testid="bg" />
       </div>,
     )
     // twMerge drops the component's own `p-4` for `p-10`: the host value applies.
-    // 0.5rem host spacing is scoped away inside `.motet`, so 10 steps = 40px.
+    // The host's 0.5rem spacing is scoped away inside `.motet`, so 10 steps = 40px.
     expect(getComputedStyle(screen.getByTestId('plain')).paddingTop).toBe('40px')
+  })
+
+  it("lets a host utility beat a component rule that is still in the cascade", () => {
+    const { MetricCard } = api
+    mountWithHost(
+      <div className="motet">
+        <MetricCard label="L" value="1" className="px-10" data-testid="longhand" />
+      </div>,
+    )
     // `px-10` does not displace `p-4`, so both rules reach the cascade: the
     // component's `padding` shorthand (components layer, injected last) must lose
     // to the host's `padding-inline` (utilities layer).
@@ -50,7 +57,15 @@ describe('built package inside a Tailwind v4 host', () => {
     expect(longhand.paddingLeft).toBe('40px')
     expect(longhand.paddingRight).toBe('40px')
     expect(longhand.paddingTop).toBe('16px')
-    // A utility built on the host's own token beats the component's surface.
+  })
+
+  it("lets a utility built on the host's own token beat the component's surface", () => {
+    const { EmptyState } = api
+    mountWithHost(
+      <div className="motet">
+        <EmptyState title="E" className="bg-surface" data-testid="bg" />
+      </div>,
+    )
     expect(getComputedStyle(screen.getByTestId('bg')).backgroundColor).toBe('rgb(18, 52, 86)')
   })
 

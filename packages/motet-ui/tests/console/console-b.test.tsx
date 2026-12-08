@@ -8,6 +8,7 @@ import { SlideOverDrawer } from '@/components/console/slide-over-drawer'
 import { MetricCard } from '@/components/console/metric-card'
 import { UsageQuotaBar } from '@/components/console/usage-quota-bar'
 import { AlertBanner } from '@/components/console/alert-banner'
+import { Select } from '@/components/console/select'
 
 describe('MetricCard', () => {
   it('renders label, value, caption and icon', () => {
@@ -214,6 +215,61 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(trigger).toHaveFocus()
+  })
+
+  it('lets a Select popup inside it handle Escape first, then closes itself', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <Modal open onClose={onClose} title="T">
+        <Select
+          label="Region"
+          options={[
+            { value: 'eu', label: 'Europe' },
+            { value: 'us', label: 'United States' },
+          ]}
+        />
+      </Modal>,
+    )
+    await screen.findByRole('dialog')
+    const trigger = screen.getByRole('button', { name: /Region/ })
+    await user.click(trigger)
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps keyboard selection working in a Select popup portaled out of the trapped panel', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const onChange = vi.fn()
+    render(
+      <Modal open onClose={onClose} title="T">
+        <Select
+          label="Region"
+          onChange={onChange}
+          options={[
+            { value: 'eu', label: 'Europe' },
+            { value: 'us', label: 'United States' },
+          ]}
+        />
+      </Modal>,
+    )
+    await screen.findByRole('dialog')
+    await user.click(screen.getByRole('button', { name: /Region/ }))
+    const listbox = await screen.findByRole('listbox')
+    await waitFor(() => expect(listbox).toHaveFocus())
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onChange).toHaveBeenCalledWith('us')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('closes from the close button and the backdrop, but not from the panel', async () => {
