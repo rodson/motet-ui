@@ -29,6 +29,8 @@ import { ChatMessage, MotetProvider } from 'motet-ui'
 
 组件需渲染在 `MotetProvider` 或带 `className="motet"` 的元素之内。不需要 Tailwind；如果应用用了 Tailwind，须为 v4。
 
+每个模块都带有 `'use client'`，所以服务端组件可以直接用普通 props 渲染 Motet；但回调和渲染函数类的 props（`onCopy`、`renderText`、`onChange`……）必须从你自己的客户端组件传入（见[服务端渲染](https://rodson.github.io/motet-ui/zh/docs/getting-started/#ssr)）。
+
 ### shadcn
 
 ```sh

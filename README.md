@@ -29,6 +29,8 @@ import { ChatMessage, MotetProvider } from 'motet-ui'
 
 Render the components inside `MotetProvider` or an element with `className="motet"`. Tailwind is not needed; if your app uses it, it must be v4.
 
+Every module is marked `'use client'`, so a Server Component can render Motet with plain props, but callback and render props (`onCopy`, `renderText`, `onChange`…) have to be passed from a client component of your own ([Server rendering](https://rodson.github.io/motet-ui/en/docs/getting-started/#ssr)).
+
 ### shadcn
 
 ```sh
