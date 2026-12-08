@@ -17,7 +17,7 @@ A few decisions that may matter to you:
 - No Markdown renderer or syntax highlighter is bundled. Text goes through a `renderText` slot and code through a `highlight` slot, so you keep the libraries you already use.
 - Stateful components such as `Tabs`, `Switch`, `Select` and `Slider` take a value with its change handler, or keep their own state.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`, so App Router server components can import them.
-- Styles are scoped to a `.motet` root and sit in a cascade layer below your utilities, so a `className` on a component wins.
+- Styles are scoped to a `.motet` root. Base styles sit in a cascade layer below your utilities and state styles above them, as in Tailwind, so a `className` on a component wins.
 
 Two ways to install: `pnpm add motet-ui` plus one stylesheet import (Tailwind not required), or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` to copy the source into a Tailwind v4 project.
 

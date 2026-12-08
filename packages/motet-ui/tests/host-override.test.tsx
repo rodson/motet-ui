@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { Button } from '@/components/foundation/button'
+import { Input } from '@/components/foundation/input'
 
 /**
  * Review Focus 1 and 3: the npm stylesheet must lose to a host's own Tailwind
@@ -103,6 +105,85 @@ describe('host override', () => {
       const heading = getComputedStyle(screen.getByTestId('heading'))
       expect(heading.fontSize).toBe('14px')
       expect(heading.fontWeight).toBe('500')
+    } finally {
+      remove()
+    }
+  })
+})
+
+/**
+ * Ruling 83: a host that compiles one of Motet's base utilities puts it in
+ * `utilities`, above every `components.*` sublayer. Motet's state variant of
+ * the same property sits in `motet-states`, after `utilities`, so it still
+ * applies in that state, the way a variant beats its base in one Tailwind
+ * build. (jsdom resolves layers, `:focus-within` and `:disabled`; `:hover` is
+ * covered structurally in `styles-pipeline.test.ts` and in the browser.)
+ */
+function installHostUtilities(css: string): () => void {
+  const style = document.createElement('style')
+  style.textContent = `@layer theme, base, components, utilities;\n@layer utilities {\n${css}\n}`
+  document.head.append(style)
+  return () => style.remove()
+}
+
+describe('Motet state variants against host utilities', () => {
+  it("keeps the Input's focus border when the host compiles its resting border", async () => {
+    const remove = installHostUtilities(`
+      .bg-transparent { background-color: transparent; }
+      .border-\\[var\\(--mt-border-default\\)\\] { border-color: var(--mt-border-default); }
+    `)
+    try {
+      render(
+        <div className="motet">
+          <Input aria-label="Name" />
+        </div>,
+      )
+      const field = screen.getByLabelText('Name')
+      const frame = field.parentElement as HTMLElement
+      expect(frame.className).toContain('border-[var(--mt-border-default)]')
+      expect(getComputedStyle(frame).borderTopColor).toBe('rgba(255, 255, 255, 0.11)')
+
+      field.focus()
+      // `--mt-text-primary` in Obsidian; before Ruling 83 the host's resting border stayed.
+      expect(getComputedStyle(frame).borderTopColor).toBe('rgb(245, 245, 247)')
+    } finally {
+      remove()
+    }
+  })
+
+  it("keeps a disabled Button's opacity over a host base utility in className", () => {
+    const remove = installHostUtilities(`.opacity-90 { opacity: 0.9; }`)
+    try {
+      render(
+        <div className="motet">
+          <Button className="opacity-90">On</Button>
+          <Button className="opacity-90" disabled>
+            Off
+          </Button>
+        </div>,
+      )
+      // tailwind-merge keeps both: `opacity-90` and `disabled:opacity-45` are different variants.
+      expect(getComputedStyle(screen.getByRole('button', { name: 'On' })).opacity).toBe('0.9')
+      expect(getComputedStyle(screen.getByRole('button', { name: 'Off' })).opacity).toBe('0.45')
+    } finally {
+      remove()
+    }
+  })
+
+  it('lets a host className with the same variant replace Motet\'s', () => {
+    const remove = installHostUtilities(`.disabled\\:opacity-80:disabled { opacity: 0.8; }`)
+    try {
+      render(
+        <div className="motet">
+          <Button className="disabled:opacity-80" disabled>
+            Off
+          </Button>
+        </div>,
+      )
+      const button = screen.getByRole('button', { name: 'Off' })
+      // `cn()` drops Motet's own `disabled:opacity-45`, so the host rule is the only one left.
+      expect(button.className).not.toContain('disabled:opacity-45')
+      expect(getComputedStyle(button).opacity).toBe('0.8')
     } finally {
       remove()
     }

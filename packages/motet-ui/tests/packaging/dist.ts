@@ -28,12 +28,14 @@ export function injectStyle(css: string): () => void {
 /**
  * Compiles the stylesheet of a Tailwind v4 host (`@import 'tailwindcss'`): its
  * own default layers (theme, preflight in `base`, utilities in `utilities`), its own `--bg-surface`
- * token with a `bg-surface` utility built on it, and its own element rules.
+ * token with a `bg-surface` utility built on it, its own element rules, and one
+ * of Motet's base utilities (`border-[var(--mt-border-default)]`), as a host
+ * whose content scan reaches Motet's class names would compile it.
  */
 export async function compileHostStylesheet(): Promise<string> {
   const source = `
     @import 'tailwindcss' source(none);
-    @source inline('bg-surface p-10 px-10');
+    @source inline('bg-surface p-10 px-10 border-[var(--mt-border-default)]');
     @theme inline { --color-surface: var(--bg-surface); }
     @theme { --spacing: 0.5rem; }
     @layer base {

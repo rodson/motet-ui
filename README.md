@@ -99,7 +99,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
 - A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; one small mapping function connects `useChat`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
 - No Markdown renderer or syntax highlighter is bundled: pass yours through the `renderText` and `highlight` slots.
-- Styles are scoped to `.motet` and sit in a cascade layer below your utilities, so `className` overrides win.
+- Styles are scoped to `.motet`. Base styles sit in a cascade layer below your utilities and state styles above them, as in Tailwind, so `className` overrides win.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.
 - Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.
 

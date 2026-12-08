@@ -82,6 +82,23 @@ describe('built package inside a Tailwind v4 host', () => {
     expect(getComputedStyle(dialog).backgroundColor).toBe('rgb(18, 52, 86)')
   })
 
+  it("keeps a state variant above the host's copy of its base utility", () => {
+    const { Input } = api
+    // Ruling 83: the host emits `.border-[var(--mt-border-default)]` into
+    // `utilities`; Motet's `focus-within:` partner sits in `motet-states`.
+    expect(hostCss).toContain('.border-\\[var\\(--mt-border-default\\)\\]')
+    mountWithHost(
+      <div className="motet">
+        <Input aria-label="Name" />
+      </div>,
+    )
+    const field = screen.getByLabelText('Name')
+    const frame = field.parentElement as HTMLElement
+    expect(getComputedStyle(frame).borderTopColor).toBe('rgba(255, 255, 255, 0.11)')
+    field.focus()
+    expect(getComputedStyle(frame).borderTopColor).toBe('rgb(245, 245, 247)')
+  })
+
   it('still styles Motet components under the host preflight', () => {
     const { Button } = api
     mountWithHost(

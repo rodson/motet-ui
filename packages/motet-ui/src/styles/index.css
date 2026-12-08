@@ -4,9 +4,10 @@
  * so both go through the same PostCSS pipeline (`@tailwindcss/postcss` +
  * `scripts/scope-styles.mjs`).
  *
- * Motet emits into **one** layer only: `components`, through sublayers named
- * `components.motet-*`. `theme`, `base` and `utilities` are left entirely to
- * the host, which matters more than it looks:
+ * Motet emits into `components`, through sublayers named `components.motet-*`,
+ * plus one layer of its own after `utilities`, `motet-states`. `theme`, `base`
+ * and `utilities` are left entirely to the host, which matters more than it
+ * looks:
  *
  * - A host's Tailwind declares its own `base` (preflight) and `utilities`.
  *   Anything Motet put directly in `base` would lose to the host's `base`, and
@@ -19,10 +20,15 @@
  * The last one holds the library's utilities, so a component's utility class
  * still beats the defaults below it.
  *
+ * `motet-states` holds the variant-prefixed utilities (`hover:`, `focus-within:`,
+ * `disabled:`, `sm:` …), moved there by `scripts/scope-styles.mjs`. Ranking
+ * after `utilities` keeps Tailwind's own rule across the host boundary: a
+ * variant beats its base utility, even when the host compiled that base.
+ *
  * Consumers import `motet-ui/styles.css` once and put `className="motet"` (or
  * `<MotetProvider>`) on the root element.
  */
-@layer theme, base, components, utilities;
+@layer theme, base, components, utilities, motet-states;
 @layer
   components.motet-preflight,
   components.motet-theme,

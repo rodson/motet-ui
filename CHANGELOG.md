@@ -14,6 +14,7 @@ All notable changes to `motet-ui` are recorded here, newest first. Versions foll
 - A shadcn registry of 37 components that installs source into a Tailwind v4 app and follows its `.dark` class.
 - A bilingual (English and Chinese) documentation site with live previews, props tables and three full-page blocks.
 - Seven layout classes carry their responsive switches in the `components.motet-base` cascade layer: `.motet-stack-row`, `.motet-toolbar-row`, `.motet-search-field`, `.motet-reveal-inline`, `.motet-reveal-inline-flex`, `.motet-display-type` and `.motet-lead-indent`. A host utility that sets the same property still wins, because layer order is compared before specificity, and it drops the switch: `flex-row` on a `.motet-stack-row` forces a row at every width. Do not combine them. The `theme` registry item now also carries the `@media` blocks these classes need.
+- `motet-ui/styles.css` puts its state styles (every variant utility: `hover:`, `focus-within:`, `disabled:`, `sm:`…) in their own cascade layer, `motet-states`, after `utilities`, so a host's copy of a base utility such as `bg-transparent` no longer cancels Motet's hover or focus style. Base styles stay below host utilities.
 
 ### Fixed
 

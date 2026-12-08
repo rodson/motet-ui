@@ -114,6 +114,8 @@ For a one-off change to a single component, pass `className`. Your Tailwind util
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
+State styles are the exception: Motet's hover, focus, disabled and open styles rank above your utilities, the way a variant outranks its base utility in Tailwind. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own, or write CSS outside any layer.
+
 Utilities still win on Motet's few responsive layout switches too, with one consequence: a utility such as `flex-row` on one of them forces a single layout at every width and takes the responsive behaviour away. To change the breakpoint, write CSS. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
 
 ## What not to do [#dont]
@@ -123,4 +125,4 @@ Utilities still win on Motet's few responsive layout switches too, with one cons
 - **Don't read `--mt-*` outside a Motet root.** The tokens are not defined there. If the rest of the page needs a value, copy it into a variable of your own.
 - **Don't mix the two switches.** `data-mt-theme` themes the npm package and `.dark` themes a registry install; each does nothing in the other.
 - **Don't restyle Motet through its internal class names or DOM structure.** They are not part of the API and can change in any release. Use tokens and `className`.
-- **Don't reach for `!important`.** Your utilities already beat Motet's. If one does not, check the [stylesheet order](./getting-started.mdx#layer-order).
+- **Don't reach for `!important`.** Your utilities already beat Motet's base styles, and a variant in `className` (`hover:…`) replaces Motet's style for that state. If one does not, check the [stylesheet order](./getting-started.mdx#layer-order).

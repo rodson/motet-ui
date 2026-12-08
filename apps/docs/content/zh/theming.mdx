@@ -114,6 +114,8 @@ registry 按 shadcn 的方式把设计令牌写入你的全局 CSS：`:root` 上
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
+状态样式是例外：Motet 的悬停、聚焦、禁用和展开样式排在你的工具类之上，就像在 Tailwind 里变体排在它的基础工具类之上一样。`bg-zinc-800` 这样的普通工具类只改变静止时的外观；要修改某个状态，请传入同一个变体（`hover:bg-zinc-700`），它会替换掉 Motet 自带的那个，或者写不在任何层里的 CSS。
+
 Motet 中少数响应式布局切换上，工具类同样胜出，但有一个后果：在其上写 `flex-row` 之类的工具类，会让它在所有宽度下固定为同一种布局，响应式行为随之失效。要改断点，请直接写 CSS。原因见[样式表顺序](./getting-started.mdx#layer-order)。
 
 ## 不要这样做 [#dont]
@@ -123,4 +125,4 @@ Motet 中少数响应式布局切换上，工具类同样胜出，但有一个�
 - **不要在 Motet 根元素之外读取 `--mt-*`。** 那里没有定义这些令牌。如果页面其他部分也需要某个值，请把它复制到你自己的变量里。
 - **不要混用两种切换方式。** `data-mt-theme` 用于 npm 包，`.dark` 用于 registry 安装；放到另一种方式里都不起作用。
 - **不要通过内部类名或 DOM 结构修改 Motet 的样式。** 它们不属于公开 API，任何版本都可能变化。请使用设计令牌和 `className`。
-- **不要动用 `!important`。** 你的工具类本来就胜过 Motet 的。如果没有生效，请检查[样式表顺序](./getting-started.mdx#layer-order)。
+- **不要动用 `!important`。** 你的工具类本来就胜过 Motet 的基础样式，在 `className` 里写变体（`hover:…`）也会替换掉 Motet 在该状态下的样式。如果没有生效，请检查[样式表顺序](./getting-started.mdx#layer-order)。

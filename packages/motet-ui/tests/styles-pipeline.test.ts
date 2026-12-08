@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/postcss'
 import postcss, { type AtRule, type Container, type Rule } from 'postcss'
+import selectorParser from 'postcss-selector-parser'
 import { beforeAll, describe, expect, it } from 'vitest'
 import motetScope from '../scripts/scope-styles.mjs'
 
@@ -46,6 +47,12 @@ describe('shipped stylesheet', () => {
   })
 
   it('declares the layer order it relies on', () => {
+    // `motet-states` comes after `utilities` (Ruling 83). The statement is the
+    // first layer rule in the file, so it fixes the order unless the host
+    // declared one earlier.
+    expect(shipped.css.match(/@layer\b[^;{]*[;{]/)?.[0]).toBe(
+      '@layer theme, base, components, utilities, motet-states;',
+    )
     // Tailwind also emits its own single-name order statement; the two Motet
     // declares are the ones that matter, and they come first.
     const atRules = shipped.root.nodes
@@ -55,18 +62,20 @@ describe('shipped stylesheet', () => {
       )
       .map((atRule) => atRule.params.replace(/\s+/g, ''))
     expect(atRules.slice(0, 2)).toEqual([
-      'theme,base,components,utilities',
+      'theme,base,components,utilities,motet-states',
       'components.motet-preflight,components.motet-theme,components.motet-tokens,components.motet-base,components.motet',
     ])
   })
 
-  it('never emits into theme, base or utilities — only into components', () => {
-    const outsideComponents = new Set<string>()
+  it('never emits into theme, base or utilities — only into components and motet-states', () => {
+    const elsewhere = new Set<string>()
     shipped.root.walkRules((rule) => {
       const layer = layerOf(rule)
-      if (layer !== null && !layer.startsWith('components.motet')) outsideComponents.add(layer)
+      if (layer !== null && !layer.startsWith('components.motet') && layer !== 'motet-states') {
+        elsewhere.add(layer)
+      }
     })
-    expect([...outsideComponents]).toEqual([])
+    expect([...elsewhere]).toEqual([])
   })
 
   it('keeps every Motet default out of theme, base and utilities', () => {
@@ -79,7 +88,9 @@ describe('shipped stylesheet', () => {
       const layer = layerOf(rule)
       if (layer !== null) layers.add(layer)
     })
-    expect([...layers].every((layer) => layer.startsWith('components.motet'))).toBe(true)
+    expect(
+      [...layers].every((layer) => layer.startsWith('components.motet') || layer === 'motet-states'),
+    ).toBe(true)
     // The defaults the demo relies on live in `components.motet-base`.
     const defaults = selectorsIn(shipped.root, 'components.motet-base')
     expect(defaults).toContain('.motet')
@@ -276,5 +287,163 @@ describe('utility compilation', () => {
 
     const { css } = await compile(`@import './index.css';`)
     expect(readFileSync(join(packageRoot, 'dist/styles.css'), 'utf8')).toBe(css)
+  })
+})
+
+/** Unescaped class names in a selector (`hover:bg-x`, not `hover\:bg-x`). */
+function classTokens(selector: string): string[] {
+  const names: string[] = []
+  selectorParser((selectors) => {
+    selectors.walkClasses((node) => {
+      names.push(node.value)
+    })
+  }).processSync(selector)
+  return names
+}
+
+/** A variant prefix is a `:` outside `[...]` and `(...)`: `hover:x`, not `text-[color:x]`. */
+function isVariantClass(name: string): boolean {
+  let depth = 0
+  for (const char of name) {
+    if (char === '[' || char === '(') depth++
+    else if (char === ']' || char === ')') depth--
+    else if (char === ':' && depth === 0) return true
+  }
+  return false
+}
+
+/** The non-layer at-rules around a rule, outermost first: `['media (hover: hover)']`. */
+function wrappersOf(rule: Rule): string[] {
+  const wrappers: string[] = []
+  for (let node = rule.parent as Container | undefined; node; node = node.parent as Container | undefined) {
+    if (node.type !== 'atrule') continue
+    const atRule = node as AtRule
+    if (atRule.name !== 'layer') wrappers.unshift(`${atRule.name} ${atRule.params.replace(/\s+/g, ' ')}`)
+  }
+  return wrappers
+}
+
+/** Every rule whose selector carries the class, with its layer and wrappers. */
+function placementsOf(root: postcss.Root, className: string) {
+  const found: Array<{ layer: string | null; wrappers: string[] }> = []
+  root.walkRules((rule) => {
+    if (classTokens(rule.selector).includes(className)) {
+      found.push({ layer: layerOf(rule), wrappers: wrappersOf(rule) })
+    }
+  })
+  return found
+}
+
+/** Variant rules of one layer in document order, keyed by wrappers, classes and declarations. */
+function variantRules(root: postcss.Root, layer: string): string[] {
+  const keys: string[] = []
+  root.walkRules((rule) => {
+    if (layerOf(rule) !== layer) return
+    const classes = classTokens(rule.selector).filter((name) => name !== 'motet')
+    if (!classes.some(isVariantClass)) return
+    const declarations: string[] = []
+    rule.walkDecls((decl) => {
+      declarations.push(`${decl.prop}:${decl.value}`)
+    })
+    keys.push(`${wrappersOf(rule).join(' / ')} | ${classes.join(' ')} | ${declarations.join(';')}`)
+  })
+  return keys
+}
+
+describe('state variants rank above host utilities (Ruling 83)', () => {
+  // A host that compiles one of Motet's base utilities (`.bg-transparent`) puts
+  // it in `utilities`, above every `components.*` sublayer. Motet's variant of
+  // the same property has to sit higher still, as it would in one Tailwind build.
+  let shipped: Awaited<typeof shippedPromise>
+
+  beforeAll(async () => {
+    shipped = await shippedPromise
+  })
+
+  it('leaves no variant-prefixed rule in components.motet', () => {
+    const left: string[] = []
+    shipped.root.walkRules((rule) => {
+      if (layerOf(rule) !== 'components.motet') return
+      if (classTokens(rule.selector).some(isVariantClass)) left.push(rule.selector)
+    })
+    expect(left).toEqual([])
+  })
+
+  it('moves every variant rule, in its original order and wrappers, and nothing else', async () => {
+    // The same entry compiled by Tailwind alone: every utility still sits in
+    // `components.motet`, in Tailwind's order.
+    const unscoped = await postcss([tailwindcss()]).process(`@import './index.css';`, { from: entry })
+    const expected = variantRules(postcss.parse(unscoped.css), 'components.motet')
+
+    expect(expected.length).toBeGreaterThan(40)
+    expect(variantRules(shipped.root, 'motet-states')).toEqual(expected)
+    // Only variant rules moved.
+    const plain: string[] = []
+    shipped.root.walkRules((rule) => {
+      if (layerOf(rule) !== 'motet-states') return
+      if (!classTokens(rule.selector).some(isVariantClass)) plain.push(rule.selector)
+    })
+    expect(plain).toEqual([])
+  })
+
+  it('keeps the :where(.motet) scope on moved rules', () => {
+    const selectors = selectorsIn(shipped.root, 'motet-states')
+    expect(selectors.length).toBeGreaterThan(40)
+    for (const selector of selectors) expect(selector).toMatch(/^:where\(\.motet\) /)
+  })
+
+  it('puts the known state partners in motet-states with their wrappers', () => {
+    // Input / PromptComposer / DataTable search: focus border.
+    expect(placementsOf(shipped.root, 'focus-within:border-[var(--mt-text-primary)]')).toEqual([
+      { layer: 'motet-states', wrappers: [] },
+    ])
+    // Ghost Button: hover text, inside Tailwind's hover media query.
+    expect(placementsOf(shipped.root, 'hover:text-[var(--mt-text-primary)]')).toEqual([
+      { layer: 'motet-states', wrappers: ['media (hover: hover)'] },
+    ])
+    // An opacity modifier: the plain fallback and its color-mix `@supports` twin.
+    expect(placementsOf(shipped.root, 'hover:bg-[var(--mt-bg-hover)]/60')).toEqual([
+      { layer: 'motet-states', wrappers: ['media (hover: hover)'] },
+      {
+        layer: 'motet-states',
+        wrappers: ['media (hover: hover)', 'supports (color: color-mix(in lab, red, red))'],
+      },
+    ])
+    // Button's disabled state.
+    expect(placementsOf(shipped.root, 'disabled:opacity-45')).toEqual([{ layer: 'motet-states', wrappers: [] }])
+    // A responsive variant is a variant too.
+    expect(placementsOf(shipped.root, 'sm:grid-cols-2')).toEqual([
+      { layer: 'motet-states', wrappers: ['media (width >= 40rem)'] },
+    ])
+  })
+
+  it('leaves their base partners in components.motet', () => {
+    for (const base of ['bg-transparent', 'border-[var(--mt-border-default)]', 'text-[var(--mt-text-secondary)]']) {
+      expect(placementsOf(shipped.root, base), base).toEqual([{ layer: 'components.motet', wrappers: [] }])
+    }
+  })
+
+  it('splits a merged rule and drops the wrappers it empties', async () => {
+    const { css } = await postcss([motetScope()]).process(
+      `@layer components.motet { .a, .hover\\:a:hover { color: red } @media (x) { .sm\\:b { color: blue } .c { color: green } } @media (y) { .md\\:d { color: red } } }`,
+      { from: undefined },
+    )
+    expect(css).toBe(
+      '@layer components.motet { :where(.motet) .a { color: red } @media (x) { :where(.motet) .c { color: green } } } ' +
+        '@layer motet-states { :where(.motet) .hover\\:a:hover { color: red } @media (x) { :where(.motet) .sm\\:b { color: blue } } @media (y) { :where(.motet) .md\\:d { color: red } } }',
+    )
+  })
+
+  it('decides by the class token: a colon inside brackets is not a variant', async () => {
+    const { root } = await compile(
+      `@import './index.css';\n@source inline('text-[color:var(--mt-text-primary)] [mask-type:alpha] [&>svg]:shrink-0 aria-[expanded=true]:opacity-50 data-[state=open]:opacity-50 max-[600px]:hidden');`,
+    )
+    const layerOfClass = (name: string) => placementsOf(root, name).map((placement) => placement.layer)
+    expect(layerOfClass('text-[color:var(--mt-text-primary)]')).toEqual(['components.motet'])
+    expect(layerOfClass('[mask-type:alpha]')).toEqual(['components.motet'])
+    expect(layerOfClass('[&>svg]:shrink-0')).toEqual(['motet-states'])
+    expect(layerOfClass('aria-[expanded=true]:opacity-50')).toEqual(['motet-states'])
+    expect(layerOfClass('data-[state=open]:opacity-50')).toEqual(['motet-states'])
+    expect(layerOfClass('max-[600px]:hidden')).toEqual(['motet-states'])
   })
 })

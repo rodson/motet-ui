@@ -1,10 +1,13 @@
 @import 'tailwindcss';
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
-/* Motet's shipped stylesheet. Everything in it is scoped to `.motet` and lives
- * in `components.motet-*` sublayers; its own `@layer theme, base, components,
- * utilities;` statement repeats Tailwind's order, so it changes nothing here.
- * Docs utilities stay in `utilities` and win over Motet's on purpose. */
+/* Motet's shipped stylesheet. Everything in it is scoped to `.motet`; base
+ * styles live in `components.motet-*` sublayers and state variants in
+ * `motet-states`. Its own `@layer theme, base, components, utilities,
+ * motet-states;` statement repeats Tailwind's order and appends that layer.
+ * Docs utilities stay in `utilities` and win over Motet's base styles on
+ * purpose; Motet's hover/focus styles still win over a docs copy of their base
+ * utility (the docs scan the registry JSON, so `.bg-transparent` exists here). */
 @import 'motet-ui/styles.css';
 
 /* The docs chrome uses the same type stacks as Motet. No web fonts are loaded
