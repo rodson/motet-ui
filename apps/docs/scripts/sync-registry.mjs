@@ -3,7 +3,7 @@
  * Copies the generated shadcn registry (`registry/public/r/*.json`) into
  * `public/r/`, so the static export serves it at `<basePath>/r/<name>.json`,
  * the URL every shadcn install command on the site points at (Ruling 54).
- * Runs as part of `prebuild` and `predev`.
+ * Runs as part of `build` (after the registry build) and `predev`.
  *
  * A missing registry is an error, not a skip: skipping would ship a site
  * whose install commands all 404. Build it first with `pnpm registry:build`.
