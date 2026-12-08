@@ -16,7 +16,13 @@ import {
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { MotetSurface } from '@/components/motet-surface'
 import { useMotetTheme, type MotetTheme } from '@/components/theme'
-import { DEMO_PHASES, useSimulatedTurn, type DemoPhase, type SimulatedTurn } from '@/lib/demo'
+import {
+  DEMO_PHASES,
+  useSimulatedTurn,
+  type DemoPhase,
+  type DemoScript,
+  type SimulatedTurn,
+} from '@/lib/demo'
 import { getHomeCopy } from '@/lib/home-copy'
 
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
@@ -311,13 +317,24 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
  * The live demo on the home page: the scripted turn plays while the window is
  * on screen and pauses when it is scrolled away. With reduced motion the
  * finished turn is shown straight away; Replay still plays it on request.
+ *
+ * The page passes the script for its locale (`getDemoScript(lang)`); without
+ * one it plays `DEMO_SCRIPT`.
  */
-export function ChatDemo({ lang, headingId }: { lang: string; headingId?: string }) {
+export function ChatDemo({
+  lang,
+  headingId,
+  script,
+}: {
+  lang: string
+  headingId?: string
+  script?: DemoScript
+}) {
   const root = useRef<HTMLDivElement>(null)
   const onScreen = useOnScreen(root)
   const reduced = usePrefersReducedMotion()
   const [requested, setRequested] = useState(false)
-  const turn = useSimulatedTurn({ auto: onScreen && (!reduced || requested) })
+  const turn = useSimulatedTurn({ auto: onScreen && (!reduced || requested), script })
 
   const { finish } = turn
   useEffect(() => {

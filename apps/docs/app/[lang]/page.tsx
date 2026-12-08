@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ChatDemo } from '@/components/home/chat-demo'
 import { ComponentGroups } from '@/components/home/component-groups'
 import { InstallSnippet } from '@/components/home/install-snippet'
+import { getDemoScript } from '@/lib/demo-script'
 import { getHomeCopy } from '@/lib/home-copy'
 import { GITHUB_URL, baseOptions } from '@/lib/layout.shared'
 
@@ -63,7 +64,7 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
       </section>
 
       <section aria-labelledby="demo-heading" className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
-        <ChatDemo lang={lang} headingId="demo-heading" />
+        <ChatDemo lang={lang} headingId="demo-heading" script={getDemoScript(lang)} />
       </section>
 
       <section

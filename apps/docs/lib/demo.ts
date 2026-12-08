@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { ChatMessagePart, CitationSource, ThinkingStep, ToolCallData } from 'motet-ui'
+import type { ChatMessagePart, ToolCallData } from 'motet-ui'
+import { DEMO_SCRIPT, type DemoScript } from './demo-script'
+
+// The scripts live in a hook-free module so the (server) home page can import
+// them; they are re-exported here, next to the driver that plays them.
+export { DEMO_SCRIPT, DEMO_SCRIPT_ZH, getDemoScript, type DemoScript } from './demo-script'
 
 /**
  * The home page's scripted chat turn.
@@ -20,18 +25,6 @@ export const DEMO_PHASES: readonly DemoPhase[] = [
   'citations',
   'done',
 ]
-
-export interface DemoScript {
-  /** Typed into the composer, then sent as the user message. */
-  prompt: string
-  reasoning: { steps: ThinkingStep[]; durationSeconds: number }
-  /** The finished call; it is shown as `running` first. */
-  tool?: ToolCallData
-  sources: CitationSource[]
-  /** Streams word by word. `[n]` marks a citation of `sources[n - 1]`. */
-  reply: string
-  code?: { code: string; language: string; filename?: string }
-}
 
 export interface SimulatedTurn {
   phase: DemoPhase
@@ -54,85 +47,10 @@ export interface SimulatedTurn {
 export interface SimulatedTurnOptions {
   /** Play the turn on a timer. Defaults to `true`. */
   auto?: boolean
-  /** Defaults to `DEMO_SCRIPT`. */
+  /** Defaults to `DEMO_SCRIPT`. See `getDemoScript` for the per-locale choice. */
   script?: DemoScript
 }
 
-export const DEMO_SCRIPT: DemoScript = {
-  prompt: 'Our assistant’s replies stutter when tokens stream in fast. How do we smooth that out?',
-  reasoning: {
-    durationSeconds: 2.4,
-    steps: [
-      {
-        id: 'renders',
-        label: 'Count the renders',
-        detail: 'Each streamed chunk sets state, so React renders on every token.',
-      },
-      {
-        id: 'budget',
-        label: 'Compare with the frame budget',
-        detail: 'The screen paints at most once per frame; renders beyond that are wasted.',
-      },
-      {
-        id: 'batch',
-        label: 'Batch chunks per animation frame',
-        detail: 'Buffer the text and flush it in one update before each paint.',
-      },
-    ],
-  },
-  tool: {
-    id: 'search',
-    name: 'search_docs',
-    kind: 'search',
-    description: 'frame-aligned rendering',
-    status: 'success',
-    durationMs: 412,
-    input: '{\n  "query": "batch streamed text per animation frame",\n  "limit": 3\n}',
-    output: '3 results\ndeveloper.mozilla.org\nreact.dev\nhtml.spec.whatwg.org',
-  },
-  sources: [
-    {
-      id: 'raf',
-      title: 'Window: requestAnimationFrame() method',
-      url: 'https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame',
-      snippet: 'Runs a callback once, right before the browser’s next repaint.',
-    },
-    {
-      id: 'batching',
-      title: 'Queueing a Series of State Updates',
-      url: 'https://react.dev/learn/queueing-a-series-of-state-updates',
-      snippet: 'Updates made in the same event are batched into a single render.',
-    },
-    {
-      id: 'event-loop',
-      title: 'HTML Standard: event loop processing model',
-      url: 'https://html.spec.whatwg.org/multipage/webappapis.html#event-loop-processing-model',
-      snippet: 'Rendering is updated at most once per turn of the event loop.',
-    },
-  ],
-  reply:
-    'Render once per frame, not once per token. Every chunk that sets state asks React for another render, and at 60–100 chunks a second that is more renders than the screen can paint.[1] React batches updates that arrive together, but streamed chunks arrive one at a time.[2]\n\n' +
-    'Buffer the text as it streams and flush it in a single update before each repaint.[3] The reply still reads as live, and scrolling and typing stay responsive.',
-  code: {
-    language: 'ts',
-    filename: 'frame-batch.ts',
-    code: `export function frameBatch(flush: (text: string) => void) {
-  let pending = ''
-  let frame = 0
-  return (chunk: string) => {
-    pending += chunk
-    frame ||= requestAnimationFrame(() => {
-      flush(pending)
-      pending = ''
-      frame = 0
-    })
-  }
-}
-
-const push = frameBatch((text) => setReply((prev) => prev + text))
-for await (const chunk of stream) push(chunk)`,
-  },
-}
 
 interface Frame {
   phase: DemoPhase
@@ -149,10 +67,20 @@ const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'citations'])
 /** Typing rhythm: a beat longer after spaces and punctuation, never random. */
 function typingHold(chunk: string): number {
   const last = chunk.at(-1) ?? ''
-  if (/[.?!,]/.test(last)) return 140
+  if (/[.?!,。？！，]/.test(last)) return 140
   if (last === ' ') return 46
   return 28
 }
+
+/** CJK ideographs, kana, CJK punctuation and full-width forms: written without spaces. */
+const CJK = '\\u2E80-\\u9FFF\\uF900-\\uFAFF\\uFE30-\\uFE4F\\uFF00-\\uFFEF'
+
+/**
+ * How the reply streams: a word at a time, keeping its trailing space. CJK text
+ * has no spaces to split on, so it streams two characters at a time instead;
+ * otherwise a Chinese paragraph would arrive as one block.
+ */
+const STREAM_CHUNK = new RegExp(`[${CJK}]{1,2}\\s*|[^\\s${CJK}]+\\s*|\\s+`, 'g')
 
 export function buildFrames(script: DemoScript): Frame[] {
   const frames: Frame[] = [
@@ -210,11 +138,11 @@ export function buildFrames(script: DemoScript): Frame[] {
     )
   }
 
-  // citations: the reply streams a word at a time, citing as it goes.
+  // citations: the reply streams a chunk at a time, citing as it goes.
   const sources: ChatMessagePart[] = script.sources.length
     ? [{ type: 'sources', sources: script.sources }]
     : []
-  const words = script.reply.match(/\S+\s*/g) ?? []
+  const words = script.reply.match(STREAM_CHUNK) ?? []
   let text = ''
   for (const word of words) {
     text += word
