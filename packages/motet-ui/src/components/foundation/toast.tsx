@@ -2,6 +2,7 @@
 
 import { Check } from 'lucide-react'
 import { useRef, type ReactNode } from 'react'
+import { PAINT_TOP } from '../../lib/layer-stack'
 import { MotetPortal } from '../../lib/portal'
 
 export interface ToastProps {
@@ -24,7 +25,10 @@ export function Toast({ message, actionLabel, onAction, open, icon }: ToastProps
       <span ref={anchorRef} aria-hidden="true" style={{ display: 'none' }} />
       {open && (
         <MotetPortal themeFrom={anchorRef}>
-          <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 motet-animate-fade-in">
+          <div
+            style={{ zIndex: PAINT_TOP }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 motet-animate-fade-in"
+          >
             <div
               role="status"
               aria-live="polite"

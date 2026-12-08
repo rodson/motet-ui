@@ -88,7 +88,7 @@ describe('coverage', () => {
 
   it('ships internal libs as registry:lib items, and no utils item', async () => {
     const items = await readItems()
-    for (const name of ['portal', 'focus-trap', 'layer-stack', 'position', 'use-controllable-state']) {
+    for (const name of ['portal', 'focus-trap', 'layer-stack', 'use-paint-layer', 'position', 'use-controllable-state']) {
       expect(items[name]?.type, name).toBe('registry:lib')
       expect(items[name].categories).toEqual(['lib'])
     }

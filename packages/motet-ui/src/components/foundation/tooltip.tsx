@@ -16,6 +16,7 @@ import { cn } from '../../lib/utils'
 import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { useEscape } from '../../lib/use-escape'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 
 export interface TooltipProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'content'> {
   content: ReactNode
@@ -57,6 +58,7 @@ export function Tooltip({
 
   const { floatingStyles } = usePosition(wrapperRef, floatingRef, { placement: side, offset: 8 })
   useEscape(open, () => setOpen(false))
+  const zIndex = usePaintLayer(open)
 
   const trigger =
     isValidElement(children) && children.type !== Fragment
@@ -96,7 +98,7 @@ export function Tooltip({
       {triggerContent}
       {open && (
         <MotetPortal themeFrom={wrapperRef}>
-          <div ref={attachFloating} style={floatingStyles} className="z-40 pointer-events-none">
+          <div ref={attachFloating} style={{ ...floatingStyles, zIndex }} className="pointer-events-none">
             <span
               id={id}
               role="tooltip"

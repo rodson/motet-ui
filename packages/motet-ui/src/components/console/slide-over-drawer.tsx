@@ -38,7 +38,7 @@ export const SlideOverDrawer = forwardRef<HTMLDivElement, SlideOverDrawerProps>(
       ref={ref}
       open={open}
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-xs motet-animate-fade-in"
+      backdropClassName="fixed inset-0 flex justify-end bg-black/55 backdrop-blur-xs motet-animate-fade-in"
       {...props}
       aria-labelledby={titleId}
       aria-describedby={subtitle ? subtitleId : undefined}

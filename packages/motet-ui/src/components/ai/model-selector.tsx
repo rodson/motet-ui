@@ -15,6 +15,7 @@ import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { useEscape } from '../../lib/use-escape'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 import { useOutsideClick } from '../../lib/use-outside-click'
 import { Badge } from '../foundation/badge'
 
@@ -162,6 +163,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     }
 
     useEscape(open, () => closeMenu())
+    const zIndex = usePaintLayer(open)
     useOutsideClick([triggerRef, menuRef], () => closeMenu(false), open)
 
     const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -251,8 +253,8 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
           <MotetPortal themeFrom={triggerRef}>
             <div
               ref={menuRef}
-              style={{ ...floatingStyles, boxShadow: 'var(--mt-shadow-popover)' }}
-              className="z-40 w-[316px] rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in"
+              style={{ ...floatingStyles, zIndex, boxShadow: 'var(--mt-shadow-popover)' }}
+              className="w-[316px] rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in"
             >
               <div className="px-2.5 py-1.5 flex items-center justify-between">
                 <span

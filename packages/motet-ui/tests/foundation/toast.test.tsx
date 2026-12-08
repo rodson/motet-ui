@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
 import { Toast } from '@/components/foundation/toast'
+import { PAINT_TOP } from '@/lib/layer-stack'
 
 describe('Toast', () => {
   it('renders nothing visible when closed', async () => {
@@ -17,6 +18,12 @@ describe('Toast', () => {
     expect(status).toHaveTextContent('Saved')
     expect(status).toHaveAttribute('aria-live', 'polite')
     expect(status.closest('[data-motet-portal]')).not.toBeNull()
+  })
+
+  it('paints at PAINT_TOP without registering in the paint stack', async () => {
+    render(<Toast open message="Saved" />)
+    const wrapper = (await screen.findByRole('status')).parentElement as HTMLElement
+    expect(wrapper.style.zIndex).toBe(String(PAINT_TOP))
   })
 
   it('inherits the surrounding theme', async () => {

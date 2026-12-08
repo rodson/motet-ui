@@ -37,7 +37,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(function Modal(
       ref={ref}
       open={open}
       onClose={onClose}
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 motet-animate-fade-in"
+      backdropClassName="fixed inset-0 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 motet-animate-fade-in"
       {...props}
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}

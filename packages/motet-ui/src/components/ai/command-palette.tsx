@@ -15,6 +15,7 @@ import { useFocusTrap } from '../../lib/focus-trap'
 import { MotetPortal } from '../../lib/portal'
 import { scrollOptionIntoView } from '../../lib/scroll-into-view'
 import { useEscape } from '../../lib/use-escape'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 import { Kbd } from '../foundation/kbd'
 
 export interface CommandItem {
@@ -74,6 +75,7 @@ function PaletteDialog({
   const close = () => onOpenChange(false)
   useFocusTrap(true, panelRef)
   useEscape(true, close)
+  const zIndex = usePaintLayer(true)
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -157,7 +159,8 @@ function PaletteDialog({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-xs pt-[12vh] px-4 motet-animate-fade-in"
+      style={{ zIndex }}
+      className="fixed inset-0 flex items-start justify-center bg-black/60 backdrop-blur-xs pt-[12vh] px-4 motet-animate-fade-in"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) close()
       }}

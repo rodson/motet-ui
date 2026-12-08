@@ -23,3 +23,34 @@ export function isTopLayer(kind: LayerKind, layer: object): boolean {
   const stack = stacks[kind]
   return stack[stack.length - 1] === layer
 }
+
+export const PAINT_BASE = 50
+export const PAINT_STEP = 10
+/** Toasts sit above every overlay, whatever opened last. */
+export const PAINT_TOP = 1000
+
+/** A slot in the paint stack: `zIndex` is fixed for the life of the layer. */
+export interface PaintLayer {
+  zIndex: number
+  release: () => void
+}
+
+const paintStack: object[] = []
+let nextPaint = PAINT_BASE
+
+/** Assigns the next z-index (50, 60, 70, ...). Release when the layer closes. */
+export function pushPaintLayer(): PaintLayer {
+  const zIndex = nextPaint
+  nextPaint += PAINT_STEP
+  const token = {}
+  paintStack.push(token)
+  return {
+    zIndex,
+    release() {
+      const index = paintStack.indexOf(token)
+      if (index === -1) return
+      paintStack.splice(index, 1)
+      if (paintStack.length === 0) nextPaint = PAINT_BASE
+    },
+  }
+}

@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useRef, type HTMLAttributes, type ReactNode, type Ref } from 'react'
 import { useFocusTrap } from '../../lib/focus-trap'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 import { MotetPortal } from '../../lib/portal'
 import { useEscape } from '../../lib/use-escape'
 
@@ -47,7 +48,15 @@ const OverlayPanel = forwardRef<HTMLDivElement, Omit<OverlayShellProps, 'open'>>
   forwardedRef,
 ) {
   const panelRef = useRef<HTMLDivElement>(null)
-  useFocusTrap(true, panelRef)
+  // Captured during render: React applies `autoFocus` in the commit, before any
+  // effect, so by effect time `document.activeElement` is no longer the trigger.
+  const returnFocusRef = useRef<HTMLElement | null>(null)
+  if (returnFocusRef.current === null && typeof document !== 'undefined') {
+    returnFocusRef.current =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+  }
+  const zIndex = usePaintLayer(true)
+  useFocusTrap(true, panelRef, returnFocusRef)
   useEscape(true, onClose)
 
   const setRef = useCallback(
@@ -61,6 +70,7 @@ const OverlayPanel = forwardRef<HTMLDivElement, Omit<OverlayShellProps, 'open'>>
   return (
     <div
       className={backdropClassName}
+      style={{ zIndex }}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()
       }}

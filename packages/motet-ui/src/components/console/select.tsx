@@ -17,6 +17,7 @@ import { usePosition } from '../../lib/position'
 import { scrollOptionIntoView } from '../../lib/scroll-into-view'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { useEscape } from '../../lib/use-escape'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 import { useOutsideClick } from '../../lib/use-outside-click'
 
 export interface SelectOption {
@@ -94,6 +95,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
   }
 
   useEscape(open, () => closeMenu())
+  const zIndex = usePaintLayer(open)
   useOutsideClick([triggerRef, menuRef], () => closeMenu(false), open)
 
   useEffect(() => {
@@ -185,10 +187,11 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
             ref={menuRef}
             style={{
               ...floatingStyles,
+              zIndex,
               width: triggerRef.current?.offsetWidth || undefined,
               boxShadow: 'var(--mt-shadow-popover)',
             }}
-            className="z-40 rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1 motet-animate-fade-in"
+            className="rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1 motet-animate-fade-in"
           >
             <div
               ref={focusListbox}
