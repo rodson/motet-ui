@@ -1,0 +1,47 @@
+# Contributing to motet-ui
+
+Thanks for helping. This is a pnpm workspace: the library in `packages/motet-ui`, the docs site in `apps/docs`, and the shadcn registry generator in `registry`.
+
+## Setup
+
+You need Node 22.12 or newer and pnpm 10 (`.mise.toml` pins both).
+
+```sh
+pnpm install --frozen-lockfile
+```
+
+## Checks
+
+Run these before opening a pull request. CI runs the same list in the same order.
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm --filter motet-ui test:packaging
+pnpm --filter motet-ui build
+pnpm registry:build
+pnpm --filter docs build
+```
+
+`pnpm build` runs every package's build in one command and works on a fresh clone.
+
+## Changesets
+
+User-facing changes need a changeset, which becomes the changelog entry and drives the version bump:
+
+```sh
+pnpm changeset
+```
+
+Pick `motet-ui`, choose the bump, and describe the change from a consumer's point of view. Docs-only and internal changes do not need one.
+
+## Commits and pull requests
+
+- Use [Conventional Commits](https://www.conventionalcommits.org) (`feat(ui): ...`, `fix(docs): ...`).
+- Keep a pull request to one logical change, and fill in the template.
+- New or changed components need tests, and docs for any public prop.
+
+## Conduct
+
+Participation is covered by the [Code of Conduct](CODE_OF_CONDUCT.md).
