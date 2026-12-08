@@ -1,6 +1,6 @@
 {
   "name": "motet-ui",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Monochrome React UI components for AI chat surfaces and the developer console around them.",
   "license": "MIT",
   "type": "module",
