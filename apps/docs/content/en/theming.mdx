@@ -114,7 +114,7 @@ For a one-off change to a single component, pass `className`. Your Tailwind util
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
-State styles are the exception: Motet's hover, focus, disabled and open styles rank above your utilities, the way a variant outranks its base utility in Tailwind. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own, or write CSS outside any layer.
+State styles are the exception: Motet's hover, focus, active and disabled styles rank above your utilities, the way a variant outranks its base utility in Tailwind. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own, or write CSS outside any layer.
 
 Utilities still win on Motet's few responsive layout switches too, with one consequence: a utility such as `flex-row` on one of them forces a single layout at every width and takes the responsive behaviour away. To change the breakpoint, write CSS. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
 

@@ -114,7 +114,7 @@ registry 按 shadcn 的方式把设计令牌写入你的全局 CSS：`:root` 上
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
-状态样式是例外：Motet 的悬停、聚焦、禁用和展开样式排在你的工具类之上，就像在 Tailwind 里变体排在它的基础工具类之上一样。`bg-zinc-800` 这样的普通工具类只改变静止时的外观；要修改某个状态，请传入同一个变体（`hover:bg-zinc-700`），它会替换掉 Motet 自带的那个，或者写不在任何层里的 CSS。
+状态样式是例外：Motet 的悬停、聚焦、按下和禁用样式排在你的工具类之上，就像在 Tailwind 里变体排在它的基础工具类之上一样。`bg-zinc-800` 这样的普通工具类只改变静止时的外观；要修改某个状态，请传入同一个变体（`hover:bg-zinc-700`），它会替换掉 Motet 自带的那个，或者写不在任何层里的 CSS。
 
 Motet 中少数响应式布局切换上，工具类同样胜出，但有一个后果：在其上写 `flex-row` 之类的工具类，会让它在所有宽度下固定为同一种布局，响应式行为随之失效。要改断点，请直接写 CSS。原因见[样式表顺序](./getting-started.mdx#layer-order)。
 
