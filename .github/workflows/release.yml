@@ -15,6 +15,7 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       # Secrets cannot be read in a step `if`, so branch on this job-level copy.
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
