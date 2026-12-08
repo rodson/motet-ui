@@ -84,6 +84,38 @@ describe('ChatMessage', () => {
     expect(screen.getByText('bold me').tagName).toBe('STRONG')
   })
 
+  it('keeps pre-line with the default renderer only', () => {
+    const { container, rerender } = render(<ChatMessage id="m" role="assistant" content="a\nb" />)
+    expect(container.querySelector('.whitespace-pre-line')).not.toBeNull()
+    rerender(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        content="a"
+        renderText={(p) => <p data-testid="custom">{p.text}</p>}
+      />,
+    )
+    expect(container.querySelector('.whitespace-pre-line')).toBeNull()
+    expect(screen.getByTestId('custom').parentElement).not.toHaveClass('whitespace-pre-line')
+  })
+
+  it('appends exactly one cursor, after the last text part, while streaming', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        streaming
+        parts={[
+          { type: 'text', text: 'first' },
+          { type: 'text', text: 'second' },
+        ]}
+      />,
+    )
+    const cursors = container.querySelectorAll('.motet-streaming-cursor')
+    expect(cursors).toHaveLength(1)
+    expect(screen.getByText('second').parentElement).toContainElement(cursors[0] as HTMLElement)
+  })
+
   it('renders reasoning text as a single step when steps are absent', () => {
     render(
       <ChatMessage

@@ -52,7 +52,8 @@ describe('CommandPalette', () => {
     render(<Harness />)
     await user.click(screen.getByRole('button', { name: 'open palette' }))
     await screen.findByRole('dialog')
-    expect(screen.getAllByRole('group').map((g) => g.getAttribute('aria-label') ?? g.textContent)).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Actions' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Navigate' })).toBeInTheDocument()
     expect(screen.getAllByRole('option')).toHaveLength(3)
     await user.type(screen.getByRole('combobox'), 'theme')
     const options = screen.getAllByRole('option')
@@ -78,7 +79,9 @@ describe('CommandPalette', () => {
     await screen.findByRole('dialog')
     expect(screen.getByPlaceholderText('Find…')).toBeInTheDocument()
     expect(screen.getByText('Nothing here')).toBeInTheDocument()
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-activedescendant')
     await user.keyboard('x')
+    expect(screen.getByText('Nothing here')).toBeInTheDocument()
   })
 
   it('moves aria-activedescendant with arrows and wraps', async () => {
@@ -175,13 +178,41 @@ describe('CommandPalette', () => {
 
   it('renders through a Motet portal', async () => {
     const { container } = render(
-      <div className="motet" data-mt-theme="light">
+      <div className="motet" data-mt-theme="paper">
         <CommandPalette open onOpenChange={() => {}} items={makeItems()} />
       </div>,
     )
     const dialog = await screen.findByRole('dialog')
     expect(container.contains(dialog)).toBe(false)
-    expect(dialog.closest('[data-motet-portal]')).toHaveClass('motet')
+    const portal = dialog.closest('[data-motet-portal]')
+    expect(portal).toHaveClass('motet')
+    expect(portal).toHaveAttribute('data-mt-theme', 'paper')
+  })
+
+  it('names multi-word groups and walks options in display order', async () => {
+    const user = userEvent.setup()
+    const noop = () => {}
+    const items: CommandItem[] = [
+      { id: 'a', group: 'Recent chats', label: 'A', onSelect: noop },
+      { id: 'b', group: 'Navigate', label: 'B', onSelect: noop },
+      { id: 'c', group: 'Recent chats', label: 'C', onSelect: noop },
+    ]
+    render(<CommandPalette open onOpenChange={() => {}} items={items} />)
+    await screen.findByRole('dialog')
+    expect(screen.getByRole('group', { name: 'Recent chats' })).toBeInTheDocument()
+    const input = screen.getByRole('combobox')
+    // Display order is A, C, B.
+    const labels = () =>
+      screen.getAllByRole('option').find((o) => o.id === input.getAttribute('aria-activedescendant'))
+        ?.textContent
+    expect(labels()).toBe('A')
+    await user.keyboard('{ArrowDown}')
+    expect(labels()).toBe('C')
+    await user.keyboard('{ArrowDown}')
+    expect(labels()).toBe('B')
+    await user.keyboard('{Home}{End}')
+    expect(labels()).toBe('B')
+    await user.keyboard('{Enter}')
   })
 
   it('has no a11y violations', async () => {

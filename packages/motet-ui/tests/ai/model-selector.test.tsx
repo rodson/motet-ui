@@ -87,6 +87,22 @@ describe('ModelSelector', () => {
     expect(screen.getByRole('button', { name: /Beta/ })).toBeInTheDocument()
   })
 
+  it('composes a consumer onClick with the toggle', async () => {
+    const user = userEvent.setup()
+    const onClick = vi.fn()
+    render(<ModelSelector models={models} onClick={onClick} />)
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
+  })
+
+  it('does not toggle when the consumer onClick prevents default', async () => {
+    const user = userEvent.setup()
+    render(<ModelSelector models={models} onClick={(e) => e.preventDefault()} />)
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    expect(screen.queryByRole('listbox')).toBeNull()
+  })
+
   it('closes on Escape (restoring focus) and on outside click', async () => {
     const user = userEvent.setup()
     render(

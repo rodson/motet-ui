@@ -1,6 +1,6 @@
 // `motet-ui/ai` entry point.
-export { StreamingText } from './components/ai/streaming-text'
-export type { StreamingTextProps } from './components/ai/streaming-text'
+export { StreamingText, StreamingCursor } from './components/ai/streaming-text'
+export type { StreamingTextProps, StreamingCursorProps } from './components/ai/streaming-text'
 export { ThinkingAccordion } from './components/ai/thinking-accordion'
 export type { ThinkingAccordionProps, ThinkingStep } from './components/ai/thinking-accordion'
 export { ToolCallCard } from './components/ai/tool-call-card'

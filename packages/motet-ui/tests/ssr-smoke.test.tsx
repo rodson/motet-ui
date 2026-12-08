@@ -53,6 +53,7 @@ describe('SSR smoke', () => {
         'Toast',
         'Typography',
         'StreamingText',
+        'StreamingCursor',
         'ThinkingAccordion',
         'ToolCallCard',
         'CodeBlock',

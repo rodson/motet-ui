@@ -13,6 +13,7 @@ import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { BrandGlyph } from '../foundation/brand-glyph'
 import { CodeBlock } from './code-block'
+import { StreamingCursor } from './streaming-text'
 import { SourceCitations, type CitationSource } from './source-citations'
 import { ThinkingAccordion, type ThinkingStep } from './thinking-accordion'
 import { ToolCallCard, type ToolCallData } from './tool-call-card'
@@ -64,7 +65,9 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   speaking?: boolean
 }
 
-const defaultRenderText = (part: TextPart) => part.text
+const defaultRenderText = (part: TextPart) => (
+  <span className="whitespace-pre-line">{part.text}</span>
+)
 
 export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function ChatMessage(
   {
@@ -147,7 +150,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           <FileChip key={i} name={part.name} size={part.size} />
         ))}
         {texts.length > 0 && (
-          <div className="max-w-[82%] whitespace-pre-line rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
+          <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
             {texts.map((part, i) => (
               <div key={i}>{renderText(part)}</div>
             ))}
@@ -165,12 +168,10 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         return (
           <div
             key={index}
-            className="text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)] whitespace-pre-line"
+            className="text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]"
           >
             {renderText(part)}
-            {streaming && index === lastTextIndex && (
-              <span className="motet-streaming-cursor" aria-hidden="true" />
-            )}
+            {streaming && index === lastTextIndex && <StreamingCursor />}
           </div>
         )
       case 'reasoning':

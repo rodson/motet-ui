@@ -39,16 +39,22 @@ export interface CommandPaletteProps {
  * active row reset on every open.
  */
 export function CommandPalette({ open, onOpenChange, items, placeholder, emptyText }: CommandPaletteProps) {
-  if (!open) return null
+  const anchorRef = useRef<HTMLSpanElement>(null)
   return (
-    <MotetPortal>
-      <PaletteDialog
-        onOpenChange={onOpenChange}
-        items={items}
-        placeholder={placeholder}
-        emptyText={emptyText}
-      />
-    </MotetPortal>
+    <>
+      {/* Zero-size anchor so the portal can inherit the surrounding Motet theme. */}
+      <span ref={anchorRef} aria-hidden="true" style={{ display: 'none' }} />
+      {open && (
+        <MotetPortal themeFrom={anchorRef}>
+          <PaletteDialog
+            onOpenChange={onOpenChange}
+            items={items}
+            placeholder={placeholder}
+            emptyText={emptyText}
+          />
+        </MotetPortal>
+      )}
+    </>
   )
 }
 
@@ -80,14 +86,24 @@ function PaletteDialog({
     )
   }, [items, query])
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Array<{ item: CommandItem; index: number }>>()
-    results.forEach((item, index) => {
+  // Groups in order of first appearance; `flat` is the same options in display
+  // order, so keyboard navigation walks what the user sees.
+  const { groups, flat } = useMemo(() => {
+    const map = new Map<string, CommandItem[]>()
+    results.forEach((item) => {
       const entries = map.get(item.group) ?? []
-      entries.push({ item, index })
+      entries.push(item)
       map.set(item.group, entries)
     })
-    return Array.from(map, ([name, entries]) => ({ name, entries }))
+    const ordered: CommandItem[] = []
+    const built = Array.from(map, ([name, list]) => ({
+      name,
+      entries: list.map((item) => {
+        ordered.push(item)
+        return { item, index: ordered.length - 1 }
+      }),
+    }))
+    return { groups: built, flat: ordered }
   }, [results])
 
   const hasResults = results.length > 0
@@ -129,7 +145,7 @@ function PaletteDialog({
         }
         break
       case 'Enter': {
-        const item = results[active]
+        const item = flat[active]
         if (item) {
           event.preventDefault()
           run(item)
@@ -185,8 +201,8 @@ function PaletteDialog({
         <div className="max-h-[340px] overflow-y-auto p-2">
           {hasResults ? (
             <div id={listId} role="listbox" aria-label="Commands">
-              {groups.map((group) => {
-                const labelId = `${uid}-group-${group.name}`
+              {groups.map((group, groupIndex) => {
+                const labelId = `${uid}-group-${groupIndex}`
                 return (
                   <div key={group.name} role="group" aria-labelledby={labelId} className="mb-2 last:mb-0">
                     <div

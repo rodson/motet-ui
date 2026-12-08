@@ -105,6 +105,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
       compact = false,
       className,
       onKeyDown,
+      onClick,
       ...props
     },
     forwardedRef,
@@ -211,7 +212,12 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
-          onClick={() => (open ? closeMenu() : openMenu())}
+          onClick={(event) => {
+            onClick?.(event)
+            if (event.defaultPrevented) return
+            if (open) closeMenu()
+            else openMenu()
+          }}
           onKeyDown={handleTriggerKeyDown}
           className={cn(
             'inline-flex items-center gap-2 rounded-full border transition-all duration-150 cursor-pointer select-none text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
