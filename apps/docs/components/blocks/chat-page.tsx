@@ -80,7 +80,7 @@ export function ChatPageBlock() {
   const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: false, web: false })
   const [thread, setThread] = useState(0)
   const [shown, setShown] = useState<number | null>(null) // characters of the reply shown; null = idle
-  const endRef = useRef<HTMLDivElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   const commit = (text: string) =>
     setTurns((t) => [...t, { id: `a${t.length}`, role: 'assistant', parts: [{ type: 'text', text }] }])
@@ -97,9 +97,12 @@ export function ChatPageBlock() {
     return () => clearTimeout(id)
   }, [shown])
 
+  // Keep the newest text in view. Scroll the thread itself: scrollIntoView would scroll the page too.
   useEffect(() => {
-    endRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [turns.length, shown])
+    const thread = scrollRef.current
+    if (!thread || (turns === INITIAL && shown === null)) return // leave the first answer at its top
+    thread.scrollTop = thread.scrollHeight
+  }, [turns, shown])
 
   const send = () => {
     const text = value.trim()
@@ -145,7 +148,7 @@ export function ChatPageBlock() {
           <ModelSelector models={MODELS} value={model} onChange={setModel} align="right" compact />
         </header>
 
-        <div className="flex-1 overflow-y-auto px-4 py-6">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6">
           <div className="mx-auto flex max-w-2xl flex-col gap-6">
             {turns.length === 0 && (
               <p className="py-16 text-center text-sm text-[var(--mt-text-tertiary)]">Ask something to start a chat.</p>
@@ -168,7 +171,6 @@ export function ChatPageBlock() {
                 parts={[{ type: 'text', text: STREAMED_REPLY.slice(0, shown) }]}
               />
             )}
-            <div ref={endRef} />
           </div>
         </div>
 
