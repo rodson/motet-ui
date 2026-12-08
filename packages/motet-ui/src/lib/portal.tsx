@@ -27,6 +27,8 @@ export function MotetPortal({
   container,
 }: MotetPortalProps): ReactPortal | null {
   const [mounted, setMounted] = useState(false)
+  // The mount flag must be set after mount: createPortal needs `document`, which the server render lacks.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => setMounted(true), [])
   if (!mounted) return null
 

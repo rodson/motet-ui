@@ -89,6 +89,8 @@ export function ChatPageBlock() {
   useEffect(() => {
     if (shown === null) return
     if (shown >= STREAMED_REPLY.length) {
+      // The streaming timer advances the reveal, so finishing it commits the reply from this effect.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       commit(STREAMED_REPLY)
       setShown(null)
       return

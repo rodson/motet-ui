@@ -287,6 +287,8 @@ function usePrefersReducedMotion(): boolean {
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return
     const query = window.matchMedia('(prefers-reduced-motion: reduce)')
+    // matchMedia is only readable on the client, so the preference is read on mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setReduced(query.matches)
     const onChange = () => setReduced(query.matches)
     query.addEventListener?.('change', onChange)
