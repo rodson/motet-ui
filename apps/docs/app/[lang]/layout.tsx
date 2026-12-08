@@ -16,6 +16,9 @@ export function generateStaticParams() {
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 
+/** Where GitHub Pages serves the site. Link previews need absolute URLs. */
+const siteOrigin = 'https://rodson.github.io'
+
 export const metadata: Metadata = {
   title: {
     default: 'Motet — React components for AI products',
@@ -24,6 +27,20 @@ export const metadata: Metadata = {
   description:
     'Monochrome React components for AI chat surfaces and the developer console around them.',
   icons: { icon: { url: `${basePath}/favicon.svg`, type: 'image/svg+xml' } },
+  // `public/og.png` is a capture of the home page in Obsidian, 1200×630.
+  openGraph: {
+    siteName: 'Motet',
+    images: [
+      {
+        url: `${siteOrigin}${basePath}/og.png`,
+        width: 1200,
+        height: 630,
+        type: 'image/png',
+        alt: 'The Motet docs home page: “The chat and the console, in one voice.”',
+      },
+    ],
+  },
+  twitter: { card: 'summary_large_image' },
 }
 
 export const viewport: Viewport = {
