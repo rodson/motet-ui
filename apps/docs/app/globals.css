@@ -3,5 +3,84 @@
 @import 'fumadocs-ui/css/preset.css';
 /* Motet's shipped stylesheet. Everything in it is scoped to `.motet` and lives
  * in `components.motet-*` sublayers; its own `@layer theme, base, components,
- * utilities;` statement repeats Tailwind's order, so it is a no-op here. */
+ * utilities;` statement repeats Tailwind's order, so it changes nothing here.
+ * Docs utilities stay in `utilities` and win over Motet's on purpose. */
 @import 'motet-ui/styles.css';
+
+/* The docs chrome uses the same type stacks as Motet. No web fonts are loaded
+ * (no network at build time): Inter and JetBrains Mono are used when installed,
+ * the system stack otherwise. */
+@theme {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC',
+    'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/*
+ * Fumadocs chrome in Motet's two themes.
+ *
+ * `--mt-*` tokens only exist inside `.motet`, and the chrome is not a Motet
+ * surface, so the values are copied from `motet-ui/src/styles/tokens.css`
+ * (named in the comments). `next-themes` puts `dark` / `light` on <html>; the
+ * inline script in the root layout mirrors it to `data-mt-theme`, which these
+ * blocks key off, so chrome and surfaces always agree.
+ */
+html[data-mt-theme='obsidian'] {
+  --color-fd-background: #09090b; /* bg-canvas */
+  --color-fd-foreground: #f5f5f7; /* text-primary */
+  --color-fd-muted: #18181c; /* bg-elevated */
+  --color-fd-muted-foreground: #a1a1aa; /* text-secondary */
+  --color-fd-popover: #121215; /* bg-surface */
+  --color-fd-popover-foreground: #f5f5f7;
+  --color-fd-card: #0d0d0f; /* bg-sidebar */
+  --color-fd-card-foreground: #f5f5f7;
+  --color-fd-border: rgba(255, 255, 255, 0.11); /* border-default */
+  --color-fd-primary: #ffffff; /* accent-solid */
+  --color-fd-primary-foreground: #09090b; /* accent-solid-fg */
+  --color-fd-secondary: #1e1e23; /* bg-subtle */
+  --color-fd-secondary-foreground: #f5f5f7;
+  --color-fd-accent: #24242a; /* bg-hover */
+  --color-fd-accent-foreground: #f5f5f7;
+  --color-fd-ring: rgba(255, 255, 255, 0.2); /* border-strong */
+  --color-fd-overlay: rgba(0, 0, 0, 0.6);
+  --docs-dot: rgba(255, 255, 255, 0.07); /* dot-grid */
+  --docs-subtle: #71717a; /* text-tertiary */
+  --docs-glow: rgba(255, 255, 255, 0.05);
+}
+
+html[data-mt-theme='paper'] {
+  --color-fd-background: #ffffff; /* bg-canvas */
+  --color-fd-foreground: #0d0d0d; /* text-primary */
+  --color-fd-muted: #f7f7f8; /* bg-elevated */
+  --color-fd-muted-foreground: #52525b; /* text-secondary */
+  --color-fd-popover: #ffffff; /* bg-surface */
+  --color-fd-popover-foreground: #0d0d0d;
+  --color-fd-card: #f9f9fa; /* bg-sidebar */
+  --color-fd-card-foreground: #0d0d0d;
+  --color-fd-border: rgba(13, 13, 13, 0.11); /* border-default */
+  --color-fd-primary: #0d0d0d; /* accent-solid */
+  --color-fd-primary-foreground: #ffffff; /* accent-solid-fg */
+  --color-fd-secondary: #f1f1f4; /* bg-subtle */
+  --color-fd-secondary-foreground: #0d0d0d;
+  --color-fd-accent: #ebebef; /* bg-hover */
+  --color-fd-accent-foreground: #0d0d0d;
+  --color-fd-ring: rgba(13, 13, 13, 0.22); /* border-strong */
+  --color-fd-overlay: rgba(0, 0, 0, 0.2);
+  --docs-dot: rgba(13, 13, 13, 0.07); /* dot-grid */
+  --docs-subtle: #71717a; /* text-tertiary */
+  --docs-glow: rgba(13, 13, 13, 0.035);
+}
+
+/* Fumadocs tints its sidebar separately in dark mode (neutral.css, id selector). */
+html[data-mt-theme='obsidian'] #nd-sidebar {
+  --color-fd-muted: #18181c;
+  --color-fd-secondary: #1e1e23;
+  --color-fd-muted-foreground: #a1a1aa;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}

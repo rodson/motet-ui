@@ -23,6 +23,7 @@ export interface HomeCopy {
   detail: string
   getStarted: string
   github: string
+  docs: string
   install: { npm: string; shadcn: string; copy: string; copied: string; label: string }
   demo: {
     heading: string
@@ -87,6 +88,7 @@ const en: HomeCopy = {
     'Obsidian and Paper themes, typed props, SSR-safe. Install the package, or copy the source with shadcn.',
   getStarted: 'Get started',
   github: 'GitHub',
+  docs: 'Docs',
   install: { npm: 'npm', shadcn: 'shadcn', copy: 'Copy', copied: 'Copied', label: 'Install' },
   demo: {
     heading: 'A whole turn, built from parts.',
@@ -153,6 +155,7 @@ const zh: HomeCopy = {
   detail: 'Obsidian 与 Paper 双主题，类型完整，支持 SSR。可以通过 npm 安装，也可以用 shadcn 直接复制源码。',
   getStarted: '开始使用',
   github: 'GitHub',
+  docs: '文档',
   install: { npm: 'npm', shadcn: 'shadcn', copy: '复制', copied: '已复制', label: '安装' },
   demo: {
     heading: '一轮完整对话，由组件拼成。',

@@ -1,5 +1,7 @@
+import { MotetMark } from 'motet-ui'
 import { uiTranslations } from 'fumadocs-ui/i18n'
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared'
+import { getHomeCopy } from './home-copy'
 import { i18n } from './i18n'
 
 export const GITHUB_URL = 'https://github.com/rodson/motet-ui'
@@ -52,12 +54,17 @@ export const translations = i18n
 export function baseOptions(lang: string): BaseLayoutProps {
   return {
     nav: {
-      title: <span className="font-semibold tracking-tight">Motet</span>,
+      title: (
+        <>
+          <MotetMark size={22} />
+          <span className="text-[15px] font-semibold tracking-tight">Motet</span>
+        </>
+      ),
       url: `/${lang}/`,
     },
     githubUrl: GITHUB_URL,
     links: [
-      { text: lang === 'zh' ? '文档' : 'Docs', url: `/${lang}/docs/`, active: 'nested-url' },
+      { text: getHomeCopy(lang).docs, url: `/${lang}/docs/`, active: 'nested-url' },
     ],
   }
 }

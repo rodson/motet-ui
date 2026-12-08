@@ -46,7 +46,7 @@ export default async function LangLayout({
   return (
     // `next-themes` adds `dark` / `light` here and the sync script mirrors it
     // to `data-mt-theme`; both change after the server render.
-    <html lang={lang} data-mt-theme="obsidian" suppressHydrationWarning>
+    <html lang={lang} className="dark" data-mt-theme="obsidian" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeSyncScript }} />
       </head>
