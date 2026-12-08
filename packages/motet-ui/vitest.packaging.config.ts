@@ -11,7 +11,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
-    include: ['tests/packaging/**/*.test.tsx'],
+    include: ['tests/packaging/**/*.test.{ts,tsx}'],
     setupFiles: [fileURLToPath(new URL('./tests/packaging/setup.ts', import.meta.url))],
     fsModuleCache: false,
   },

@@ -26,26 +26,62 @@
     "dist",
     "LICENSE"
   ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "typesVersions": {
+    "*": {
+      "ai": [
+        "./dist/ai.d.ts"
+      ],
+      "console": [
+        "./dist/console.d.ts"
+      ],
+      "foundation": [
+        "./dist/foundation.d.ts"
+      ]
+    }
+  },
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./ai": {
-      "types": "./dist/ai.d.ts",
-      "import": "./dist/ai.js",
-      "require": "./dist/ai.cjs"
+      "import": {
+        "types": "./dist/ai.d.ts",
+        "default": "./dist/ai.js"
+      },
+      "require": {
+        "types": "./dist/ai.d.cts",
+        "default": "./dist/ai.cjs"
+      }
     },
     "./console": {
-      "types": "./dist/console.d.ts",
-      "import": "./dist/console.js",
-      "require": "./dist/console.cjs"
+      "import": {
+        "types": "./dist/console.d.ts",
+        "default": "./dist/console.js"
+      },
+      "require": {
+        "types": "./dist/console.d.cts",
+        "default": "./dist/console.cjs"
+      }
     },
     "./foundation": {
-      "types": "./dist/foundation.d.ts",
-      "import": "./dist/foundation.js",
-      "require": "./dist/foundation.cjs"
+      "import": {
+        "types": "./dist/foundation.d.ts",
+        "default": "./dist/foundation.js"
+      },
+      "require": {
+        "types": "./dist/foundation.d.cts",
+        "default": "./dist/foundation.cjs"
+      }
     },
     "./styles.css": "./dist/styles.css"
   },
