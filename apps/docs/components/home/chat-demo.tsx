@@ -162,7 +162,7 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
         )}
       </div>
 
-      <div className="shrink-0 px-3 pb-3 pt-1 sm:px-4 sm:pb-4">
+      <div className="shrink-0 px-2 pb-2 pt-1 sm:px-4 sm:pb-4">
         <div className="mx-auto max-w-[680px]">
           <PromptComposer
             compact
@@ -205,14 +205,29 @@ function StatusDot({ phase }: { phase: DemoPhase }) {
   )
 }
 
-/** The rail beside the demo: which component renders which part of the turn. */
-export function DemoScore({ phase, lang }: { phase: DemoPhase; lang: string }) {
+/** The rail beside the demo: what it is, and which component renders which part of the turn. */
+export function DemoScore({
+  phase,
+  lang,
+  headingId,
+}: {
+  phase: DemoPhase
+  lang: string
+  headingId?: string
+}) {
   const copy = getHomeCopy(lang).demo
   const current = DEMO_PHASES.indexOf(phase)
 
   return (
     <div>
-      <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.14em] text-fd-muted-foreground">
+      <h2
+        id={headingId}
+        className="text-balance text-xl font-semibold tracking-tight text-fd-foreground sm:text-2xl"
+      >
+        {copy.heading}
+      </h2>
+      <p className="mt-2.5 text-[14px] leading-relaxed text-fd-muted-foreground">{copy.sub}</p>
+      <p className="mb-2 mt-8 font-mono text-[11px] uppercase tracking-[0.14em] text-fd-muted-foreground">
         {copy.scoreTitle}
       </p>
       <ol className="relative flex flex-col">
@@ -284,7 +299,7 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
       return
     }
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), {
-      threshold: 0.3,
+      threshold: 0.25,
     })
     observer.observe(el)
     return () => observer.disconnect()
@@ -297,7 +312,7 @@ function useOnScreen(ref: React.RefObject<HTMLElement | null>): boolean {
  * on screen and pauses when it is scrolled away. With reduced motion the
  * finished turn is shown straight away; Replay still plays it on request.
  */
-export function ChatDemo({ lang }: { lang: string }) {
+export function ChatDemo({ lang, headingId }: { lang: string; headingId?: string }) {
   const root = useRef<HTMLDivElement>(null)
   const onScreen = useOnScreen(root)
   const reduced = usePrefersReducedMotion()
@@ -314,11 +329,15 @@ export function ChatDemo({ lang }: { lang: string }) {
     turn.reset()
   }
 
+  // Watch the window itself, not the rail: on phones the rail stacks below
+  // and would push the threshold far down the page.
   return (
-    <div ref={root} className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-14">
-      <ChatDemoView turn={turn} lang={lang} onReplay={replay} />
-      <div className="lg:pt-2">
-        <DemoScore phase={turn.phase} lang={lang} />
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-14">
+      <div ref={root} className="min-w-0">
+        <ChatDemoView turn={turn} lang={lang} onReplay={replay} />
+      </div>
+      <div className="lg:pt-3">
+        <DemoScore phase={turn.phase} lang={lang} headingId={headingId} />
       </div>
     </div>
   )
