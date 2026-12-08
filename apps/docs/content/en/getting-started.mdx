@@ -1,0 +1,180 @@
+---
+title: Getting started
+description: Install Motet from npm or copy it in with shadcn, then render your first component.
+---
+
+import { FirstMessage } from '@/components/previews/guides'
+
+<Callout type="warn" title="Tailwind CSS v4 is the minimum">
+  Tailwind v3 is not supported, by either route. The registry's source uses utilities that only exist in v4, and the npm stylesheet relies on the native cascade layers v4 emits; v3's unlayered reset overrides it. An app that does not use Tailwind at all can use the npm package as it is.
+</Callout>
+
+## Requirements [#requirements]
+
+|              | npm package                                   | shadcn registry                           |
+| ------------ | --------------------------------------------- | ----------------------------------------- |
+| React        | 18 or 19                                      | 18 or 19                                  |
+| Tailwind CSS | Not needed. If your app uses it, v4           | v4                                        |
+| Project      | Any React app                                 | A shadcn project (`components.json`)      |
+| Stylesheet   | `import 'motet-ui/styles.css'`, once          | Written into your global CSS by the CLI   |
+| Theme switch | `data-mt-theme` or `MotetProvider`'s `theme`  | Your app's `.dark` class                  |
+
+## Install [#install]
+
+<InstallTabs component="ChatMessage" />
+
+Both tabs install `ChatMessage` as an example. Every component page has the same tabs for its own component. A registry install also brings in whatever the component depends on, including the `motet-theme` tokens.
+
+## Set up the npm package [#npm]
+
+<Steps>
+<Step>
+
+### Import the stylesheet once [#import-stylesheet]
+
+Import it at the root of your app, next to your global CSS. Every rule in it is scoped to `.motet`, so it cannot restyle the rest of your page.
+
+```tsx title="app/layout.tsx"
+import 'motet-ui/styles.css'
+import './globals.css'
+```
+
+With Tailwind you can import it from your CSS instead, after Tailwind:
+
+```css title="app/globals.css"
+@import 'tailwindcss';
+@import 'motet-ui/styles.css';
+```
+
+</Step>
+<Step>
+
+### Add a Motet root [#motet-root]
+
+Motet's styles and tokens apply inside an element with the `motet` class. Put it around the part of the page that uses Motet, or as high up as your app shell. `data-mt-theme` picks the theme; without it you get Obsidian.
+
+```tsx
+<div className="motet" data-mt-theme="paper">
+  {/* Motet components */}
+</div>
+```
+
+`MotetProvider` renders the same element, and takes the theme as a prop:
+
+```tsx
+<MotetProvider theme="paper">{/* Motet components */}</MotetProvider>
+```
+
+</Step>
+<Step>
+
+### Render a component [#render]
+
+```tsx title="app/page.tsx"
+import { ChatMessage, MotetProvider } from 'motet-ui'
+
+export default function Page() {
+  return (
+    <MotetProvider style={{ display: 'grid', gap: 20, padding: 24 }}>
+      <ChatMessage id="q1" role="user" content="What does Motet cover?" />
+      <ChatMessage
+        id="a1"
+        role="assistant"
+        content="Both halves of an AI product: the chat surface and the console around it."
+      />
+    </MotetProvider>
+  )
+}
+```
+
+<Preview>
+  <FirstMessage />
+</Preview>
+
+</Step>
+</Steps>
+
+### Stylesheet order with Tailwind [#layer-order]
+
+Motet puts all of its CSS in Tailwind's `components` layer, in sublayers named `components.motet-*`. Your utilities live in `utilities`, which comes later, so they win: `className="p-10"` on a Motet component beats its own padding, whichever file loads first.
+
+That only holds if the layer order `theme, base, components, utilities` is declared before the browser reads Motet's stylesheet, because CSS fixes the order of layers the first time it sees them. `@import 'tailwindcss'` declares the order up front, and so does Motet's stylesheet. Both of these are fine:
+
+```css title="app/globals.css"
+@import 'tailwindcss';
+@import 'motet-ui/styles.css';
+```
+
+```css title="app/globals.css"
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'motet-ui/styles.css';
+```
+
+What breaks it is importing Tailwind's pieces **without** that statement and loading Motet after them. The browser meets `theme` and `utilities` first and then appends `components` after `utilities`, so Motet outranks your utilities:
+
+```css title="app/globals.css"
+/* Don't: no @layer order statement before the pieces. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'motet-ui/styles.css';
+```
+
+<Callout title="Resets outside a layer">
+  CSS that is not in any layer beats every layered rule, Motet's included. An unlayered reset such as `button { background: none }` reaches into Motet components. Keep resets in `@layer base`, where Tailwind's own preflight lives.
+</Callout>
+
+## Set up the shadcn registry [#shadcn]
+
+The registry copies each component's source into your project, so you own it and can change it. It needs a shadcn project (`components.json`) on Tailwind v4.
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+The CLI then:
+
+- writes the component to `components/motet/` and the helpers it needs to `lib/motet/`, so it never overwrites your own shadcn components;
+- installs the items it depends on, including `motet-theme`, which appends Motet's `--mt-*` tokens to your global CSS: Paper on `:root`, Obsidian on `.dark`;
+- points its imports at your `cn` in `@/lib/utils`.
+
+Import the component from your project:
+
+```tsx
+import { ChatMessage } from '@/components/motet/chat-message'
+```
+
+You need no stylesheet import and no `motet` class: your Tailwind compiles the classes, and the tokens are global. The theme follows your app's `.dark` class like the rest of shadcn, so `data-mt-theme` and `MotetProvider`'s `theme` do nothing here. Always use the full URL; a bare name such as `button` installs shadcn's own component.
+
+## Server rendering [#ssr]
+
+- Every component renders on the server without touching `window`, `document` or `navigator`. Browser-only work waits for an effect.
+- Every module is marked `'use client'`, in the package and in registry copies, so Next.js server components can import Motet directly. Props crossing that boundary must be serializable; anything with a callback (`onChange`, `renderText`…) belongs in a client component of your own.
+- `MotetProvider` has no effects. If you know the reader's theme on the server, from a cookie for example, pass it as `theme` and the first paint is already right.
+- Overlays (Modal, SlideOverDrawer, CommandPalette, Toast, Tooltip, and the Select and ModelSelector popups) mount on the client only, in a portal on `document.body`. The portal is a Motet root of its own and copies the theme of the root that opened it.
+
+## Sub-path imports [#subpaths]
+
+| Import                | Contains                                                                       |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `motet-ui`            | Everything below, plus `cn` and `useControllableState`                         |
+| `motet-ui/foundation` | Button, Input, Tabs, Tooltip, Toast, MotetProvider and the other primitives    |
+| `motet-ui/ai`         | ChatMessage, PromptComposer, ToolCallCard, StreamingText and the rest of AI    |
+| `motet-ui/console`    | DataTable, Modal, Select, MetricCard and the rest of the console               |
+| `motet-ui/styles.css` | The stylesheet, shared by every entry point                                    |
+
+The root entry re-exports the other three and tree-shakes: the package marks only its CSS as having side effects, so your bundler drops what you do not import. The sub-paths keep the module graph small in a dev server, or make a boundary explicit:
+
+```tsx
+import { ChatMessage, ToolCallCard } from 'motet-ui/ai'
+import { DataTable } from 'motet-ui/console'
+```
+
+## Next steps [#next-steps]
+
+<Cards>
+  <Card title="Theming" href="/en/docs/theming/" description="Obsidian and Paper, the tokens behind them, and safe overrides." />
+  <Card title="AI SDK" href="/en/docs/ai-sdk/" description="Render useChat messages, streaming text and tool calls." />
+</Cards>

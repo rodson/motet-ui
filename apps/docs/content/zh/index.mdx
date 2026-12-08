@@ -3,6 +3,53 @@ title: 简介
 description: 面向 AI 对话界面及其开发者控制台的黑白极简 React 组件库。
 ---
 
-Motet 覆盖 AI 产品的两半：对话界面（消息、推理、工具调用、引用、代码），以及围绕它的控制台（API 密钥、用量、模型选择、数据表格）。
+import { IntroTurn } from '@/components/previews/guides'
 
-完整的指南和逐个组件的文档页即将补齐。
+Motet 是一套 React 组件库，覆盖 AI 产品的两半：用户与模型对话的界面，以及围绕它的开发者控制台。消息、推理、工具调用、引用和代码，与 API 密钥、用量仪表、数据表格和对话框放在一起，共用同一套设计令牌、同一套字号层级和同一种动效。
+
+<Preview>
+  <IntroTurn />
+</Preview>
+
+这一轮对话里的每一部分都是 Motet 组件：`ChatMessage` 负责整体布局，`ThinkingAccordion` 承载推理过程，`ToolCallCard` 展示工具调用及其参数与结果。
+
+## 包含哪些组件 [#whats-included]
+
+共 37 个组件，分为三组。每一组同时也是一个独立的入口：`motet-ui/foundation`、`motet-ui/ai` 和 `motet-ui/console`。
+
+<Cards>
+  <Card title="基础" description="其余一切都建立在这些基础组件之上。">
+    Button, Input, Tabs, Tooltip, Switch, Slider, SegmentedControl, Toast, ApiKeyInput, Badge, Kbd, SurfaceCard, Typography, BrandGlyph, MotetMark, MotetProvider
+  </Card>
+  <Card title="AI" description="用户与模型对话的界面。">
+    ChatMessage, PromptComposer, ThinkingAccordion, ToolCallCard, SourceCitations, StreamingText, CodeBlock, ModelSelector, PromptStarterGrid, CommandPalette, VoiceWave
+  </Card>
+  <Card title="控制台" description="开发者每天打交道的后台。">
+    DataTable, MetricCard, UsageQuotaBar, AlertBanner, Modal, SlideOverDrawer, Select, Pagination, Breadcrumbs, EmptyState
+  </Card>
+</Cards>
+
+## 两种安装方式 [#two-ways]
+
+- **npm 包。** `motet-ui` 提供编译好的组件和一个样式表，不需要任何构建配置：不需要 Tailwind，不需要 PostCSS，也不需要配置文件。如果你的应用本身用了 Tailwind，则必须是 v4。
+- **shadcn registry。** 用 shadcn CLI 把组件源码复制到你的项目里，之后可以像自己的代码一样修改。这种方式需要 Tailwind v4。
+
+两种方式渲染出的 DOM 和类名完全相同。[快速开始](./getting-started.mdx)会逐一介绍。
+
+## 设计思路 [#how-it-is-built]
+
+- **两套主题，一套令牌。** Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。主题按 Motet 根元素设置，任何令牌都可以覆盖。详见[主题](./theming.mdx)。
+- **消息由片段组成。** `ChatMessage` 是一个有序的类型化片段（part）列表，包括文本、推理、工具、引用、代码、文件和数据，与 AI SDK 的 UI 消息结构一致，所以渲染一条流式回复只需要一个很小的映射函数。详见 [AI SDK](./ai-sdk.mdx)。
+- **渲染器由你决定。** Motet 不内置 Markdown 渲染器，也不内置语法高亮。文本经由 `renderText` 插槽渲染，代码经由 `highlight` 插槽渲染，你可以继续使用已有的方案。
+- **样式不越界。** 每条规则都限定在 `.motet` 根元素之内，并且位于比你的工具类更低的级联层（cascade layer）。Motet 不会改动页面的其他部分，在组件上写 `className="p-10"` 也能覆盖它自带的内边距。
+- **受控与非受控。** Tabs、Switch、Select、Slider 等有状态的组件，既可以接收值和对应的变更回调（受控），也可以自己管理状态（非受控）。
+- **默认无障碍。** 语义正确的角色与标签；标签页、菜单和滑块支持方向键操作；对话框带焦点陷阱，可用 Esc 关闭；焦点环清晰可见。
+- **支持服务端渲染。** 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`，可以直接用于 Next.js App Router。
+
+## 下一步 [#next-steps]
+
+<Cards>
+  <Card title="快速开始" href="/zh/docs/getting-started/" description="通过 npm 或 shadcn 安装，渲染第一个组件。" />
+  <Card title="主题" href="/zh/docs/theming/" description="Obsidian 与 Paper、背后的设计令牌，以及安全的覆盖方式。" />
+  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="渲染 useChat 的消息、流式文本和工具调用。" />
+</Cards>
