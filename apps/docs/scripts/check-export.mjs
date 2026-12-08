@@ -12,6 +12,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const BASE_PATH = '/motet-ui'
 const out = resolve(process.argv[2] ?? 'out')
@@ -51,6 +52,21 @@ for (const lang of ['en', 'zh']) {
   }
 }
 for (const asset of ['favicon.svg', 'logo.svg']) read(asset)
+
+// Every MDX page under content/<lang>/ is exported as a page in its locale.
+const content = fileURLToPath(new URL('../content', import.meta.url))
+let docPages = 0
+for (const lang of ['en', 'zh']) {
+  const dir = join(content, lang)
+  for (const file of walk(dir).filter((path) => path.endsWith('.mdx'))) {
+    const slug = relative(dir, file).replace(/\.mdx$/, '').split('\\').join('/')
+    const route = slug === 'index' ? '' : `${slug.replace(/\/index$/, '')}/`
+    const page = `${lang}/docs/${route}index.html`
+    const html = read(page)
+    if (html && !html.includes(`<html lang="${lang}"`)) fail(`${page} is missing <html lang="${lang}">`)
+    docPages++
+  }
+}
 
 // Static search index, both locales.
 const search = read('api/search')
@@ -116,4 +132,6 @@ if (failures.length) {
   for (const message of failures) console.error(`  - ${message}`)
   process.exit(1)
 }
-console.log(`check-export: ${where}/ ok (pages en, zh; search index; ${cssFiles.length} CSS file(s), layer order)`)
+console.log(
+  `check-export: ${where}/ ok (pages en, zh; ${docPages} docs pages; search index; ${cssFiles.length} CSS file(s), layer order)`,
+)
