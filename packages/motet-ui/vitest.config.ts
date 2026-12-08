@@ -17,5 +17,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./vitest.setup.ts'],
     css: true,
+    // Vitest keys a cached CSS module on the file that was imported, not on the
+    // files it `@import`s, so editing `src/styles/*.css` can serve a stale
+    // compilation (see `tests/styles-freshness.test.tsx`).
+    fsModuleCache: false,
   },
 })

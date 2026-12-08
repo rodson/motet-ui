@@ -94,8 +94,9 @@ describe('shipped stylesheet', () => {
   })
 
   it('keeps the portal wrapper out of layout and paint', () => {
-    // Checked on the compiled CSS: the jsdom test stylesheet is not a reliable
-    // source for this (see the task 1 report).
+    // Checked on the compiled CSS so the assertion is about what ships; the
+    // jsdom side is covered by `tests/styles-freshness.test.tsx`, which pins
+    // the same rule through `getComputedStyle`.
     let declarations: Record<string, string> | null = null
     shipped.root.walkRules((rule) => {
       if (layerOf(rule) !== 'components.motet-base') return
