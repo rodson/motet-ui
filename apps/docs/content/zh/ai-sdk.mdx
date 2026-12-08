@@ -199,7 +199,7 @@ export async function POST(req: Request) {
 ```
 
 - 只有设置了 `sendSources: true` 才会产生 `source-url` 片段；推理默认就会发送。
-- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，折叠面板会显示 "Thought for 0s"。
+- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，折叠面板只显示 "Thought"，不带时长；有了它，则显示 "Thought for 12s"。
 
 ## 用 renderText 渲染 Markdown [#render-text]
 

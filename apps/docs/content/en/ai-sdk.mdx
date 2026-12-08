@@ -199,7 +199,7 @@ export async function POST(req: Request) {
 ```
 
 - `sendSources: true` is what produces `source-url` parts; reasoning is sent by default.
-- AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the accordion reads "Thought for 0s".
+- AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the accordion reads just "Thought", with no time; with it, "Thought for 12s".
 
 ## Markdown with renderText [#render-text]
 
