@@ -26,12 +26,31 @@ export interface ToolCallData {
   output?: string
 }
 
+export interface ToolCallLabels {
+  running: ReactNode
+  done: ReactNode
+  /** Status text and the error section heading. A duration is appended after ` · `. */
+  error: ReactNode
+  output: ReactNode
+  input: ReactNode
+}
+
+const defaultLabels: ToolCallLabels = {
+  running: 'Running',
+  done: 'Done',
+  error: 'Error',
+  output: 'Output',
+  input: 'Arguments',
+}
+
 export interface ToolCallCardProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'children' | 'defaultValue'> {
   tool: ToolCallData
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Overrides the English status and section labels. Omitted keys keep the defaults. */
+  labels?: Partial<ToolCallLabels>
 }
 
 function KindIcon({ kind }: { kind: ToolCallData['kind'] }) {
@@ -47,7 +66,7 @@ const sectionLabel =
   'mb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--mt-text-tertiary)]'
 
 export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(function ToolCallCard(
-  { tool, open: openProp, defaultOpen = false, onOpenChange, className, ...props },
+  { tool, open: openProp, defaultOpen = false, onOpenChange, labels, className, ...props },
   ref,
 ) {
   const [open, setOpen] = useControllableState({
@@ -55,6 +74,14 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
     defaultValue: defaultOpen,
     onChange: onOpenChange,
   })
+  // `??` per key so an explicit `undefined` falls back instead of blanking the label.
+  const l: ToolCallLabels = {
+    running: labels?.running ?? defaultLabels.running,
+    done: labels?.done ?? defaultLabels.done,
+    error: labels?.error ?? defaultLabels.error,
+    output: labels?.output ?? defaultLabels.output,
+    input: labels?.input ?? defaultLabels.input,
+  }
   const uid = useId()
   const buttonId = `${uid}-trigger`
   const regionId = `${uid}-details`
@@ -101,17 +128,17 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
           {isRunning ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--mt-bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--mt-text-secondary)]">
               <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-              <span>Running</span>
+              <span>{l.running}</span>
             </span>
           ) : isError ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--mt-status-danger-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--mt-status-danger)]">
               <XCircle className="h-3 w-3" aria-hidden="true" />
-              <span>{duration ? `Error · ${duration}` : 'Error'}</span>
+              <span>{duration ? <>{l.error} · {duration}</> : l.error}</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--mt-status-success-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--mt-status-success)]">
               <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-              <span>{duration ?? 'Done'}</span>
+              <span>{duration ?? l.done}</span>
             </span>
           )}
           <ChevronDown
@@ -133,13 +160,13 @@ export const ToolCallCard = forwardRef<HTMLDivElement, ToolCallCardProps>(functi
         >
           {tool.input !== undefined && (
             <div>
-              <div className={sectionLabel}>Arguments</div>
+              <div className={sectionLabel}>{l.input}</div>
               <pre className={cn(preBase, 'text-[var(--mt-text-secondary)]')}>{tool.input}</pre>
             </div>
           )}
           {hasOutput && (
             <div>
-              <div className={sectionLabel}>{isError ? 'Error' : 'Output'}</div>
+              <div className={sectionLabel}>{isError ? l.error : l.output}</div>
               <pre
                 className={cn(
                   preBase,

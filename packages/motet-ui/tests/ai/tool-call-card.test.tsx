@@ -70,4 +70,82 @@ describe('ToolCallCard', () => {
     const { container } = render(<ToolCallCard tool={tool} defaultOpen />)
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  describe('labels', () => {
+    const labels = {
+      running: '运行中',
+      done: '完成',
+      error: '出错',
+      output: '输出',
+      input: '参数',
+    }
+
+    it('keeps the English defaults explicitly', () => {
+      render(<ToolCallCard tool={{ ...tool, durationMs: undefined }} defaultOpen />)
+      expect(screen.getByText('Done')).toBeInTheDocument()
+      expect(screen.getByText('Arguments')).toBeInTheDocument()
+      expect(screen.getByText('Output')).toBeInTheDocument()
+    })
+
+    it('overrides the running status and waiting state', () => {
+      render(
+        <ToolCallCard
+          tool={{ ...tool, status: 'running', durationMs: undefined, output: undefined }}
+          labels={labels}
+          defaultOpen
+        />,
+      )
+      expect(screen.getByText('运行中')).toBeInTheDocument()
+      expect(screen.queryByText('Running')).toBeNull()
+      expect(screen.getByText('参数')).toBeInTheDocument()
+      expect(screen.getByText('输出')).toBeInTheDocument()
+    })
+
+    it('overrides done, with and without a duration', () => {
+      const { rerender } = render(
+        <ToolCallCard tool={{ ...tool, durationMs: undefined }} labels={labels} defaultOpen />,
+      )
+      expect(screen.getByText('完成')).toBeInTheDocument()
+      expect(screen.queryByText('Done')).toBeNull()
+      rerender(<ToolCallCard tool={tool} labels={labels} defaultOpen />)
+      expect(screen.getByText('240ms')).toBeInTheDocument()
+      expect(screen.queryByText('完成')).toBeNull()
+    })
+
+    it('overrides error in the status pill and the section heading', () => {
+      const { rerender } = render(
+        <ToolCallCard tool={{ ...tool, status: 'error', output: 'boom' }} labels={labels} defaultOpen />,
+      )
+      expect(screen.getByText('出错 · 240ms')).toBeInTheDocument()
+      expect(screen.getByText('出错')).toBeInTheDocument()
+      expect(screen.queryByText('Error')).toBeNull()
+      rerender(
+        <ToolCallCard
+          tool={{ ...tool, status: 'error', durationMs: undefined, output: 'boom' }}
+          labels={labels}
+          defaultOpen
+        />,
+      )
+      expect(screen.getAllByText('出错')).toHaveLength(2)
+    })
+
+    it('falls back per key when labels are partial', () => {
+      render(<ToolCallCard tool={{ ...tool, durationMs: undefined }} labels={{ output: '输出', done: undefined }} defaultOpen />)
+      expect(screen.getByText('输出')).toBeInTheDocument()
+      expect(screen.getByText('Done')).toBeInTheDocument()
+      expect(screen.getByText('Arguments')).toBeInTheDocument()
+    })
+
+    it('accepts React nodes and has no a11y violations', async () => {
+      const { container } = render(
+        <ToolCallCard
+          tool={{ ...tool, status: 'error', output: 'boom' }}
+          labels={{ error: <b data-testid="e">出错</b> }}
+          defaultOpen
+        />,
+      )
+      expect(screen.getAllByTestId('e')).toHaveLength(2)
+      expect(await axe(container)).toHaveNoViolations()
+    })
+  })
 })
