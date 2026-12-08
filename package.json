@@ -12,6 +12,6 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "lint": "pnpm -r --if-present lint",
     "dev:docs": "echo 'TODO(Task 8): the docs app does not exist yet'",
-    "registry:build": "echo 'TODO(Task 7): the registry generator does not exist yet'"
+    "registry:build": "pnpm --filter @motet-ui/registry build"
   }
 }
