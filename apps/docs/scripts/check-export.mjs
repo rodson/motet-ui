@@ -5,8 +5,9 @@
  * something other than `out/`.
  *
  * The CSS check covers the cascade the site depends on: Tailwind's layers in
- * order, Motet's sublayers inside `components` (so docs utilities win), and
- * the `.motet` theme rules. The minifier folds `@layer a, b;` order
+ * order, Motet's sublayers inside `components` (so docs utilities win), its
+ * `motet-states` layer after `utilities` (so its hover and focus styles beat
+ * the docs' copy of their base utilities), and the `.motet` theme rules. The minifier folds `@layer a, b;` order
  * statements into first appearance, which is how CSS defines layer order
  * anyway, so order is checked by first appearance.
  */
@@ -141,7 +142,7 @@ function expectOrder(order, expected, label) {
 
 if (css) {
   const order = layerOrder(css)
-  expectOrder(order, ['theme', 'base', 'components', 'utilities'], 'tailwind layers')
+  expectOrder(order, ['theme', 'base', 'components', 'utilities', 'motet-states'], 'tailwind layers')
   expectOrder(
     order,
     [
