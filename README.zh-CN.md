@@ -1,0 +1,117 @@
+[English](./README.md) | **简体中文**
+
+# Motet
+
+Motet 是一套黑白极简的 React 组件，面向 AI 对话界面，以及围绕它的开发者控制台。
+
+[![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
+[![npm 每周下载量](https://img.shields.io/npm/dw/motet-ui)](https://www.npmjs.com/package/motet-ui)
+[![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
+[![许可证](https://img.shields.io/npm/l/motet-ui)](./LICENSE)
+
+[文档](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [更新日志](./CHANGELOG.md)
+
+![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带推理面板的实时对话演示](./docs/assets/hero.png)
+
+共 37 个组件，分为三组；两套主题，一套设计令牌。可以从 npm 安装编译好的包，也可以用 shadcn CLI 把源码复制到你的项目里。
+
+## 快速开始
+
+### npm
+
+```sh
+pnpm add motet-ui
+```
+
+```tsx
+import 'motet-ui/styles.css'
+import { ChatMessage, MotetProvider } from 'motet-ui'
+```
+
+组件需渲染在 `MotetProvider` 或带 `className="motet"` 的元素之内。不需要 Tailwind；如果应用用了 Tailwind，须为 v4。
+
+### shadcn
+
+```sh
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+```tsx
+import { ChatMessage } from '@/components/motet/chat-message'
+<ChatMessage id="q1" role="user" content="What does Motet cover?" />
+```
+
+需要一个使用 Tailwind v4 的 shadcn 项目（含 `components.json`）。CLI 会把设计令牌写入你的全局 CSS，主题跟随应用的 `.dark` 类名。
+
+两种方式都需要 React 18 或 19。[快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/)会逐一介绍。
+
+## 组件
+
+### 基础
+
+- [`Button`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/button/)：原生按钮，含五种变体、五种尺寸、图标、快捷键提示与加载状态。
+- [`Input`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/input/)：文本框，带标签、提示、错误信息，以及可选的图标或尾部内容。
+- [`Tabs`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/tabs/)：标签页列表，可带计数；方向键、Home 和 End 在标签之间移动。
+- [`Tooltip`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/tooltip/)：悬停或键盘聚焦时出现的提示，可附带快捷键。
+- [`Switch`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/switch/)：开关，可带标签与说明文字。
+- [`Slider`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/slider/)：单滑块范围控件，带标签读数，支持键盘操作。
+- [`SegmentedControl`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/segmented-control/)：在少数几个选项间单选的控件，值的类型随泛型参数而定。
+- [`Toast`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/toast/)：显示在屏幕底部的受控提示，可带一个操作。
+- [`ApiKeyInput`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/api-key-input/)：用于密钥的掩码输入框，带显示与复制按钮。
+- [`Badge`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/badge/)：用于状态、数量或标签的胶囊。
+- [`Kbd`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/kbd/)：展示键盘快捷键的键帽。
+- [`SurfaceCard`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/surface-card/)：带边框的容器，使用表面背景或抬升背景。
+- [`Typography`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/typography/)：五种文字样式，每种都可以渲染任意元素。
+- [`BrandGlyph`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/brand-glyph/)：用作默认助手头像的轨道图形。
+- [`MotetMark`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-mark/)：Motet 的标志，使用当前文字颜色绘制。
+- [`MotetProvider`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-provider/)：根元素，为其内部的一切应用 Motet 的样式与主题。
+
+### AI
+
+- [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由带类型的片段组成的一轮消息：文本、推理、工具调用、代码、来源和文件。
+- [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，带模式标签、附件，以及发送、停止和语音按钮。
+- [`ThinkingAccordion`](https://rodson.github.io/motet-ui/zh/docs/components/ai/thinking-accordion/)：模型的推理步骤，有思考中和已完成两种状态。
+- [`ToolCallCard`](https://rodson.github.io/motet-ui/zh/docs/components/ai/tool-call-card/)：一次工具调用的状态、耗时、参数和结果。
+- [`SourceCitations`](https://rodson.github.io/motet-ui/zh/docs/components/ai/source-citations/)：回答所依据的来源，另有指向某个来源的行内编号标记。
+- [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：仍在到达的文本，保留换行，可在末尾显示光标。
+- [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
+- [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：点开后列出模型的按钮，每项带说明、标签、上下文窗口和延迟。
+- [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
+- [`CommandPalette`](https://rodson.github.io/motet-ui/zh/docs/components/ai/command-palette/)：搜索并执行分组命令的对话框，支持过滤与键盘导航。
+- [`VoiceWave`](https://rodson.github.io/motet-ui/zh/docs/components/ai/voice-wave/)：语音模式的状态条，含波形、状态文字、静音和结束按钮。
+
+### 控制台
+
+- [`DataTable`](https://rodson.github.io/motet-ui/zh/docs/components/console/data-table/)：搜索、可排序列、筛选标签、行选择和分页，全部在浏览器中运行。
+- [`MetricCard`](https://rodson.github.io/motet-ui/zh/docs/components/console/metric-card/)：标签、数值、可选的变化徽标、说明文字和柱状图。
+- [`UsageQuotaBar`](https://rodson.github.io/motet-ui/zh/docs/components/console/usage-quota-bar/)：计量额度的已用量与上限，在 75% 和 90% 处变色。
+- [`AlertBanner`](https://rodson.github.io/motet-ui/zh/docs/components/console/alert-banner/)：行内提示横幅，有四种语气，可带操作按钮和关闭按钮。
+- [`Modal`](https://rodson.github.io/motet-ui/zh/docs/components/console/modal/)：含标题、正文和操作栏的对话框；锁定焦点，按 Esc 调用 `onClose`。
+- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/zh/docs/components/console/slide-over-drawer/)：从右侧展开的详情面板，焦点陷阱和 Esc 行为与 `Modal` 相同。
+- [`Select`](https://rodson.github.io/motet-ui/zh/docs/components/console/select/)：点开后显示选项列表的按钮，每项可带等宽备注。
+- [`Pagination`](https://rodson.github.io/motet-ui/zh/docs/components/console/pagination/)：上一页、下一页夹着一排页码，可选显示“1–10 of 78”这样的范围。
+- [`Breadcrumbs`](https://rodson.github.io/motet-ui/zh/docs/components/console/breadcrumbs/)：当前页面之上的各级页面，以链接或按钮呈现。
+- [`EmptyState`](https://rodson.github.io/motet-ui/zh/docs/components/console/empty-state/)：图标、标题、一句说明和操作按钮，用于还没有内容的列表或页面。
+
+三个[区块](https://rodson.github.io/motet-ui/zh/docs/blocks/chat-page/)把它们组合起来：一个聊天页面、一个用量控制台和一个 API 密钥管理页。
+
+## 设计思路
+
+- Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
+- `ChatMessage` 接收的片段与 AI SDK 的 UI 消息结构一致。
+- 不内置 Markdown 渲染器和语法高亮：通过 `renderText` 和 `highlight` 插槽传入你自己的方案。
+- 样式限定在 `.motet` 之内，位于比你的工具类更低的级联层，所以 `className` 的覆盖总能生效。
+- 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
+- 组件带有正确的角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
+
+## 文档
+
+文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。
+
+## 参与贡献
+
+欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
+
+## 许可证
+
+[MIT](./LICENSE) © Rodson Luo
