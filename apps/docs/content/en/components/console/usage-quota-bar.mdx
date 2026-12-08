@@ -1,0 +1,57 @@
+---
+title: UsageQuotaBar
+description: A progress bar for a metered quota, with used and limit figures and colours at 75% and 90%.
+---
+
+import { UsageQuotaBarDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`UsageQuotaBar` shows how much of an allowance has been used: requests this month, seats, storage. It fills in the accent colour, turns amber from 75% and red from 90%, and is clamped to 0–100%, so a bar for 120% of the limit shows a full bar.
+
+## Preview [#preview]
+
+Add usage to the first bar and watch it cross the thresholds. The other three show the other forms: a plain count, and one with a unit.
+
+<Preview title="Quota thresholds">
+  <UsageQuotaBarDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { UsageQuotaBar } from 'motet-ui/console'
+
+<UsageQuotaBar label="Requests" used={920_000} limit={1_000_000} meta="Renews on the 1st" />
+
+<UsageQuotaBar
+  label="Storage"
+  used={96}
+  limit={100}
+  unit="GB"
+  formatValue={(n) => String(n)}
+/>
+```
+
+By default `used` and `limit` are formatted in English compact notation: `920K / 1M`. Pass `formatValue` for exact counts or another locale. `unit` follows the limit (`96 / 100 GB`). `meta` adds a line below the bar with the percentage at its right end; without it, the percentage is not shown as text.
+
+## Install [#install]
+
+<InstallTabs component="UsageQuotaBar" />
+
+## Props [#props]
+
+`UsageQuotaBar` accepts the attributes of a `<div>`. The ref and `className` go to the root.
+
+<PropsTable props={PROPS.UsageQuotaBar} id="props" />
+
+## Accessibility [#accessibility]
+
+- The bar is `role="progressbar"`, named by `label`, with `aria-valuemin="0"`, `aria-valuemax="100"` and `aria-valuenow` set to the percentage, rounded and clamped to 0–100.
+- `aria-valuetext` reads the real figures, such as "920K of 1M" or "96 of 100 GB", so a screen reader announces them instead of a bare percentage. It uses `formatValue`, so a localised formatter localises it too; the word "of" is English and fixed.
+- The visible "used / limit" text is a separate element beside the bar, so a screen reader may read the figures twice.
+- The colour change at 75% and 90% is not the only signal: the figures and the percentage (with `meta`) are text. A colour-only warning would fail for colour-blind readers, so keep the numbers visible.
+- The bar is not a live region: a change in `used` is not announced.
+
+## Notes [#notes]
+
+The thresholds are fixed (75 and 90). With `limit` of 0 or less, or a non-finite ratio, the bar shows 0%. The fill animates its width over 300ms.

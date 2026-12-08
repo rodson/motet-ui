@@ -86,25 +86,13 @@ export const COMPONENT_PAGES = [
 export type ComponentName = (typeof COMPONENT_PAGES)[number]['name']
 
 /**
- * Component names that have no page yet, in either locale. Task 9 writes the
- * pages in slices (9b foundation, 9c ai, 9d console): each slice removes the
- * names it writes, in the same change as the pages, and 9d leaves this empty.
- * The coverage test fails if a written page is still listed here, or if a
- * manifest name is neither written nor listed.
+ * Component names that have no page yet, in either locale. Task 9 wrote the
+ * pages in slices (9b foundation, 9c ai, 9d console) and this list shrank with
+ * each one; it is now empty, and `tests/content-coverage.test.tsx` asserts it
+ * stays empty. A new component goes in the manifest and gets both pages in the
+ * same change, so this list is not a place to park a missing page.
  */
-export const UNWRITTEN: readonly ComponentName[] = [
-  // console (9d)
-  'AlertBanner',
-  'Breadcrumbs',
-  'DataTable',
-  'EmptyState',
-  'MetricCard',
-  'Modal',
-  'Pagination',
-  'Select',
-  'SlideOverDrawer',
-  'UsageQuotaBar',
-]
+export const UNWRITTEN: readonly ComponentName[] = []
 
 export function findComponentPage(name: string): ComponentPage<ComponentName> | undefined {
   return COMPONENT_PAGES.find((p) => p.name === name)

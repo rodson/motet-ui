@@ -1,0 +1,15 @@
+{
+  "title": "Console",
+  "pages": [
+    "alert-banner",
+    "breadcrumbs",
+    "data-table",
+    "empty-state",
+    "metric-card",
+    "modal",
+    "pagination",
+    "select",
+    "slide-over-drawer",
+    "usage-quota-bar"
+  ]
+}

@@ -1,0 +1,64 @@
+---
+title: Breadcrumbs
+description: 当前页面之上各级位置的路径，以链接或按钮呈现，最后一项是页面本身。
+---
+
+import { BreadcrumbsDemo, BreadcrumbsLinks } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Breadcrumbs` 显示当前页面在层级中的位置，并让读者可以返回上一级。请传入从根到当前页的完整路径。它既可以配合普通链接（`href`）使用，也可以配合你的路由（`onNavigate`）使用。
+
+## 预览 [#preview]
+
+点击更靠前的一级即可回到那里，路径会在该处截断。
+
+<Preview title="路由风格，使用 onNavigate">
+  <BreadcrumbsDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Breadcrumbs } from 'motet-ui/console'
+
+<Breadcrumbs
+  items={[
+    { id: 'home', label: 'Home' },
+    { id: 'api-keys', label: 'API keys' },
+    { id: 'prod-server', label: 'prod-server' },
+  ]}
+  onNavigate={(id) => router.push(`/${id}`)}
+/>
+```
+
+每一项是 `{ id, label, href? }`。最后一项是当前页，永远不是链接。其他各项：有 `href` 时渲染为链接；没有 `href` 但设置了 `onNavigate` 时渲染为按钮；否则是纯文本。同时有 `href` 和处理函数的项是链接，不会调用 `onNavigate`。
+
+## 变体 [#variants]
+
+使用 `href` 时，路径项就是普通的 `<a>`，不依赖 JavaScript，使用浏览器自带的跳转。
+
+<Preview title="使用 href 的链接">
+  <BreadcrumbsLinks />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Breadcrumbs" />
+
+## 属性 [#props]
+
+`Breadcrumbs` 接受 `<nav>` 的属性。ref 和 `className` 作用于 `<nav>`。
+
+<PropsTable props={PROPS.Breadcrumbs} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素是带 `aria-label="Breadcrumb"` 的 `<nav>`，里面是一个有序列表。传入 `aria-label` 可以更改名称，例如翻译它。
+- 当前页是 `<span aria-current="page">`，不是链接，所以会被读作当前页，也不是 Tab 停靠点。
+- 链接是 `<a href>`，按钮是 `<button type="button">`：两者都可通过 Tab 聚焦，Enter 激活，按钮也支持 Space。两者都有焦点环。
+- 分隔用的箭头图标为 `aria-hidden`，读屏软件读出的是列表项，而不是符号。
+- 既没有 `href` 也没有 `onNavigate` 的路径项是纯文本，不可聚焦。
+
+## 说明 [#notes]
+
+路径过长时会换行，而不会被截断或折叠成省略号，所以请让标签保持简短。标签是字符串。

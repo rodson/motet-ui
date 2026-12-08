@@ -1,0 +1,71 @@
+---
+title: SlideOverDrawer
+description: 占满窗口右侧的面板，覆盖在变暗的遮罩上，用于查看详情，含标题、正文和底栏。
+---
+
+import { SlideOverDrawerDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`SlideOverDrawer` 是一个详情查看面板：不离开列表就能看到某一行的细节。它与 `Modal` 的约定相同：由 `open` 和 `onClose` 控制，带焦点锁定、Escape 和遮罩。需要得到答复的简短任务用 `Modal`，需要与页面并排阅读或编辑的内容则用抽屉。
+
+## 预览 [#preview]
+
+打开这条请求，阅读、重试，或按 Escape 关闭。面板会覆盖浏览器窗口的右侧。
+
+<Preview title="请求详情">
+  <SlideOverDrawerDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { SlideOverDrawer } from 'motet-ui/console'
+import { Badge, Button } from 'motet-ui/foundation'
+
+<SlideOverDrawer
+  open={selected !== null}
+  onClose={() => setSelected(null)}
+  title={selected?.id ?? ''}
+  subtitle="atlas-m · 340 ms"
+  headerBadge={<Badge variant="danger">Failed</Badge>}
+  footer={
+    <>
+      <span>Retrying re-sends the request.</span>
+      <Button size="sm" onClick={retry}>Retry</Button>
+    </>
+  }
+>
+  <RequestDetails request={selected} />
+</SlideOverDrawer>
+```
+
+最常见的用法是从表格行打开抽屉：把选中的行存在状态里，像上面那样用 `open={selected !== null}`。抽屉只在打开时才挂载，所以每次打开其内容都是全新创建的。
+
+## 安装 [#install]
+
+<InstallTabs component="SlideOverDrawer" />
+
+通过注册表安装时，还会一并安装 `overlay-shell` 以及它所需要的 `portal`、`focus-trap` 和 `use-escape` 这几个小工具。
+
+## 属性 [#props]
+
+`SlideOverDrawer` 接受 `<div>` 的属性（`title` 除外）。ref、`className` 和其他属性作用于面板，而不是遮罩。`width` 设置的是最大宽度；面板始终是满高的。
+
+<PropsTable props={PROPS.SlideOverDrawer} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 面板是 `role="dialog"` 且带 `aria-modal="true"`，名称来自标题（`aria-labelledby`），描述来自 `subtitle`（`aria-describedby`，仅在有副标题时设置）。id 是自动生成的。
+- 打开时，焦点会移到面板内第一个可聚焦元素（关闭按钮）上，除非焦点已经在面板内。Tab 和 Shift+Tab 会在面板内循环；被禁用的控件会被跳过。
+- 关闭时，焦点会回到抽屉打开前持有焦点的元素（如果它仍在页面上）。如果你从会被重新渲染的表格行打开抽屉，这个元素可能已经不存在：请在 `onClose` 里自行聚焦某处。Safari 在点击按钮时不会让它获得焦点，所以那里同样可能没有可返回的元素。
+- 已知限制：焦点锁定是在 React 应用完 `autoFocus` 之后才记录当前聚焦元素的。正文里有 `autoFocus` 字段时，抽屉关闭后焦点会落回页面，而不是触发按钮；请在 `onClose` 里自行还原。
+- Escape 会调用 `onClose`。多层叠加时，只有最上面的一层处理 Escape 和 Tab 锁定。在左侧变暗区域按下鼠标会调用 `onClose`；在面板内按下则不会。
+- 关闭按钮的名称是“Close drawer”，这个名称是英文的，不能修改。
+- 背后的页面不是 inert，也没有 `aria-hidden`，仍然可以滚动。`aria-modal` 是请辅助技术忽略它的手段，各家支持程度不一；需要保证时，请在应用根节点上使用 `inert`。
+- 正文自己可以滚动（`overflow-y: auto`）。滚动区域只有在内部有可聚焦元素时才能用键盘到达；对于很长的只读内容，请放入一个可聚焦元素，或给它设置 `tabindex="0"`。
+
+## 说明 [#notes]
+
+- 它被 portal 到 `document.body`，放在自己的 `.motet` 根元素里，主题取自它最近的 `.motet` 祖先，在打开时读取。它在服务端不输出任何内容。
+- 抽屉是立即打开的，没有滑入动画，只有遮罩的淡入。名称说明的是它的位置，而不是动效。
+- `z-index` 为 50，高于 `Select` 菜单（40）：抽屉里的 `Select` 会在它后面打开。

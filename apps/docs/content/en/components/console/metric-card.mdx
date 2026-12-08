@@ -1,0 +1,62 @@
+---
+title: MetricCard
+description: A card with a label, a large figure, an optional change badge, a caption and a small bar chart.
+---
+
+import { MetricCardDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`MetricCard` is one number on a dashboard: what it measures, its current value, and how it moved. It formats nothing and fetches nothing; give it the finished strings. Lay several out in a grid for an overview row.
+
+## Preview [#preview]
+
+Switch the range; the cards only display what they are given.
+
+<Preview title="Overview row">
+  <MetricCardDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { MetricCard } from 'motet-ui/console'
+
+<MetricCard
+  label="Requests"
+  value="1.28M"
+  delta={{ value: '12.4%', direction: 'up' }}
+  caption="vs previous period"
+  bars={[40, 55, 48, 62, 58, 71, 80]}
+/>
+
+{/* Lower is better for an error rate: a down arrow in the success colour. */}
+<MetricCard
+  label="Error rate"
+  value="0.42%"
+  delta={{ value: '0.08 pt', direction: 'down', tone: 'success' }}
+/>
+```
+
+The `delta` badge has an arrow for `direction` and a colour for `tone`, and the two are separate on purpose. `tone` defaults to success for `up` and danger for `down`; set it when the good direction is the other way round, as it is for errors and latency.
+
+## Install [#install]
+
+<InstallTabs component="MetricCard" />
+
+## Props [#props]
+
+`MetricCard` accepts the attributes of a `<div>`. The ref and `className` go to the root. `MetricCardDelta` is `{ value: string; direction: 'up' | 'down'; tone?: 'success' | 'danger' }`.
+
+<PropsTable props={PROPS.MetricCard} id="props" />
+
+## Accessibility [#accessibility]
+
+- The card has no role. The label and the value are two separate elements next to each other, and are read in order; they are not joined by `aria-labelledby`.
+- The delta badge reads the direction as text: a visually hidden "Up" or "Down" comes before the value. These words are English and fixed. The arrow icon is `aria-hidden`.
+- Meaning is not carried by colour alone: the arrow and the hidden word give the direction. Whether the change is good or bad is only in the colour, so say so in `caption` when it is not obvious.
+- The mini bar chart is `aria-hidden` and decorative. It must not be the only place a number appears.
+- Nothing is announced when `value` changes; the card is not a live region.
+
+## Notes [#notes]
+
+`bars` takes heights from 0 to 100; each bar is drawn at least 14% tall and the last bar is highlighted, so the chart shows a trend, not exact values. The card has no click behaviour: wrap it in a link or button if it should open something.

@@ -1,0 +1,67 @@
+---
+title: AlertBanner
+description: 行内提示横幅，有四种语气，可带操作按钮和关闭按钮。
+---
+
+import { AlertBannerDemo, AlertBannerTones } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`AlertBanner` 是一条位于页面文档流中的消息，放在它所说明的内容之上：额度告警、扣费失败、新功能等。它不是 toast：除非你移除，它会一直存在。要显示会自动消失的简短确认，请用 `Toast`。
+
+## 预览 [#preview]
+
+关闭横幅，再把它找回来。横幅不会自行隐藏：`onDismiss` 由你来处理。
+
+<Preview title="可关闭的警告">
+  <AlertBannerDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { AlertBanner } from 'motet-ui/console'
+import { Button } from 'motet-ui/foundation'
+
+const [visible, setVisible] = useState(true)
+
+{visible && (
+  <AlertBanner
+    tone="warning"
+    title="Usage is at 92% of your monthly quota"
+    description="Requests are rejected once you reach 100%."
+    action={<Button size="xs" variant="outline">Upgrade plan</Button>}
+    dismissible
+    onDismiss={() => setVisible(false)}
+  />
+)}
+```
+
+## 变体 [#variants]
+
+`tone` 决定图标和配色。`info` 用于中性的消息，`success` 用于顺利完成的事，`warning` 用于很快需要处理的事，`danger` 用于已经出错的事。
+
+<Preview title="info、success、warning、danger">
+  <AlertBannerTones />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="AlertBanner" />
+
+## 属性 [#props]
+
+`AlertBanner` 接受 `<div>` 的属性（`title` 除外）。ref 和 `className` 作用于根元素，其他属性（包括 `role`）会覆盖默认值。
+
+<PropsTable props={PROPS.AlertBanner} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素在 `warning` 和 `danger` 时为 `role="alert"`，在 `info` 和 `success` 时为 `role="status"`。两者都是 live region，所以在页面加载之后才加入的横幅会被播报；前者是即时打断式，后者是礼貌式。页面加载时就已存在的横幅通常不会被播报。
+- 关闭按钮是真正的 `<button>`，名称为“Dismiss”。这个名称是英文的，不能修改。它的图标以及各语气的图标都是 `aria-hidden`。
+- 你不再渲染横幅时，它连同获得焦点的按钮会一起从页面上消失，焦点随即回到页面本身。如果这会打断键盘用户的操作流程，请在 `onDismiss` 里把焦点移到合适的位置。
+- 语气同样要写进 `title` 的文字里，因为颜色本身不是信息：写“扣费失败”，而不是只给一个红色方块。
+- `action` 可以是任何元素。请确保它是按钮或链接，并且有清晰的名称。
+
+## 说明 [#notes]
+
+在窄屏上，操作按钮和关闭按钮会换到文字下方。`title` 和 `description` 是纯字符串，不是节点：需要更丰富的内容（例如链接）时，请放进 `action`。

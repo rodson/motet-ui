@@ -1,0 +1,64 @@
+---
+title: Breadcrumbs
+description: A trail of the places above the current page, as links or buttons, ending with the page itself.
+---
+
+import { BreadcrumbsDemo, BreadcrumbsLinks } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Breadcrumbs` shows where the current page sits in a hierarchy and lets the reader go back up. Give it the trail from the root down to the current page. It works with plain links (`href`) or with your router (`onNavigate`).
+
+## Preview [#preview]
+
+Click an earlier crumb to go back to it; the trail is cut at that point.
+
+<Preview title="Router-style, with onNavigate">
+  <BreadcrumbsDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Breadcrumbs } from 'motet-ui/console'
+
+<Breadcrumbs
+  items={[
+    { id: 'home', label: 'Home' },
+    { id: 'api-keys', label: 'API keys' },
+    { id: 'prod-server', label: 'prod-server' },
+  ]}
+  onNavigate={(id) => router.push(`/${id}`)}
+/>
+```
+
+Each item is `{ id, label, href? }`. The last item is the current page and is never a link. Every other item renders as a link when it has an `href`, as a button when it has none and `onNavigate` is set, and as plain text otherwise. An item with both `href` and a handler is a link, and `onNavigate` is not called for it.
+
+## Variants [#variants]
+
+With `href`, crumbs are ordinary `<a>` elements, so they work without JavaScript and with the browser's own navigation.
+
+<Preview title="Links with href">
+  <BreadcrumbsLinks />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Breadcrumbs" />
+
+## Props [#props]
+
+`Breadcrumbs` accepts the attributes of a `<nav>`. The ref and `className` go to the `<nav>`.
+
+<PropsTable props={PROPS.Breadcrumbs} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root is a `<nav>` with `aria-label="Breadcrumb"`, holding an ordered list. Pass `aria-label` to change the name, for example to translate it.
+- The current page is a `<span aria-current="page">`, not a link, so it is announced as the current page and is not a tab stop.
+- Links are `<a href>` and buttons are `<button type="button">`: both are tabbable and activate with Enter, and buttons with Space too. Both show a focus ring.
+- The chevron separators are `aria-hidden`, so a screen reader reads the list items, not the symbols.
+- A crumb with neither `href` nor `onNavigate` is plain text, and not focusable.
+
+## Notes [#notes]
+
+The trail wraps onto more lines when it is too long; it is not truncated or collapsed to an ellipsis, so keep labels short. Labels are strings.

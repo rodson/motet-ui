@@ -1,0 +1,58 @@
+---
+title: Pagination
+description: Previous and next buttons around a row of numbered pages, with an optional "1–10 of 78" range.
+---
+
+import { PaginationDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Pagination` is the pager for a list you page yourself: it shows the page numbers and tells you which one the reader picked. It holds no state, so you keep `page` and fetch or slice the data. `DataTable` uses it for its own paging.
+
+## Preview [#preview]
+
+The first pager shows the range; the second has no totals, so it shows only the buttons.
+
+<Preview title="With and without a range">
+  <PaginationDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Pagination } from 'motet-ui/console'
+
+const [page, setPage] = useState(1)
+
+<Pagination
+  page={page}
+  pageCount={Math.ceil(total / 10)}
+  totalItems={total}
+  pageSize={10}
+  onPageChange={setPage}
+/>
+```
+
+The range (`11–20 of 78`) shows only when `totalItems` and `pageSize` are both set. `onPageChange` is called with the page to go to; the component does not clamp it, because the buttons it draws only ever ask for pages in range.
+
+## Install [#install]
+
+<InstallTabs component="Pagination" />
+
+## Props [#props]
+
+`Pagination` accepts the attributes of a `<nav>` except `onChange`. The ref and `className` go to the `<nav>`.
+
+<PropsTable props={PROPS.Pagination} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root is a `<nav aria-label="Pagination">`. Pass `aria-label` to rename it, which matters when a page has more than one pager.
+- "Previous page" and "Next page" are named buttons. They are `disabled` at the first and last page, so they leave the tab order there.
+- Each page is a `<button>` named by its number. The current one has `aria-current="page"`.
+- All buttons are native, so Enter and Space activate them and each has a focus ring.
+- A page change is not announced and focus stays on the pressed button. When the content below changes, tell the reader yourself, for example with a live region that says "Page 3 of 8".
+- The range text is plain text in English, "of" included, and is not tied to the buttons.
+
+## Notes [#notes]
+
+Every page gets its own button; there is no ellipsis or window, so it suits a few dozen pages at most. For long ranges, pass a smaller `pageCount` by raising `pageSize`, or build a windowed pager of your own. `pageCount` of 0 or less renders only the two arrow buttons, both disabled.

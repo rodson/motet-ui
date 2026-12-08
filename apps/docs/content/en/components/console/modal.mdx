@@ -1,0 +1,83 @@
+---
+title: Modal
+description: A centred dialog over a dimmed backdrop, with a title, a body and an action bar, that traps keyboard focus.
+---
+
+import { ModalDemo, ModalConfirmDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Modal` interrupts the page for a task that needs an answer first: creating a record, confirming a deletion. It is controlled: you keep `open` and `onClose` decides nothing on its own. For an inspector that sits beside the page, use `SlideOverDrawer`.
+
+## Preview [#preview]
+
+Open it, tab around (focus stays inside), press Escape or click outside to close. The dialog covers the whole browser window, as it would in an app, and takes the theme of this preview.
+
+<Preview title="Form dialog">
+  <ModalDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Modal } from 'motet-ui/console'
+import { Button, Input } from 'motet-ui/foundation'
+
+const [open, setOpen] = useState(false)
+
+<Button onClick={() => setOpen(true)}>Create key</Button>
+
+<Modal
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Create API key"
+  description="The secret is shown once, right after you create it."
+  footer={
+    <>
+      <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+      <Button onClick={create}>Create</Button>
+    </>
+  }
+>
+  <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+</Modal>
+```
+
+`onClose` is called on Escape, on a press on the backdrop and on the close button. The modal never closes itself: set `open` to false in `onClose`, or keep it open, for example while a form has unsaved changes.
+
+## Variants [#variants]
+
+`size` is `sm`, `md` (default) or `lg`. A small modal with a destructive action is the usual confirm dialog.
+
+<Preview title="size=&quot;sm&quot; confirmation">
+  <ModalConfirmDemo />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Modal" />
+
+The registry item also installs `overlay-shell` (the shared panel, focus trap and Escape handling) and the small `portal`, `focus-trap` and `use-escape` helpers it needs.
+
+## Props [#props]
+
+`Modal` accepts the attributes of a `<div>` except `title`. The ref, `className` and the other attributes go to the dialog panel, not to the backdrop, which is internal.
+
+<PropsTable props={PROPS.Modal} id="props" />
+
+## Accessibility [#accessibility]
+
+- The panel is `role="dialog"` with `aria-modal="true"`, named by the title (`aria-labelledby`) and described by `description` (`aria-describedby`, only when there is one). Both ids are generated, so several modals do not collide.
+- Opening moves focus into the panel: to the first tabbable element, which is the close button, because the header comes first. If focus is already inside when the trap starts, as it is for an `autoFocus` field in the body, it stays there.
+- Tab and Shift+Tab are trapped: from the last tabbable element Tab wraps to the first, and from the first Shift+Tab wraps to the last. The trap counts buttons, links, inputs, selects, textareas and anything with a `tabindex` of 0 or more; disabled controls are skipped.
+- Closing returns focus to the element that had it when the dialog opened, if it is still on the page. Safari does not focus a button when it is clicked, so there may be nothing to return to there: focus the trigger yourself in that case.
+- Known limitation: the trap notes the focused element only after React has applied `autoFocus`. With an `autoFocus` field in the body, it notes that field, which is gone when the dialog closes, so focus falls to the page instead of the trigger. If you use `autoFocus`, keep a ref to the trigger and call `.focus()` on it in `onClose`.
+- Escape calls `onClose`. With layers stacked (a `Modal` over a `SlideOverDrawer`, a `CommandPalette`), only the top one reacts to Escape and to the Tab trap.
+- A mouse press on the dimmed backdrop calls `onClose`; a press that starts inside the panel does not, even if it is released outside.
+- The close button is named "Close dialog". The name is English and fixed.
+- The page behind is not made inert or hidden: there is no `aria-hidden` on it, and it can still be scrolled with the wheel. `aria-modal` is what asks assistive technology to ignore it, and support for that varies. If you need a hard guarantee, mark your app root `inert` while `open` is true.
+
+## Notes [#notes]
+
+- The dialog is portalled to `document.body`, wrapped in its own `.motet` root that copies the theme of the nearest `.motet` ancestor of the `Modal`. The theme is read when the dialog opens.
+- It renders nothing on the server and on the first client render, so it adds nothing to a static export.
+- The backdrop sits at `z-index: 50`. A `Select` menu is `z-index: 40`, so a `Select` inside a `Modal` opens behind the panel: pick another control there, or move the choice out of the dialog.

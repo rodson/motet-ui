@@ -1,0 +1,83 @@
+---
+title: Modal
+description: 居中的对话框，覆盖在变暗的遮罩上，包含标题、正文和操作栏，并锁定键盘焦点。
+---
+
+import { ModalDemo, ModalConfirmDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Modal` 会打断页面，用于必须先得到答复的任务：创建一条记录、确认一次删除。它是受控的：`open` 由你保存，`onClose` 本身不会替你做任何决定。需要在页面一侧查看详情时，请用 `SlideOverDrawer`。
+
+## 预览 [#preview]
+
+打开它，用 Tab 在里面切换（焦点不会跑出去），按 Escape 或点击外部即可关闭。对话框会像在真实应用里一样覆盖整个浏览器窗口，并沿用此预览的主题。
+
+<Preview title="表单对话框">
+  <ModalDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Modal } from 'motet-ui/console'
+import { Button, Input } from 'motet-ui/foundation'
+
+const [open, setOpen] = useState(false)
+
+<Button onClick={() => setOpen(true)}>Create key</Button>
+
+<Modal
+  open={open}
+  onClose={() => setOpen(false)}
+  title="Create API key"
+  description="The secret is shown once, right after you create it."
+  footer={
+    <>
+      <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+      <Button onClick={create}>Create</Button>
+    </>
+  }
+>
+  <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+</Modal>
+```
+
+按 Escape、点按遮罩和点击关闭按钮时，都会调用 `onClose`。Modal 从不自行关闭：请在 `onClose` 里把 `open` 设为 false，或者让它保持打开，例如表单还有未保存的修改时。
+
+## 变体 [#variants]
+
+`size` 可选 `sm`、`md`（默认）或 `lg`。带破坏性操作的小号 Modal 就是常见的确认对话框。
+
+<Preview title="size=&quot;sm&quot; 的确认框">
+  <ModalConfirmDemo />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Modal" />
+
+通过注册表安装时，还会一并安装 `overlay-shell`（共用的面板、焦点锁定和 Escape 处理），以及它所需要的 `portal`、`focus-trap` 和 `use-escape` 这几个小工具。
+
+## 属性 [#props]
+
+`Modal` 接受 `<div>` 的属性（`title` 除外）。ref、`className` 和其他属性作用于对话框面板，而不是内部的遮罩。
+
+<PropsTable props={PROPS.Modal} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 面板是 `role="dialog"` 且带 `aria-modal="true"`，名称来自标题（`aria-labelledby`），描述来自 `description`（`aria-describedby`，仅在有描述时设置）。两个 id 都是自动生成的，所以多个 Modal 不会冲突。
+- 打开时焦点会移入面板：落在第一个可聚焦元素上，也就是关闭按钮，因为标题栏排在最前。如果锁定开始时焦点已经在面板内（例如正文中带 `autoFocus` 的输入框），则保持不动。
+- Tab 和 Shift+Tab 被锁定在面板内：在最后一个可聚焦元素上按 Tab 会回到第一个，在第一个上按 Shift+Tab 会跳到最后一个。参与循环的有按钮、链接、输入框、选择框、文本域，以及 `tabindex` 大于等于 0 的元素；被禁用的控件会被跳过。
+- 关闭时，焦点会回到对话框打开前持有焦点的元素（如果它仍在页面上）。Safari 在点击按钮时不会让它获得焦点，因此那里可能没有可返回的元素：这种情况请自行聚焦触发按钮。
+- 已知限制：焦点锁定是在 React 应用完 `autoFocus` 之后才记录当前聚焦元素的。正文里有 `autoFocus` 字段时，它记录的就是这个字段，而它在对话框关闭时已不存在，于是焦点会落回页面，而不是触发按钮。如果你使用 `autoFocus`，请保存触发按钮的 ref，并在 `onClose` 里对它调用 `.focus()`。
+- Escape 会调用 `onClose`。当多个层叠在一起时（`Modal` 之上有 `SlideOverDrawer` 或 `CommandPalette`），只有最上面的一层响应 Escape 和 Tab 锁定。
+- 在变暗的遮罩上按下鼠标会调用 `onClose`；在面板内按下、在外面松开则不会。
+- 关闭按钮的名称是“Close dialog”，这个名称是英文的，不能修改。
+- 背后的页面不会变成 inert 或被隐藏：它上面没有 `aria-hidden`，用滚轮仍然可以滚动。`aria-modal` 是请辅助技术忽略它的手段，而各家的支持程度不一。如果需要硬性保证，请在 `open` 为 true 时给应用根节点加上 `inert`。
+
+## 说明 [#notes]
+
+- 对话框会被 portal 到 `document.body`，外面包着它自己的 `.motet` 根元素，并复制该 `Modal` 最近一个 `.motet` 祖先元素的主题。主题在对话框打开时读取。
+- 它在服务端和客户端的首次渲染中不输出任何内容，因此不会给静态导出增加任何内容。
+- 遮罩的 `z-index` 为 50，而 `Select` 菜单的是 40，所以 `Modal` 里的 `Select` 会在面板后面打开：请在那里改用其他控件，或把这个选择移到对话框之外。

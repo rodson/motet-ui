@@ -18,8 +18,9 @@ import {
  * - complete: written pages plus `UNWRITTEN` cover the manifest, and
  *   `UNWRITTEN` names nothing that already has a page.
  *
- * 9a writes no component page, so `UNWRITTEN` holds all 37. Each later slice
- * removes the names it writes; the last one empties it.
+ * 9a wrote no component page, so `UNWRITTEN` held all 37; each later slice
+ * removed the names it wrote. 9d emptied it, and "the final contract" below
+ * holds it there: every manifest name has a page in both locales.
  */
 
 // Not `new URL(…, import.meta.url)`: Vite rewrites that pattern into an asset URL.
@@ -204,6 +205,33 @@ describe.each(LANGS)('content/%s/components', (lang) => {
       expect(readMeta(join(dir, group, 'meta.json'))?.pages, `content/${lang}/components/${group}/meta.json`).toEqual(
         order,
       )
+    }
+  })
+})
+
+describe('the final contract', () => {
+  it('UNWRITTEN is empty: no page is parked', () => {
+    expect(UNWRITTEN).toEqual([])
+  })
+
+  it.each(COMPONENT_GROUPS)('en and zh have the same %s pages, and they are the whole manifest group', (group) => {
+    const slugs = (lang: (typeof LANGS)[number]) =>
+      mdxPages(join(CONTENT, lang, 'components', group)).map((p) => p.replace(/\.mdx$/, ''))
+    const expected = COMPONENT_PAGES.filter((p) => p.group === group)
+      .map((p) => p.slug)
+      .sort()
+    expect(slugs('en')).toEqual(expected)
+    expect(slugs('zh')).toEqual(expected)
+  })
+
+  it('every manifest page exists as a file in both locales', () => {
+    for (const lang of LANGS) {
+      for (const page of COMPONENT_PAGES) {
+        expect(
+          existsSync(join(CONTENT, lang, 'components', page.group, `${page.slug}.mdx`)),
+          `${lang}/${pageId(page)}.mdx`,
+        ).toBe(true)
+      }
     }
   })
 })

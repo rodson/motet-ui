@@ -71,12 +71,28 @@ function aliasOf(name: string, sources: string[]): string | undefined {
   return undefined
 }
 
+/**
+ * Index of the `{` that opens an interface body, starting after its name. A
+ * generic constraint (`<T extends { id: string }>`) can hold braces of its own,
+ * so anything inside `<…>` is skipped.
+ */
+function bodyBrace(source: string, from: number): number {
+  let angle = 0
+  for (let i = from; i < source.length; i++) {
+    const ch = source[i]
+    if (ch === '<') angle++
+    else if (ch === '>' && source[i - 1] !== '=') angle--
+    else if (ch === '{' && angle === 0) return i
+  }
+  throw new Error('interface without a body')
+}
+
 /** `export interface <name>` header and body, or undefined. */
 function findInterface(name: string, sources: string[]) {
   for (const source of sources) {
     const m = new RegExp(`export interface ${name}\\b`).exec(source)
     if (!m) continue
-    const open = source.indexOf('{', m.index)
+    const open = bodyBrace(source, m.index + m[0].length)
     return { header: source.slice(m.index, open), body: braceBody(source, open) }
   }
   return undefined

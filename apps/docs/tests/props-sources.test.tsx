@@ -159,6 +159,15 @@ function Thing({ size = 'a', extra = 3 }: ThingProps) {}
     expect(props.find((p) => p.name === 'items')?.required).toBe(true)
   })
 
+  it('skips braces in a generic constraint when it finds the interface body', () => {
+    const generic = `
+export interface TableProps<T extends { id: string }> extends Omit<Base, 'children'> {
+  rows: T[]
+  pick?: (row: T) => void
+}`
+    expect(sourceProps('TableProps', [generic]).map((p) => p.name)).toEqual(['rows', 'pick'])
+  })
+
   it('reads destructuring defaults', () => {
     expect(sourceDefault('size', src)).toBe("'a'")
     expect(sourceDefault('extra', src)).toBe('3')

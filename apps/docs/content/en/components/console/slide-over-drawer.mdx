@@ -1,0 +1,71 @@
+---
+title: SlideOverDrawer
+description: A panel that fills the right edge of the window over a dimmed backdrop, for details, with a title, body and footer.
+---
+
+import { SlideOverDrawerDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`SlideOverDrawer` is an inspector: it shows the details of a row without leaving the list. It has the same contract as `Modal`: controlled with `open` and `onClose`, with a focus trap, Escape and a backdrop. Use `Modal` for a short task that needs an answer, and the drawer for something to read or edit alongside the page.
+
+## Preview [#preview]
+
+Open the request, read it, retry it or close it with Escape. The panel covers the right edge of the browser window.
+
+<Preview title="Request details">
+  <SlideOverDrawerDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { SlideOverDrawer } from 'motet-ui/console'
+import { Badge, Button } from 'motet-ui/foundation'
+
+<SlideOverDrawer
+  open={selected !== null}
+  onClose={() => setSelected(null)}
+  title={selected?.id ?? ''}
+  subtitle="atlas-m · 340 ms"
+  headerBadge={<Badge variant="danger">Failed</Badge>}
+  footer={
+    <>
+      <span>Retrying re-sends the request.</span>
+      <Button size="sm" onClick={retry}>Retry</Button>
+    </>
+  }
+>
+  <RequestDetails request={selected} />
+</SlideOverDrawer>
+```
+
+Opening a drawer from a table row is the common case: keep the selected row in state and use `open={selected !== null}`, as above. The drawer is mounted only while open, so its content is created fresh each time.
+
+## Install [#install]
+
+<InstallTabs component="SlideOverDrawer" />
+
+The registry item also installs `overlay-shell` and the small `portal`, `focus-trap` and `use-escape` helpers it needs.
+
+## Props [#props]
+
+`SlideOverDrawer` accepts the attributes of a `<div>` except `title`. The ref, `className` and the other attributes go to the panel, not to the backdrop. The `width` prop sets the maximum width; the panel is always full height.
+
+<PropsTable props={PROPS.SlideOverDrawer} id="props" />
+
+## Accessibility [#accessibility]
+
+- The panel is `role="dialog"` with `aria-modal="true"`, named by the title (`aria-labelledby`) and described by `subtitle` (`aria-describedby`, only when there is one). The ids are generated.
+- Opening moves focus to the first tabbable element in the panel, the close button, unless focus is already inside. Tab and Shift+Tab wrap inside the panel; disabled controls are skipped.
+- Closing returns focus to the element that had it when the drawer opened, if it is still on the page. If you open the drawer from a table row that you re-render, that element can be gone: focus something yourself in `onClose`. Safari does not focus a button on click, so there can be nothing to return to there either.
+- Known limitation: the trap notes the focused element only after React has applied `autoFocus`. With an `autoFocus` field in the body, focus falls to the page when the drawer closes instead of returning to the trigger; return it yourself in `onClose`.
+- Escape calls `onClose`. With stacked layers, only the top one handles Escape and the Tab trap. A mouse press on the dimmed area to the left calls `onClose`; a press that starts inside the panel does not.
+- The close button is named "Close drawer". The name is English and fixed.
+- The page behind is not inert and has no `aria-hidden`, and it can still scroll. `aria-modal` asks assistive technology to ignore it, with uneven support; use `inert` on your app root if you need a guarantee.
+- The body scrolls on its own (`overflow-y: auto`). A scroll area is only keyboard-reachable if it contains something focusable; put a focusable element in long, read-only content or give it `tabindex="0"`.
+
+## Notes [#notes]
+
+- Portalled to `document.body` in its own `.motet` root, with the theme of the nearest `.motet` ancestor read when it opens. It renders nothing on the server.
+- The drawer opens at once; there is no slide animation, only a fade of the backdrop. The name says where it sits, not how it moves.
+- `z-index: 50`, above a `Select` menu (40): a `Select` inside a drawer opens behind it.
