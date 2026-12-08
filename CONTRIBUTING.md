@@ -36,6 +36,10 @@ pnpm changeset
 
 Pick `motet-ui`, choose the bump, and describe the change from a consumer's point of view. Docs-only and internal changes do not need one.
 
+## Releasing
+
+Every future release needs its own changeset (`pnpm changeset`); the first release, 0.1.0, is published directly from the version in `package.json`.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org) (`feat(ui): ...`, `fix(docs): ...`).
