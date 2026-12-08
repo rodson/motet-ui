@@ -1,69 +1,102 @@
+import { execFile } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import tailwindcss from '@tailwindcss/postcss'
 import postcss, { type AtRule, type Container, type Rule } from 'postcss'
-import { describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import motetScope from '../scripts/scope-styles.mjs'
 
 const packageRoot = process.cwd()
+const entry = join(packageRoot, 'src/styles/index.css')
 
-async function compile(): Promise<{ css: string; root: postcss.Root }> {
-  const result = await postcss([tailwindcss(), motetScope()]).process(`@import './index.css';`, {
-    from: join(packageRoot, 'src/styles/index.css'),
-  })
+async function compile(source: string): Promise<{ css: string; root: postcss.Root }> {
+  const result = await postcss([tailwindcss(), motetScope()]).process(source, { from: entry })
   return { css: result.css, root: postcss.parse(result.css) }
 }
 
 function layerOf(rule: Rule): string | null {
+  // A rule can sit inside nested layer blocks; the innermost name wins.
   let current = rule.parent as Container | undefined
+  let layer: string | null = null
   while (current) {
     if (current.type === 'atrule' && (current as AtRule).name === 'layer') {
       const atRule = current as AtRule
-      return atRule.nodes ? atRule.params.trim() : null
+      if (atRule.nodes) layer = atRule.params.trim()
     }
     current = current.parent as Container | undefined
   }
-  return null
+  return layer
 }
 
-const { css, root } = await compile()
+function selectorsIn(root: postcss.Root, layer: string): string[] {
+  const found: string[] = []
+  root.walkRules((rule) => {
+    if (layerOf(rule) === layer) found.push(...rule.selectors)
+  })
+  return found
+}
 
-describe('stylesheet pipeline', () => {
-  it('declares the layer order it relies on', () => {
-    const order = root.nodes.find(
-      (node): node is AtRule =>
-        node.type === 'atrule' &&
-        (node as AtRule).name === 'layer' &&
-        !(node as AtRule).nodes &&
-        (node as AtRule).params.startsWith('theme'),
-    )
-    expect(order?.params.replace(/\s+/g, '')).toBe('theme,base,components,utilities')
+const shippedPromise = compile(`@import './index.css';`)
+
+describe('shipped stylesheet', () => {
+  let shipped: Awaited<typeof shippedPromise>
+
+  beforeAll(async () => {
+    shipped = await shippedPromise
   })
 
-  it('compiles utilities into the components.motet sublayer, never the host utilities layer', () => {
-    const motetUtilities = new Set<string>()
-    root.walkRules((rule) => {
-      if (layerOf(rule) !== 'components.motet') return
-      for (const selector of rule.selectors) motetUtilities.add(selector)
-    })
-    expect([...motetUtilities].some((selector) => selector.endsWith('.p-4'))).toBe(true)
+  it('declares the layer order it relies on', () => {
+    // Tailwind also emits its own single-name order statement; the two Motet
+    // declares are the ones that matter, and they come first.
+    const atRules = shipped.root.nodes
+      .filter(
+        (node): node is AtRule =>
+          node.type === 'atrule' && (node as AtRule).name === 'layer' && !(node as AtRule).nodes,
+      )
+      .map((atRule) => atRule.params.replace(/\s+/g, ''))
+    expect(atRules.slice(0, 2)).toEqual([
+      'theme,base,components,utilities',
+      'components.motet-preflight,components.motet-theme,components.motet-tokens,components.motet-base,components.motet',
+    ])
+  })
 
-    const hostUtilities: string[] = []
-    root.walkAtRules('layer', (atRule) => {
-      if (atRule.nodes && atRule.params.trim() === 'utilities') {
-        atRule.walkRules((rule) => {
-          hostUtilities.push(rule.selector)
-        })
-      }
+  it('never emits into theme, base or utilities — only into components', () => {
+    const outsideComponents = new Set<string>()
+    shipped.root.walkRules((rule) => {
+      const layer = layerOf(rule)
+      if (layer !== null && !layer.startsWith('components.motet')) outsideComponents.add(layer)
     })
-    expect(hostUtilities).toEqual([])
+    expect([...outsideComponents]).toEqual([])
+  })
+
+  it('keeps every Motet default out of theme, base and utilities', () => {
+    // A host's own preflight sits directly in `base`, and declarations in a
+    // layer beat that layer's sublayers. Anything Motet put in `base` would
+    // lose to a Tailwind host's reset (verified in Chrome; jsdom is not
+    // layer-aware for border shorthands, so this is asserted structurally).
+    const layers = new Set<string>()
+    shipped.root.walkRules((rule) => {
+      const layer = layerOf(rule)
+      if (layer !== null) layers.add(layer)
+    })
+    expect([...layers].every((layer) => layer.startsWith('components.motet'))).toBe(true)
+    // The defaults the demo relies on live in `components.motet-base`.
+    const defaults = selectorsIn(shipped.root, 'components.motet-base')
+    expect(defaults).toContain('.motet')
+    expect(defaults).toContain('.motet *')
+  })
+
+  it('emits no utilities at all, because src/ has no JSX yet', () => {
+    // Utilities are compiled from `src/**/*.tsx` only. If this ever fails, the
+    // compiler is scanning something other than the library.
+    expect(selectorsIn(shipped.root, 'components.motet')).toEqual([])
   })
 
   it('ships every rule inside a cascade layer and scoped to the motet root', () => {
     const unlayered: string[] = []
     const outsideRoot: string[] = []
-    root.walkRules((rule) => {
-      // Keyframe steps are not selectors and are already prefixed `motet-`.
+    shipped.root.walkRules((rule) => {
+      // Keyframe steps are not selectors and are prefixed `motet-`.
       if (rule.parent?.type === 'atrule' && (rule.parent as AtRule).name === 'keyframes') return
       const layer = layerOf(rule)
       if (layer === null) unlayered.push(rule.selector)
@@ -72,27 +105,64 @@ describe('stylesheet pipeline', () => {
       }
     })
     expect(unlayered).toEqual([])
-    // The only rule outside the Motet root is Tailwind's `@property` fallback,
-    // which assigns `--tw-*` defaults and cannot affect a host's look.
-    expect(outsideRoot).toEqual(['*, ::before, ::after, ::backdrop'])
+    // Nothing at all sits outside the Motet root, including Tailwind's
+    // `@property` fallback (absent until a utility needs its variables).
+    expect(outsideRoot).toEqual([])
   })
 
   it('re-roots preflight on .motet instead of html and body', () => {
-    expect(css).not.toMatch(/(^|\})\s*(html|body)\s*\{/)
-    expect(css).toMatch(/\.motet\s*\{[^}]*line-height/)
-  })
-
-  it('keeps test-only classes out of the shipped stylesheet', () => {
-    // `pipeline-probe-class` appears only in a test file; the `@source` globs
-    // reach `src/` and nothing else.
-    expect(css).not.toContain('pipeline-probe-class')
-    expect(readFileSync(join(packageRoot, 'tests/host-override.test.tsx'), 'utf8')).toContain(
-      'pipeline-probe-class',
-    )
+    expect(shipped.css).not.toMatch(/(^|\})\s*(html|body)\s*\{/)
+    expect(shipped.css).toMatch(/\.motet\s*\{[^}]*line-height/)
   })
 
   it('does not apply a Tailwind class prefix', () => {
     // Prefixing would break class-name parity between the npm and registry outputs.
-    expect(css).not.toMatch(/\.mt-[\w-]+\s*\{/)
+    expect(shipped.css).not.toMatch(/\.mt-[\w-]+\s*\{/)
+  })
+})
+
+describe('utility compilation', () => {
+  it('puts utilities in the components.motet sublayer, never the host utilities layer', async () => {
+    // The test entry adds candidates the way a component would: through an
+    // explicit source, not through directory scanning.
+    const { root } = await compile(
+      `@import './index.css';\n@source inline('p-4 p-[13px]');`,
+    )
+    const utilities = selectorsIn(root, 'components.motet')
+
+    expect(utilities.some((selector) => selector.endsWith('.p-4'))).toBe(true)
+    expect(selectorsIn(root, 'utilities')).toEqual([])
+  })
+
+  it('scopes utilities with :where(.motet) and adds no specificity', async () => {
+    const { root } = await compile(`@import './index.css';\n@source inline('p-4');`)
+    const utility = selectorsIn(root, 'components.motet').find((selector) => selector.endsWith('.p-4'))
+
+    // `:where()` contributes zero specificity, so only the layer decides.
+    expect(utility).toBe(':where(.motet) .p-4')
+  })
+
+  it('scans only src/, never tests/ or a consumer tree', async () => {
+    // A real Tailwind candidate, used only by a test; if the compiler scanned
+    // `tests/` or the cwd it would emit this selector.
+    const { css } = await compile(`@import './index.css';`)
+    expect(css).not.toContain('p-\\[13px\\]')
+    expect(readFileSync(join(packageRoot, 'tests/styles-pipeline.test.ts'), 'utf8')).toContain(
+      'p-[13px]',
+    )
+  })
+
+  it('builds identically from a different working directory', async () => {
+    await new Promise<void>((resolve, reject) => {
+      execFile(
+        process.execPath,
+        [join(packageRoot, 'scripts/build-styles.mjs')],
+        { cwd: '/tmp' },
+        (error) => (error ? reject(error) : resolve()),
+      )
+    })
+
+    const { css } = await compile(`@import './index.css';`)
+    expect(readFileSync(join(packageRoot, 'dist/styles.css'), 'utf8')).toBe(css)
   })
 })

@@ -3,18 +3,22 @@ import selectorParser from 'postcss-selector-parser'
 /**
  * Motet stylesheet scoper.
  *
- * Runs after Tailwind compiles `src/styles/index.css` and re-roots three layers
- * on `.motet`, so nothing in the shipped stylesheet can leak into the host page.
+ * Runs after Tailwind compiles `src/styles/index.css` and re-roots Motet's
+ * layers on `.motet`, so nothing in the shipped stylesheet can leak into the
+ * host page.
  *
- * - `theme` — Tailwind's `:root, :host` block becomes `.motet`. Its variables
- *   (spacing, radii, text sizes) are only read by Motet utilities.
- * - `base.motet-preflight` — Tailwind's preflight re-rooted: document-root
- *   selectors (`html`, `:root`, `:host`) become `.motet`; everything else
- *   becomes a `.motet` descendant. The root's own reset is authored in
- *   `src/styles/base.css`.
+ * - `components.motet-theme` — Tailwind's `:root, :host` block becomes
+ *   `.motet`. Its variables (spacing, radii, text sizes) are only read by
+ *   Motet utilities.
+ * - `components.motet-preflight` — Tailwind's preflight re-rooted:
+ *   document-root selectors (`html`, `:root`, `:host`) become `.motet`;
+ *   everything else becomes a `.motet` descendant.
  * - `components.motet` — Motet's utilities, prefixed with `:where(.motet)`,
  *   which adds no specificity. The cascade-layer order, not the scope,
  *   decides who wins, so a host utility still beats Motet's.
+ *
+ * Everything else (`components.motet-tokens`, `components.motet-base`) is
+ * already authored under `.motet`.
  *
  * `@property` registrations and `@keyframes` are left alone: they are inert
  * outside a matching rule and Motet's keyframes are prefixed `motet-`.
@@ -25,13 +29,16 @@ export default function motetScope() {
     Once(root) {
       root.walkRules((rule) => {
         const layer = layerName(rule.parent)
-        if (layer !== 'theme' && layer !== 'base.motet-preflight' && layer !== 'components.motet') return
+        if (!SCOPED_LAYERS.has(layer)) return
         rule.selector = scopeSelector(rule.selector)
       })
     },
   }
 }
 motetScope.postcss = true
+
+/** Layers whose selectors Tailwind authored for the document root. */
+const SCOPED_LAYERS = new Set(['components.motet-theme', 'components.motet-preflight', 'components.motet'])
 
 function layerName(node) {
   let current = node

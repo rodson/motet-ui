@@ -3,4 +3,4 @@ import 'vitest-axe/extend-expect'
 
 // Every test renders against the Motet stylesheet. Vitest compiles it with the
 // same plugins as the package build (see `vitest.config.ts`).
-import './src/styles/index.css'
+import './tests/fixtures/test-styles.css'
