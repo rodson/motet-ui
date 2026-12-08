@@ -41,3 +41,6 @@
 @import 'tailwindcss/utilities.css' layer(components.motet) source(none);
 
 @source '../**/*.tsx';
+/* Prop names in component source can be picked up as candidates; this list blocks
+ * ones that would emit real utilities. */
+@source not inline('container');

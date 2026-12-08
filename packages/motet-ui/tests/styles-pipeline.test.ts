@@ -86,10 +86,11 @@ describe('shipped stylesheet', () => {
     expect(defaults).toContain('.motet *')
   })
 
-  it('emits no utilities at all, because src/ has no JSX yet', () => {
-    // Utilities are compiled from `src/**/*.tsx` only. If this ever fails, the
-    // compiler is scanning something other than the library.
-    expect(selectorsIn(shipped.root, 'components.motet')).toEqual([])
+  it('does not emit a stray `.container` utility from prop names in source', () => {
+    // `MotetPortal` has a `container` prop; Tailwind sees the word as a candidate.
+    // `@source not inline('container')` in index.css must keep it out.
+    expect(selectorsIn(shipped.root, 'components.motet').join(' ')).not.toMatch(/\.container\b/)
+    expect(shipped.css).not.toMatch(/\.container\b/)
   })
 
   it('ships every rule inside a cascade layer and scoped to the motet root', () => {
