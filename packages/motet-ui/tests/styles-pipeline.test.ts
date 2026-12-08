@@ -93,6 +93,21 @@ describe('shipped stylesheet', () => {
     expect(shipped.css).not.toMatch(/\.container\b/)
   })
 
+  it('keeps the portal wrapper out of layout and paint', () => {
+    // Checked on the compiled CSS: the jsdom test stylesheet is not a reliable
+    // source for this (see the task 1 report).
+    let declarations: Record<string, string> | null = null
+    shipped.root.walkRules((rule) => {
+      if (layerOf(rule) !== 'components.motet-base') return
+      if (!rule.selectors.includes('.motet[data-motet-portal]')) return
+      declarations = {}
+      rule.walkDecls((decl) => {
+        declarations![decl.prop] = decl.value
+      })
+    })
+    expect(declarations).toEqual({ display: 'contents', 'background-color': 'transparent' })
+  })
+
   it('ships every rule inside a cascade layer and scoped to the motet root', () => {
     const unlayered: string[] = []
     const outsideRoot: string[] = []

@@ -1,6 +1,20 @@
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+
+const autoUpdateStops = vi.hoisted(() => [] as Array<ReturnType<typeof vi.fn>>)
+vi.mock('@floating-ui/react-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@floating-ui/react-dom')>()
+  return {
+    ...actual,
+    autoUpdate: (...args: Parameters<typeof actual.autoUpdate>) => {
+      const stop = vi.fn(actual.autoUpdate(...args))
+      autoUpdateStops.push(stop)
+      return stop
+    },
+  }
+})
+
 import { useFocusTrap } from '@/lib/focus-trap'
 import { usePosition } from '@/lib/position'
 import { useEscape } from '@/lib/use-escape'
@@ -144,36 +158,183 @@ describe('useRovingIndex', () => {
 })
 
 describe('usePosition', () => {
-  it('produces absolute, transformed floating styles', async () => {
+  const rect = (left: number, top: number, width: number, height: number) =>
+    ({
+      x: left,
+      y: top,
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      toJSON: () => ({}),
+    }) as DOMRect
+
+  function Harness({ offset = 8 }: { offset?: number }) {
+    const ref = useRef<HTMLButtonElement>(null)
+    const floatingRef = useRef<HTMLDivElement>(null)
+    const { floatingStyles } = usePosition(ref, floatingRef, { placement: 'bottom-start', offset })
+    return (
+      <div>
+        <button ref={ref} data-testid="anchor">
+          anchor
+        </button>
+        <div ref={floatingRef} data-testid="floating" style={floatingStyles}>
+          floating
+        </div>
+      </div>
+    )
+  }
+
+  it('places the floating element below the anchor with absolute positioning', async () => {
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this.dataset.testid === 'anchor' ? rect(100, 50, 80, 20) : rect(0, 0, 0, 0)
+    })
+    // jsdom reports a 0x0 viewport, which would make flip/shift move the element.
+    const root = document.documentElement
+    Object.defineProperty(root, 'clientWidth', { configurable: true, value: 1024 })
+    Object.defineProperty(root, 'clientHeight', { configurable: true, value: 768 })
+    try {
+      render(<Harness />)
+      // x = anchor.left, y = anchor.bottom (50 + 20) + offset (8)
+      await waitFor(() =>
+        expect(screen.getByTestId('floating').style.transform).toBe('translate(100px, 78px)'),
+      )
+      expect(screen.getByTestId('floating').style.position).toBe('absolute')
+    } finally {
+      spy.mockRestore()
+      delete (root as { clientWidth?: number }).clientWidth
+      delete (root as { clientHeight?: number }).clientHeight
+    }
+  })
+
+  it('stops autoUpdate on unmount', async () => {
+    const { unmount } = render(<Harness />)
+    await waitFor(() => expect(autoUpdateStops.length).toBeGreaterThan(0))
+    const stop = autoUpdateStops[autoUpdateStops.length - 1]!
+    expect(stop).not.toHaveBeenCalled()
+    unmount()
+    expect(stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns absolute styles before the refs are set', () => {
+    const { result } = renderHook(() =>
+      usePosition({ current: null }, { current: null }, { placement: 'top' }),
+    )
+    expect(result.current.floatingStyles.position).toBe('absolute')
+  })
+})
+
+describe('stacked layers', () => {
+  it('lets only the top-most layer handle Escape', () => {
+    const outer = vi.fn()
+    const inner = vi.fn()
+    renderHook(() => useEscape(true, outer))
+    const innerHook = renderHook(() => useEscape(true, inner))
+
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(inner).toHaveBeenCalledTimes(1)
+    expect(outer).not.toHaveBeenCalled()
+
+    innerHook.unmount()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(outer).toHaveBeenCalledTimes(1)
+    expect(inner).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignores an Escape that was already prevented', () => {
+    const onEscape = vi.fn()
+    renderHook(() => useEscape(true, onEscape))
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+    event.preventDefault()
+    document.dispatchEvent(event)
+    expect(onEscape).not.toHaveBeenCalled()
+  })
+
+  function Nested() {
+    const [drawer, setDrawer] = useState(true)
+    const [modal, setModal] = useState(false)
+    const drawerRef = useRef<HTMLDivElement>(null)
+    const modalRef = useRef<HTMLDivElement>(null)
+    useFocusTrap(drawer, drawerRef)
+    useFocusTrap(modal, modalRef)
+    return (
+      <div>
+        {drawer && (
+          <div ref={drawerRef}>
+            <button onClick={() => setModal(true)}>drawer-a</button>
+            <button>drawer-b</button>
+          </div>
+        )}
+        {modal && (
+          <div ref={modalRef}>
+            <button onClick={() => setModal(false)}>modal-a</button>
+            <button>modal-b</button>
+          </div>
+        )}
+        <button onClick={() => setDrawer(false)}>remove-drawer</button>
+      </div>
+    )
+  }
+
+  it('lets only the inner of two nested focus traps handle Tab, then hands back', async () => {
+    render(<Nested />)
+    await waitFor(() => expect(screen.getByText('drawer-a')).toHaveFocus())
+    fireEvent.click(screen.getByText('drawer-a'))
+    await waitFor(() => expect(screen.getByText('modal-a')).toHaveFocus())
+
+    screen.getByText('modal-b').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(screen.getByText('modal-a')).toHaveFocus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey: true })
+    expect(screen.getByText('modal-b')).toHaveFocus()
+
+    // Close the modal from inside: focus goes back to the drawer and its trap resumes.
+    fireEvent.click(screen.getByText('modal-a'))
+    await waitFor(() => expect(screen.getByText('drawer-a')).toHaveFocus())
+    screen.getByText('drawer-b').focus()
+    fireEvent.keyDown(document.activeElement!, { key: 'Tab' })
+    expect(screen.getByText('drawer-a')).toHaveFocus()
+  })
+
+  it('does not restore focus onto an element that was removed meanwhile', async () => {
     function Harness() {
-      const ref = useRef<HTMLButtonElement>(null)
-      const floatingRef = useRef<HTMLDivElement>(null)
-      const { floatingStyles } = usePosition(ref, floatingRef, {
-        placement: 'bottom-start',
-        offset: 8,
-      })
+      const [open, setOpen] = useState(false)
+      const [showOpener, setShowOpener] = useState(true)
+      const ref = useRef<HTMLDivElement>(null)
+      useFocusTrap(open, ref)
       return (
         <div>
-          <button ref={ref}>anchor</button>
-          <div ref={floatingRef} data-testid="floating" style={floatingStyles}>
-            floating
-          </div>
+          {showOpener && <button onClick={() => setOpen(true)}>opener</button>}
+          <button
+            onClick={() => {
+              setShowOpener(false)
+              setOpen(false)
+            }}
+          >
+            close
+          </button>
+          {open && (
+            <div ref={ref}>
+              <button>inner</button>
+            </div>
+          )}
         </div>
       )
     }
     render(<Harness />)
-    await waitFor(() => {
-      const style = screen.getByTestId('floating').style
-      expect(style.position).toBe('absolute')
-      expect(style.transform).not.toBe('')
-    })
-  })
+    const opener = screen.getByText('opener')
+    opener.focus()
+    fireEvent.click(opener)
+    await waitFor(() => expect(screen.getByText('inner')).toHaveFocus())
 
-  it('returns floatingStyles from renderHook with position absolute', async () => {
-    const { result } = renderHook(() =>
-      usePosition({ current: null }, { current: null }, { placement: 'top' }),
-    )
-    await act(async () => {})
-    expect(result.current.floatingStyles.position).toBe('absolute')
+    expect(() => fireEvent.click(screen.getByText('close'))).not.toThrow()
+    await waitFor(() => expect(screen.queryByText('inner')).toBeNull())
+    expect(opener.isConnected).toBe(false)
+    expect(document.activeElement).not.toBe(opener)
+    expect(document.activeElement?.isConnected).toBe(true)
   })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import { type RefObject, useEffect } from 'react'
+import { isTopLayer, pushLayer } from './layer-stack'
 
 const TABBABLE =
   'a[href], area[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [contenteditable]:not([contenteditable="false"]), [tabindex]'
@@ -16,13 +17,16 @@ function getTabbables(container: HTMLElement): HTMLElement[] {
  *
  * On activation focus moves into the container (first tabbable, else the
  * container itself); on deactivation or unmount the previously focused element
- * gets focus back if it is still in the document.
+ * gets focus back if it is still in the document. Nested traps are ordered by
+ * activation: only the top-most one handles Tab.
  */
 export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const container = containerRef.current
     if (!active || !container) return
 
+    const layer = {}
+    const unregister = pushLayer(layer)
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
 
     if (!container.contains(document.activeElement)) {
@@ -36,7 +40,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab' || event.defaultPrevented) return
+      if (event.key !== 'Tab' || event.defaultPrevented || !isTopLayer(layer)) return
       const tabbables = getTabbables(container)
       if (tabbables.length === 0) {
         event.preventDefault()
@@ -61,6 +65,7 @@ export function useFocusTrap(active: boolean, containerRef: RefObject<HTMLElemen
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      unregister()
       if (previous?.isConnected) previous.focus()
     }
   }, [active, containerRef])

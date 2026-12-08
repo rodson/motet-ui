@@ -130,8 +130,9 @@
 
 /* Portalled overlays get their own `.motet` wrapper (see `lib/portal.tsx`) so
  * Motet styles and theme reach them. The wrapper must stay invisible: no
- * painted background, no layout space. */
+ * painted background, no layout box (`display: contents` still passes custom
+ * properties and descendant selectors through). */
 .motet[data-motet-portal] {
+  display: contents;
   background-color: transparent;
-  min-height: 0;
 }
