@@ -91,8 +91,12 @@ const STATE_LAYER = 'motet-states'
  *
  * Each moved rule keeps its `:where(.motet)` scope and every wrapper it had
  * (`@media`, `@supports`, …). Rules are moved in document order and wrappers
- * are recreated once per source wrapper, so variant-vs-variant order inside
- * Motet is unchanged. Unprefixed utilities stay in `components.motet`.
+ * are recreated once per source wrapper, so the order of the moved rules among
+ * themselves, and of the rules left behind among themselves, is unchanged.
+ * Across the two layers it is not: a state rule now beats every rule left in
+ * `components.motet`, including a responsive one on the same property, while
+ * Tailwind alone emits `sm:` after `hover:`, so in one build `sm:bg-x` beats
+ * `hover:bg-y` from `sm` up. No Motet element pairs the two today.
  */
 function liftStateVariants(root, AtRule) {
   const sources = []
@@ -105,10 +109,11 @@ function liftStateVariants(root, AtRule) {
   const clones = new Map()
 
   for (const source of sources) {
+    const wrapperOnly = wrapperOnlyClasses(source)
     const found = []
     source.walkRules((rule) => {
       if (rule.parent?.type === 'atrule' && rule.parent.name === 'keyframes') return
-      const variant = rule.selectors.filter(isStateSelector)
+      const variant = rule.selectors.filter((selector) => isStateSelector(selector, wrapperOnly))
       if (variant.length > 0) found.push([rule, variant])
     })
     const moving = found.map(([rule, variant]) => {
@@ -149,26 +154,78 @@ function liftStateVariants(root, AtRule) {
  * Whether a selector belongs in `motet-states`: one of its class tokens,
  * unescaped, has a variant chain with at least one variant that is not a pure
  * media/environment condition. `hover:bg-x`, `aria-[expanded=true]:x`,
- * `[&>svg]:size-4` and `sm:hover:x` do; `sm:grid-cols-2`, `dark:x` and
- * `text-[color:var(--x)]` do not. The decision comes from the class token, not
- * from the wrapping at-rule: `hover:` rules sit inside `@media (hover: hover)`
- * and still move. `.motet`, `.group` and `.peer` have no variants, so every
- * class in the selector can be checked.
+ * `[&>svg]:size-4` and `sm:hover:x` do; `sm:grid-cols-2`, `not-sm:x`, `dark:x`
+ * and `text-[color:var(--x)]` do not. The decision comes from the class token,
+ * not from the wrapping at-rule: `hover:` rules sit inside
+ * `@media (hover: hover)` and still move, because `hover` is not an
+ * environment variant and its rule changes the selector (`:hover`).
+ *
+ * A variant the list does not know (a custom breakpoint such as `xs:` or
+ * `tablet:`) still counts as an environment condition when every rule the
+ * token compiles to is the bare class under `@media`/`@supports`/`@container`
+ * wrappers only (`wrapperOnly`): no variant in its chain touched the selector.
+ * The limit: a custom breakpoint on a utility whose own selector is not the
+ * bare class (`xs:space-y-2`, `xs:placeholder:…`) is not recognised and moves.
+ * `.motet`, `.group` and `.peer` have no variants, so every class in the
+ * selector can be checked.
  */
-function isStateSelector(selector) {
+function isStateSelector(selector, wrapperOnly) {
   let state = false
   selectorParser((selectors) => {
     selectors.walkClasses((node) => {
-      if (variantsOf(node.value).some((variant) => !isEnvironmentVariant(variant))) state = true
+      const variants = variantsOf(node.value)
+      if (variants.every(isEnvironmentVariant) || wrapperOnly.has(node.value)) return
+      state = true
     })
   }).processSync(selector)
   return state
 }
 
+/** At-rules that only test the viewport, container, media or features. */
+const ENVIRONMENT_AT_RULES = new Set(['media', 'supports', 'container'])
+
 /**
- * Variants that only test the viewport, container, media or environment.
- * Everything else (states, structure, `aria-*`, `data-*`, `group-*`, `peer-*`,
- * `has-*`, `not-*`, `*`, `[&…]` …) counts as a state.
+ * Class tokens with variants whose every rule in `source` is the bare scoped
+ * class (`:where(.motet) .xs\:hidden`) inside one or more environment at-rules.
+ */
+function wrapperOnlyClasses(source) {
+  const verdict = new Map()
+  source.walkRules((rule) => {
+    if (rule.parent?.type === 'atrule' && rule.parent.name === 'keyframes') return
+    let wrapped = false
+    let environment = true
+    for (let node = rule.parent; node !== source; node = node.parent) {
+      wrapped = true
+      if (!ENVIRONMENT_AT_RULES.has(node.name)) environment = false
+    }
+    for (const selector of rule.selectors) {
+      selectorParser((selectors) => {
+        selectors.each((sel) => {
+          const [scope, combinator, last] = sel.nodes
+          const bare =
+            sel.nodes.length === 3 &&
+            scope.type === 'pseudo' &&
+            scope.value === ':where' &&
+            combinator.type === 'combinator' &&
+            last.type === 'class'
+          sel.walkClasses((node) => {
+            if (variantsOf(node.value).length === 0) return
+            const ok = bare && node === last && wrapped && environment
+            verdict.set(node.value, (verdict.get(node.value) ?? true) && ok)
+          })
+        })
+      }).processSync(selector)
+    }
+  })
+  return new Set([...verdict].filter(([, ok]) => ok).map(([name]) => name))
+}
+
+/**
+ * Variants that only test the viewport, container, media or environment, and
+ * their negations (`not-sm`, `not-dark`, `not-supports-[…]` compile to
+ * `@media not …` / `@supports not …`). Everything else (states, structure,
+ * `aria-*`, `data-*`, `group-*`, `peer-*`, `has-*`, `not-hover`, `*`, `[&…]` …)
+ * counts as a state.
  */
 const ENVIRONMENT_VARIANTS = [
   /^(?:sm|md|lg|xl|[2-9]xl)$/, // breakpoints
@@ -181,7 +238,10 @@ const ENVIRONMENT_VARIANTS = [
   /^\[@(?:media|supports|container)\b/, // arbitrary at-rule variants
 ]
 
-const isEnvironmentVariant = (variant) => ENVIRONMENT_VARIANTS.some((pattern) => pattern.test(variant))
+const isEnvironmentVariant = (variant) =>
+  variant.startsWith('not-')
+    ? isEnvironmentVariant(variant.slice(4))
+    : ENVIRONMENT_VARIANTS.some((pattern) => pattern.test(variant))
 
 /**
  * Splits a class name into its variants, dropping the utility itself:

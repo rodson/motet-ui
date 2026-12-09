@@ -327,12 +327,19 @@ function variantsOf(name: string): string[] {
   return parts
 }
 
-/** Media and environment variants (Ruling 92); every other variant is a state. */
+/**
+ * Media and environment variants and their `not-` negations (Ruling 92); every
+ * other variant is a state. (Custom breakpoints are recognised by the plugin
+ * from their wrappers; the shipped CSS has none, and the classifier test below
+ * covers them.)
+ */
 const ENVIRONMENT =
   /^(?:sm|md|lg|xl|2xl|(?:min|max)-.+|@.*|dark|motion-safe|motion-reduce|print|portrait|landscape|forced-colors|noscript|contrast-.+|(?:any-)?pointer-.+|supports-.+)$/
+const isEnvironment = (variant: string): boolean =>
+  variant.startsWith('not-') ? isEnvironment(variant.slice(4)) : ENVIRONMENT.test(variant)
 
 /** A class that belongs in `motet-states`: some variant in its chain is a state. */
-const isStateClass = (name: string) => variantsOf(name).some((variant) => !ENVIRONMENT.test(variant))
+const isStateClass = (name: string) => variantsOf(name).some((variant) => !isEnvironment(variant))
 
 /** The non-layer at-rules around a rule, outermost first: `['media (hover: hover)']`. */
 function wrappersOf(rule: Rule): string[] {
@@ -462,27 +469,45 @@ describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
   })
 
   it('moves a rule only when a variant in its chain is not a media or environment condition', async () => {
-    const cases: Record<string, 'components.motet' | 'motet-states'> = {
-      'sm:x': 'components.motet',
-      'max-[600px]:x': 'components.motet',
-      '@md:x': 'components.motet',
-      'dark:x': 'components.motet',
-      'motion-safe:x': 'components.motet',
-      'supports-[display:grid]:x': 'components.motet',
-      'md:hover:x': 'motet-states',
-      'sm:hover:x': 'motet-states',
-      'aria-pressed:x': 'motet-states',
-      '[&>svg]:x': 'motet-states',
-      'group-hover/item:x': 'motet-states',
+    // Compiled by Tailwind with two custom breakpoints, so every rule carries
+    // the selector and wrappers Tailwind really emits.
+    const cases: Record<string, string> = {
+      'sm:hidden': 'components.motet',
+      'max-[600px]:hidden': 'components.motet',
+      '@md:hidden': 'components.motet',
+      'dark:hidden': 'components.motet',
+      'motion-safe:hidden': 'components.motet',
+      'supports-[display:grid]:hidden': 'components.motet',
+      // Negated environment variants compile to `@media not …` / `@supports not …`.
+      'not-sm:hidden': 'components.motet',
+      'not-dark:hidden': 'components.motet',
+      'not-supports-[display:grid]:hidden': 'components.motet',
+      // Known by name even when the selector is not the bare class.
+      'sm:space-y-2': 'components.motet',
+      'not-sm:space-y-2': 'components.motet',
+      // Custom breakpoints: recognised from their wrappers.
+      'xs:hidden': 'components.motet',
+      'tablet:hidden': 'components.motet',
+      'not-xs:hidden': 'components.motet',
+      'md:hover:hidden': 'motet-states',
+      'sm:hover:hidden': 'motet-states',
+      'xs:hover:hidden': 'motet-states',
+      // Two rules: `:not(:hover)`, and the bare class in `@media not (hover: hover)`.
+      'not-hover:hidden': 'motet-states,motet-states',
+      'aria-pressed:hidden': 'motet-states',
+      '[&>svg]:hidden': 'motet-states',
+      'group-hover/item:hidden': 'motet-states',
+      'starting:opacity-0': 'motet-states',
+      // The documented limit: a custom breakpoint on a utility whose selector is
+      // not the bare class is not recognised.
+      'xs:space-y-2': 'motet-states',
       // N3: a quoted `]` and `:` inside an arbitrary value are not a variant.
       "content-[']:']": 'components.motet',
       "hover:content-[']:']": 'motet-states',
     }
-    const escape = (name: string) => `.${name.replace(/[^a-zA-Z0-9_-]/g, '\\$&')}`
-    const source = `@layer components.motet { ${Object.keys(cases)
-      .map((name) => `${escape(name)} { color: red }`)
-      .join(' ')} }`
-    const root = postcss.parse((await postcss([motetScope()]).process(source, { from: undefined })).css)
+    const { root } = await compile(
+      `@import './index.css';\n@theme { --breakpoint-xs: 30rem; --breakpoint-tablet: 48rem; }\n@source inline("${Object.keys(cases).join(' ')}");`,
+    )
     const placed = Object.fromEntries(
       Object.keys(cases).map((name) => [name, placementsOf(root, name).map((placement) => placement.layer).join()]),
     )
