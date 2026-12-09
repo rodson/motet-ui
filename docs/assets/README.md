@@ -1,6 +1,6 @@
 # docs/assets
 
-Images for the READMEs and the launch drafts in `docs/launch/`. Nothing here ships in the npm package or the docs site.
+Images for the READMEs. Nothing here ships in the npm package or the docs site.
 
 ## hero.png
 
@@ -16,4 +16,4 @@ How it was captured, so a new one matches:
 
 ## Adding a demo GIF
 
-A short GIF or video of the live demo can go here later, for example `docs/assets/demo.gif`. Reference it from `README.md` and `README.zh-CN.md` with a relative path (`./docs/assets/demo.gif`), and from the launch drafts with `../assets/demo.gif`.
+A short GIF or video of the live demo can go here later, for example `docs/assets/demo.gif`. Reference it from `README.md` and `README.zh-CN.md` with a relative path (`./docs/assets/demo.gif`).

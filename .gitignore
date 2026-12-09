@@ -17,3 +17,5 @@ next-env.d.ts
 apps/docs/public/r
 # Scratch space for the brainstorming skill's visual companion.
 .superpowers/
+# Author's launch drafts: working notes for posting, not project documentation.
+docs/launch/
