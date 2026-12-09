@@ -172,6 +172,30 @@ describe('Motet state variants against host utilities', () => {
     }
   })
 
+  it("reaches Input's inner frame through tokens set in className", () => {
+    // `className` lands on Input's outer wrapper; the frame's states read
+    // `--mt-*` tokens, which inherit from it (the docs' route for the Input family).
+    const remove = installHostUtilities(`
+      .\\[--mt-border-default\\:rgb\\(4\\,5\\,6\\)\\] { --mt-border-default: rgb(4,5,6); }
+      .\\[--mt-text-primary\\:rgb\\(1\\,2\\,3\\)\\] { --mt-text-primary: rgb(1,2,3); }
+    `)
+    try {
+      render(
+        <div className="motet">
+          <Input aria-label="Name" className="[--mt-border-default:rgb(4,5,6)] [--mt-text-primary:rgb(1,2,3)]" />
+        </div>,
+      )
+      const field = screen.getByLabelText('Name')
+      const frame = field.parentElement as HTMLElement
+      expect(frame.parentElement?.className).toContain('[--mt-text-primary:rgb(1,2,3)]')
+      expect(getComputedStyle(frame).borderTopColor).toBe('rgb(4, 5, 6)')
+      field.focus()
+      expect(getComputedStyle(frame).borderTopColor).toBe('rgb(1, 2, 3)')
+    } finally {
+      remove()
+    }
+  })
+
   it('lets a host className with the same variant replace Motet\'s', () => {
     const remove = installHostUtilities(`.disabled\\:opacity-80:disabled { opacity: 0.8; }`)
     try {

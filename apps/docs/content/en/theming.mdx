@@ -114,7 +114,7 @@ For a one-off change to a single component, pass `className`. Your Tailwind util
 <Button className="rounded-full px-6">Deploy</Button>
 ```
 
-State styles are the exception: Motet's hover, focus, active and disabled styles rank above your utilities. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own. A different variant on the same property needs the `!` modifier, and Input's border needs CSS outside any layer, because its `className` goes on the outer wrapper.
+State styles are the exception: Motet's hover, focus, active and disabled styles rank above your utilities. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own. A different variant on the same property needs the `!` modifier. Input, ApiKeyInput, Select, Slider and DataTable put `className` on an outer element, where a variant does not reach their inner hover and focus styles; set the tokens those styles read instead. Their borders and rings read `--mt-border-default` at rest, `--mt-border-strong` on hover and for focus rings, and `--mt-text-primary` on focus or when open (it is also the text colour), as in `className="[--mt-border-strong:#5b5bd6]"`.
 
 Utilities still win on Motet's few responsive layout switches too, with one consequence: a utility such as `flex-row` on one of them forces a single layout at every width and takes the responsive behaviour away. To change the breakpoint, write CSS. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
 
