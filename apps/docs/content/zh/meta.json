@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "---指南---",
+    "index",
+    "getting-started",
+    "theming",
+    "ai-sdk",
+    "---组件---",
+    "components",
+    "---示例---",
+    "blocks",
+    "---项目---",
+    "changelog",
+    "contributing"
+  ]
+}

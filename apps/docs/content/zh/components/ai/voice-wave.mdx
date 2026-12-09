@@ -1,0 +1,64 @@
+---
+title: VoiceWave
+description: 语音模式的状态条，含波形、状态文字、静音按钮和结束按钮。
+---
+
+import { VoiceWaveDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`VoiceWave` 是语音对话的展示面板。它用图标、文字标签和柱状波形显示当前状态，并可选地带一个静音按钮和一个 End 按钮。它不会接触麦克风，也不播放音频：状态由你掌管并传入。
+
+## 预览 [#preview]
+
+用音柱下方的控件选择一个状态，把麦克风静音，或点击 End 回到空闲。
+
+<Preview title="空闲、聆听、思考、朗读">
+  <VoiceWaveDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { VoiceWave, type VoiceState } from 'motet-ui/ai'
+
+const [state, setState] = useState<VoiceState>('idle')
+const [muted, setMuted] = useState(false)
+
+<VoiceWave
+  state={state}
+  muted={muted}
+  onToggleMute={() => setMuted((m) => !m)}
+  onEnd={endSession}
+  level={micLevel}
+/>
+```
+
+状态为 `listening` 或 `speaking` 且麦克风未静音时，音柱会跳动；`thinking` 显示稳定、脉动的音柱，`idle` 显示低而平的音柱。`level`（0 到 1）缩放音柱高度；可以用你的音频分析器驱动它。音柱的图案本身是固定的。
+
+要更改状态文字，请为你关心的状态传入 `labels`：
+
+```tsx
+<VoiceWave state={state} labels={{ listening: '正在聆听…', idle: '等待语音输入' }} />
+```
+
+## 安装 [#install]
+
+<InstallTabs component="VoiceWave" />
+
+## 属性 [#props]
+
+`VoiceWave` 接受 `<div>` 的属性，转发 ref，并把 `className` 合并到根元素上。只有传入对应的处理函数，按钮才会渲染。
+
+<PropsTable props={PROPS.VoiceWave} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 状态文字位于带 `aria-live="polite"` 的 `role="status"` 元素中，所以状态变化或静音都会被播报。
+- 波形和图标带 `aria-hidden`。
+- 静音按钮是名为“Mute microphone”或“Unmute microphone”的原生按钮，状态体现在名称里，所以没有 `aria-pressed`。End 按钮名为“End voice session”，可见文字是“End”。
+- 库的源码中没有 `prefers-reduced-motion` 规则，所以无论该设置如何，音柱和扩散圈都会动画。
+- 按钮名称和文字“Microphone muted”是英文，且不可更改；`labels` 只覆盖四个状态。
+
+## 备注 [#notes]
+
+组件没有状态也不使用 hook，其源码不含 `'use client'` 指令。设置了 `muted` 时，无论处于什么状态，标签都显示“Microphone muted”。

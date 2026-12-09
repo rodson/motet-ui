@@ -1,0 +1,333 @@
+---
+title: AI SDK
+description: 用 ChatMessage 渲染 AI SDK 对话：映射消息片段、流式文本和工具调用。
+---
+
+import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previews/guides'
+
+`ChatMessage` 由片段（part）组成，和 AI SDK 的 UI 消息一样：一条消息是一个有序的类型化片段列表，每种片段对应一个组件。把 `useChat` 接到 Motet 上，只需要一个很小的映射函数，不需要任何适配包。
+
+本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
+
+<Preview>
+  <AiSdkMessage />
+</Preview>
+
+## 片段如何对应 [#parts]
+
+| AI SDK 片段                           | Motet 片段                           | 渲染组件                         |
+| ------------------------------------- | ------------------------------------ | -------------------------------- |
+| `text`                                | `{ type: 'text' }`                   | `renderText`，默认渲染为纯文本   |
+| `reasoning`                           | `{ type: 'reasoning' }`              | `ThinkingAccordion`              |
+| `tool-<name>`、`dynamic-tool`         | `{ type: 'tool' }`                   | `ToolCallCard`                   |
+| 全部 `source-url`                     | 合并为一个 `{ type: 'sources' }`     | `SourceCitations`                |
+| `file`                                | `{ type: 'file' }`                   | 文件标签                         |
+| `data-<name>`                         | `{ type: 'data' }`，需自行映射       | 你的 `renderData`                |
+| `step-start`、`source-document` 等    | 无                                   | 不渲染                           |
+
+## 映射一条消息 [#mapper]
+
+```ts title="lib/to-motet-parts.ts"
+import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
+import type { ChatMessagePart, CitationSource, ToolCallData } from 'motet-ui'
+
+/** Metadata the route handler attaches to each assistant message. */
+export type ChatUIMessage = UIMessage<{ thoughtFor?: number }>
+
+/** Turns an AI SDK message into the parts ChatMessage renders. */
+export function toMotetParts(message: ChatUIMessage): ChatMessagePart[] {
+  const parts: ChatMessagePart[] = []
+  const sources: CitationSource[] = []
+
+  for (const part of message.parts) {
+    if (isToolUIPart(part)) {
+      parts.push({ type: 'tool', tool: toToolCall(part) })
+      continue
+    }
+    switch (part.type) {
+      case 'text':
+        parts.push({ type: 'text', text: part.text })
+        break
+      case 'reasoning':
+        parts.push({
+          type: 'reasoning',
+          status: part.state === 'streaming' ? 'thinking' : 'done',
+          durationSeconds: message.metadata?.thoughtFor,
+          text: part.text,
+        })
+        break
+      case 'source-url':
+        sources.push({ id: part.sourceId, title: part.title ?? part.url, url: part.url })
+        break
+      case 'file':
+        parts.push({ type: 'file', name: part.filename ?? part.mediaType })
+        break
+      // step-start, source-document, data-* and the rest are not drawn here.
+    }
+  }
+
+  // ChatMessage shows one source list per message, after the text.
+  if (sources.length > 0) parts.push({ type: 'sources', sources })
+  return parts
+}
+
+/** Icons for your own tools; anything else gets the generic one. */
+const KINDS: Record<string, ToolCallData['kind']> = {
+  searchDocs: 'search',
+  runQuery: 'code',
+}
+
+export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
+  const name = getToolName(part)
+  return {
+    id: part.toolCallId,
+    name,
+    description: part.title,
+    kind: KINDS[name] ?? 'api',
+    status:
+      part.state === 'output-available'
+        ? 'success'
+        : part.state === 'output-error' || part.state === 'output-denied'
+          ? 'error'
+          : 'running',
+    input: part.input === undefined ? undefined : JSON.stringify(part.input, null, 2),
+    output:
+      part.state === 'output-available'
+        ? JSON.stringify(part.output, null, 2)
+        : part.state === 'output-error'
+          ? part.errorText
+          : part.state === 'output-denied'
+            ? 'Denied by the user.'
+            : undefined,
+  }
+}
+```
+
+- 先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
+- 引用来源在末尾合并成一个 `sources` 片段，ChatMessage 只在回答下方显示一次。
+- 推理时长来自消息元数据，由下文的[路由处理函数](#route)填入。
+
+## 渲染对话 [#chat]
+
+```tsx title="components/chat.tsx"
+'use client'
+
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
+import { useState } from 'react'
+import { toMotetParts, type ChatUIMessage } from '@/lib/to-motet-parts'
+
+export function Chat() {
+  const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
+  const [input, setInput] = useState('')
+  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: true, web: false })
+
+  const busy = status === 'submitted' || status === 'streaming'
+  const last = messages.at(-1)
+
+  const send = () => {
+    const text = input.trim()
+    if (!text || busy) return
+    void sendMessage({ text }, { body: { modes } })
+    setInput('')
+  }
+
+  return (
+    <MotetProvider theme="obsidian" className="flex h-dvh flex-col">
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
+          {messages
+            .filter((message) => message.role !== 'system')
+            .map((message) => (
+              <ChatMessage
+                key={message.id}
+                id={message.id}
+                role={message.role === 'user' ? 'user' : 'assistant'}
+                parts={toMotetParts(message)}
+                streaming={busy && message.role === 'assistant' && message.id === last?.id}
+                onRegenerate={() => void regenerate({ messageId: message.id })}
+              />
+            ))}
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-2xl px-4 pb-4">
+        <PromptComposer
+          value={input}
+          onChange={setInput}
+          onSubmit={send}
+          onStop={() => void stop()}
+          isStreaming={busy}
+          modes={modes}
+          onModesChange={setModes}
+        />
+      </div>
+    </MotetProvider>
+  )
+}
+```
+
+- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本片段后显示光标，并在这一轮结束之前暂不显示操作栏、代码块和引用来源。
+- 每条消息都有自己的重新生成（Regenerate）操作，会以该消息的 id 调用 `regenerate`。
+- 输入框里的模式开关由你自己定义，这里通过请求体传给路由。
+
+## 路由处理函数 [#route]
+
+```ts title="app/api/chat/route.ts"
+import { convertToModelMessages, streamText } from 'ai'
+import type { ChatUIMessage } from '@/lib/to-motet-parts'
+
+export async function POST(req: Request) {
+  const { messages }: { messages: ChatUIMessage[] } = await req.json()
+
+  const result = streamText({
+    model: 'openai/gpt-5',
+    messages: await convertToModelMessages(messages),
+  })
+
+  let thinkingSince = 0
+  return result.toUIMessageStreamResponse<ChatUIMessage>({
+    // Reasoning is sent by default; sources are not.
+    sendSources: true,
+    // AI SDK parts carry no timing, so measure the reasoning here.
+    messageMetadata: ({ part }) => {
+      if (part.type === 'reasoning-start') thinkingSince = Date.now()
+      if (part.type === 'reasoning-end') return { thoughtFor: (Date.now() - thinkingSince) / 1000 }
+      return undefined
+    },
+  })
+}
+```
+
+- 只有设置了 `sendSources: true` 才会产生 `source-url` 片段；推理默认就会发送。
+- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，折叠面板只显示 "Thought"，不带时长；有了它，则显示 "Thought for 12s"。
+
+## 用 renderText 渲染 Markdown [#render-text]
+
+Motet 不内置 Markdown 渲染器：文本片段经由 `renderText` 渲染，你可以接入自己已经在用的方案。使用 `react-markdown` 时，可以把围栏代码块交给 Motet 的 `CodeBlock`：
+
+```tsx title="components/markdown.tsx"
+import { CodeBlock, type ChatMessagePart } from 'motet-ui'
+import { isValidElement, type ReactNode } from 'react'
+import Markdown from 'react-markdown'
+
+type TextPart = Extract<ChatMessagePart, { type: 'text' }>
+
+/** Pass as `renderText` to ChatMessage. */
+export function renderMarkdown(part: TextPart) {
+  return (
+    <div className="markdown">
+      <Markdown
+        components={{
+          // A fenced block arrives as <pre><code class="language-ts">…</code></pre>:
+          // hand it to Motet's CodeBlock instead.
+          pre({ children }) {
+            const code = isValidElement<{ className?: string; children?: ReactNode }>(children)
+              ? children.props
+              : undefined
+            const language = /language-([\w-]+)/.exec(code?.className ?? '')?.[1] ?? 'text'
+            return <CodeBlock code={String(code?.children ?? '').replace(/\n$/, '')} language={language} />
+          },
+        }}
+      >
+        {part.text}
+      </Markdown>
+    </div>
+  )
+}
+```
+
+然后在 `components/chat.tsx` 的 `ChatMessage` 上加上 `renderText={renderMarkdown}`。
+
+- ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。
+- 和 Tailwind 的 preflight 一样，Motet 的 reset 会去掉根元素内列表的项目符号和标题字号，所以 `.markdown` 容器的样式需要你自己写，比如使用 Tailwind Typography 的 `prose` 类。
+
+## 流式文本 [#streaming]
+
+消息内部的流式输出由 ChatMessage 处理。对于单独流式输出的文本，比如一段摘要或一次补全，可以使用 `StreamingText`：它渲染目前已经收到的文本，并在 `streaming` 为 true 时在末尾显示光标。
+
+<Preview>
+  <StreamingTextDemo />
+</Preview>
+
+```tsx title="components/summary.tsx"
+'use client'
+
+import { useCompletion } from '@ai-sdk/react'
+import { Button, StreamingText } from 'motet-ui'
+
+export function Summary({ article }: { article: string }) {
+  const { completion, complete, isLoading, stop } = useCompletion({ api: '/api/summarize' })
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <StreamingText text={completion} streaming={isLoading} />
+      {isLoading ? (
+        <Button size="sm" variant="secondary" onClick={stop}>
+          Stop
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => void complete(article)}>
+          Summarize
+        </Button>
+      )}
+    </div>
+  )
+}
+```
+
+- `StreamingCursor` 是单独的光标，供你自己写的渲染器使用。它只起装饰作用，对屏幕阅读器隐藏。
+- `StreamingText` 不会播报更新。如果需要在文本到达时朗读出来，请自行把它包在 `aria-live` 区域里。
+
+## 工具调用 [#tools]
+
+上面映射函数里的 `toToolCall` 会把工具片段转换成 `ToolCallCard` 所需的 `ToolCallData`。卡片的状态跟随片段的 `state`：
+
+| AI SDK `state`                               | `status`  |
+| -------------------------------------------- | --------- |
+| `input-streaming`、`input-available`         | `running` |
+| `approval-requested`、`approval-responded`   | `running` |
+| `output-available`                           | `success` |
+| `output-error`、`output-denied`              | `error`   |
+
+<Preview>
+  <ToolStates />
+</Preview>
+
+- 卡片把 `input` 和 `output` 作为预格式化文本显示，所以映射函数会把 JSON 格式化输出。
+- `kind` 决定图标：`search`、`code` 或 `api`。
+- 卡片本身没有批准或拒绝按钮。如果你自己渲染工具片段，可以在片段处于 `approval-requested` 时，在卡片下方加上这两个按钮：
+
+```tsx title="components/tool-call.tsx"
+'use client'
+
+import type { UseChatHelpers } from '@ai-sdk/react'
+import type { DynamicToolUIPart, ToolUIPart } from 'ai'
+import { Button, ToolCallCard } from 'motet-ui'
+import { toToolCall, type ChatUIMessage } from '@/lib/to-motet-parts'
+
+type Respond = UseChatHelpers<ChatUIMessage>['addToolApprovalResponse']
+
+export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPart; respond: Respond }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <ToolCallCard tool={toToolCall(part)} defaultOpen={part.state === 'output-error'} />
+      {part.state === 'approval-requested' && (
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => void respond({ id: part.approval.id, approved: true })}>
+            Approve
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void respond({ id: part.approval.id, approved: false })}
+          >
+            Deny
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+```
+
+把 `useChat` 返回的 `addToolApprovalResponse` 作为 `respond` 传入。

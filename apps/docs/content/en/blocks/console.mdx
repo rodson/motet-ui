@@ -1,0 +1,57 @@
+---
+title: Console
+description: A usage dashboard made of metric cards, quota bars, an alert banner and a sortable, filterable data table.
+full: true
+---
+
+import { ConsoleBlock } from '@/components/blocks/console'
+import { BlockSource } from '@/components/docs/block-source'
+
+This is a billing and usage page for an API product, built from the console components and nothing else: an `AlertBanner` for the quota warning, three `MetricCard`s, three `UsageQuotaBar`s in a `SurfaceCard`, and a `DataTable` of recent requests with search, filter pills, sorting, selection and paging. It shows that the components share one set of tokens, so a page assembled from them looks designed rather than collected.
+
+## Preview [#preview]
+
+Everything works: change the period, dismiss the banner, search, filter by status, sort a column, select rows.
+
+<Preview title="Usage dashboard" className="items-stretch p-3 sm:p-5">
+  <ConsoleBlock />
+</Preview>
+
+## What it shows [#shows]
+
+- `Select` driving the metrics from one piece of state, with `Breadcrumbs` and a heading as the page header.
+- `MetricCard` with `delta` in both directions, where the error rate goes down and `tone="success"` keeps it green.
+- `UsageQuotaBar` crossing its colour thresholds: the requests bar sits at 92%, so it is red.
+- `DataTable` with `filters` kept in your state, `searchFilter`, sortable columns and bulk actions.
+- A real `<h2>` for the page title and no layout assumptions from the components: the grid, the gaps and the page padding are yours.
+
+## Code [#code]
+
+<Tabs items={['console.tsx', 'npm', 'shadcn']}>
+  <Tab value="console.tsx">
+    <BlockSource name="console" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/alert-banner.json \
+  https://rodson.github.io/motet-ui/r/breadcrumbs.json \
+  https://rodson.github.io/motet-ui/r/data-table.json \
+  https://rodson.github.io/motet-ui/r/metric-card.json \
+  https://rodson.github.io/motet-ui/r/select.json \
+  https://rodson.github.io/motet-ui/r/surface-card.json \
+  https://rodson.github.io/motet-ui/r/usage-quota-bar.json
+```
+  </Tab>
+</Tabs>
+
+The shadcn command also brings in `badge`, `button`, `empty-state` and `pagination`, which the others need. With the shadcn install, import from `@/components/motet/<name>` instead of `motet-ui`. See [Getting started](../getting-started.mdx) for the prerequisites.
+
+## Notes [#notes]
+
+The data is made up in the file so it renders without a backend. In your app, `rows` and the metric values come from your API, and the filter state decides which `rows` you pass. Everything here runs in the browser.

@@ -1,0 +1,63 @@
+---
+title: SurfaceCard
+description: 带边框与圆角的容器，使用表面背景或抬升背景。
+---
+
+import { SurfaceCardDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`SurfaceCard` 是最基础的面板：边框、圆角和随主题变化的背景。它没有内边距，也没有自己的布局，请通过 `className` 自行添加。适合把应当视为一个整体的内容分组。
+
+## 预览 [#preview]
+
+<Preview title="Surface、elevated 与 interactive">
+  <SurfaceCardDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { SurfaceCard } from 'motet-ui/foundation'
+
+<SurfaceCard className="p-4">…</SurfaceCard>
+<SurfaceCard elevated className="p-4">…</SurfaceCard>
+```
+
+## 变体 [#variants]
+
+`interactive` 只是样式：指针光标，以及悬停时的边框与背景变化。要让卡片真正可点击，需要自己补上行为。预览中的卡片就是这样做的：
+
+```tsx
+<SurfaceCard
+  interactive
+  role="button"
+  tabIndex={0}
+  onClick={open}
+  onKeyDown={(event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      open()
+    }
+  }}
+>
+  …
+</SurfaceCard>
+```
+
+如果卡片用于跳转，请在其中放置链接，或把卡片放进链接里，而不是使用按钮 role。
+
+## 安装 [#install]
+
+<InstallTabs component="SurfaceCard" />
+
+## 属性 [#props]
+
+`SurfaceCard` 渲染一个 `<div>` 并接受它的全部属性。`className` 合并在基础样式之后，ref 会被转发。
+
+<PropsTable props={PROPS.SurfaceCard} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 它是没有 role 的普通 `<div>`。`interactive` 不会添加 role、`tabIndex` 或按键处理。
+- 对于可点击的卡片，请像上面那样自行添加 `role`、`tabIndex={0}` 以及 Enter 与空格键的处理，或者直接使用真正的 `<a>` 或 `<button>`。
+- `SurfaceCard` 不会绘制焦点环；请为可交互的卡片自行添加 `focus-visible` 样式。

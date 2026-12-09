@@ -1,0 +1,67 @@
+---
+title: SegmentedControl
+description: A compact single-choice control for switching between a few options.
+---
+
+import { SegmentedDemo, SegmentedSizes } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`SegmentedControl` picks one option out of a short list, shown as connected pills. Use it for a view or a mode (day, week, month), not for navigation between pages and not for a long list. For content panels, use [Tabs](./tabs.mdx).
+
+## Preview [#preview]
+
+<Preview title="Controlled">
+  <SegmentedDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { SegmentedControl } from 'motet-ui/foundation'
+
+<SegmentedControl
+  aria-label="Range"
+  defaultValue="week"
+  options={[
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+  ]}
+/>
+```
+
+It is generic over the value type: with `value` typed as `'day' | 'week' | 'month'`, `onChange` receives that type. Pass `value` and `onChange` to control it, or `defaultValue` to leave it uncontrolled; with neither, the first option is selected.
+
+```ts
+interface SegmentedOption<T extends string> {
+  value: T
+  label: ReactNode
+  icon?: ReactNode
+}
+```
+
+## Variants [#variants]
+
+Three sizes.
+
+<Preview title="size">
+  <SegmentedSizes />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="SegmentedControl" />
+
+## Props [#props]
+
+Other `<div>` attributes are forwarded to the root, and `className` is merged onto it. `ref` is forwarded too.
+
+<PropsTable props={PROPS.SegmentedControl} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root has `role="radiogroup"` and each segment is a `<button role="radio">` with `aria-checked`. There is no default name for the group: pass `aria-label` or `aria-labelledby`.
+- Only the selected segment is in the Tab order (roving tabindex). Tab moves into and out of the group as one stop.
+- Arrow keys (left, right, up, down) move to the next or previous segment and wrap around. Home and End jump to the first and last. Moving focus selects the segment, so there is no separate confirm step.
+- Clicking, or pressing Enter or Space on a focused segment, selects it. Selecting the segment that is already selected does not call `onChange`.
+- `onChange` is called only for real changes, with the new value.

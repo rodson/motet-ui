@@ -1,0 +1,42 @@
+---
+title: MotetMark
+description: Motet 的标志：四条折带折成的 M，使用当前文字颜色绘制。
+---
+
+import { MotetMarkDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`MotetMark` 是组件库的标志，以单色 SVG 提供：四条折带拼成一个 M，中间两条向内折，用当前文字颜色的两种浓淡表现翻面。可用于产品标识、favicon 素材或加载页面。聊天中使用的小型轨道头像请见 [BrandGlyph](./brand-glyph.mdx)。
+
+## 预览 [#preview]
+
+<Preview title="尺寸">
+  <MotetMarkDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { MotetMark } from 'motet-ui/foundation'
+
+<MotetMark />
+<MotetMark size={48} title="Motet" className="text-[var(--mt-text-primary)]" />
+```
+
+标志使用 `currentColor` 绘制，因此会跟随周围的文字颜色。
+
+## 安装 [#install]
+
+<InstallTabs component="MotetMark" />
+
+## 属性 [#props]
+
+其他 SVG 属性会转发到 `<svg>`，但 `width`、`height` 和 `children` 除外。ref 同样会被转发。
+
+<PropsTable props={PROPS.MotetMark} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 没有 `title` 时，标志仅作装饰：带有 `aria-hidden="true"` 与 `focusable="false"`。
+- 设置 `title` 后，它成为 `role="img"`，并通过 `aria-labelledby` 以 SVG 内部的 `<title>` 元素命名。
+- 当标志单独出现时（例如作为 logo 链接）请传入 `title`；如果旁边的文字已经表达了同样的含义，则可以省略。

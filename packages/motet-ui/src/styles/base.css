@@ -1,0 +1,195 @@
+/*
+ * Motet base layer.
+ *
+ * Scoped under `.motet`: nothing here may restyle the host page. Motet's copy
+ * of Tailwind's preflight is imported separately (see `index.css`) and scoped
+ * by `scripts/scope-styles.mjs`.
+ */
+
+.motet {
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Noto Sans SC', 'Segoe UI',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  background-color: var(--mt-bg-canvas);
+  color: var(--mt-text-primary);
+}
+
+/* The demo set a default border colour on `*`; scoped so it stays in Motet. */
+.motet,
+.motet * {
+  border-color: var(--mt-border-subtle);
+}
+
+.motet code,
+.motet pre,
+.motet kbd {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.motet ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.motet ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.motet ::-webkit-scrollbar-thumb {
+  background: var(--mt-border-default);
+  border-radius: 9999px;
+}
+
+.motet ::-webkit-scrollbar-thumb:hover {
+  background: var(--mt-border-strong);
+}
+
+.motet-bg-dot-grid {
+  background-image: radial-gradient(var(--mt-dot-grid) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+@keyframes motet-thinking-shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+.motet-text-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--mt-shimmer-base) 0%,
+    var(--mt-shimmer-base) 35%,
+    var(--mt-shimmer-peak) 50%,
+    var(--mt-shimmer-base) 65%,
+    var(--mt-shimmer-base) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: motet-thinking-shimmer 2.2s linear infinite;
+}
+
+@keyframes motet-cursor-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.motet-streaming-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background-color: var(--mt-text-primary);
+  animation: motet-cursor-pulse 0.9s ease-in-out infinite;
+}
+
+@keyframes motet-voice-bar {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.motet-animate-voice-bar {
+  animation: motet-voice-bar 1.05s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes motet-fade-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motet-animate-fade-in {
+  animation: motet-fade-slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Portalled overlays get their own `.motet` wrapper (see `lib/portal.tsx`) so
+ * Motet styles and theme reach them. The wrapper must stay invisible: no
+ * painted background, no layout box (`display: contents` still passes custom
+ * properties and descendant selectors through). */
+.motet[data-motet-portal] {
+  display: contents;
+  background-color: transparent;
+}
+
+/* Responsive switches live here, not in `flex-col sm:flex-row`-style utility
+ * pairs (Ruling 78): a host's `utilities` layer beats Motet's `components.motet`
+ * layer, where responsive variants stay (only state variants move up to
+ * `motet-states`, Ruling 92), so a host `.flex-col` would win at every width.
+ * The host never emits `.motet-*`. A host utility of the same property
+ * (`flex-row`) still beats these at every width, so do not combine one with
+ * the class; it drops the switch. */
+.motet-stack-row {
+  flex-direction: column;
+}
+.motet-toolbar-row {
+  flex-direction: column;
+}
+.motet-search-field {
+  width: 100%;
+}
+.motet-reveal-inline-flex,
+.motet-reveal-inline {
+  display: none;
+}
+.motet-display-type {
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+}
+.motet-lead-indent {
+  padding-left: 1.75rem;
+}
+
+@media (min-width: 40rem) {
+  .motet-stack-row {
+    flex-direction: row;
+    align-items: center;
+  }
+  .motet-search-field {
+    width: 240px;
+  }
+  .motet-reveal-inline-flex {
+    display: inline-flex;
+  }
+  .motet-reveal-inline {
+    display: inline;
+  }
+  .motet-display-type {
+    font-size: var(--text-4xl);
+  }
+  .motet-lead-indent {
+    padding-left: 0;
+  }
+}
+
+@media (min-width: 64rem) {
+  .motet-toolbar-row {
+    flex-direction: row;
+    align-items: center;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "title": "AI 组件",
+  "pages": [
+    "chat-message",
+    "code-block",
+    "command-palette",
+    "model-selector",
+    "prompt-composer",
+    "prompt-starter-grid",
+    "source-citations",
+    "streaming-text",
+    "thinking-accordion",
+    "tool-call-card",
+    "voice-wave"
+  ]
+}

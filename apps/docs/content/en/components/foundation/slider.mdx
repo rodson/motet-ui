@@ -1,0 +1,52 @@
+---
+title: Slider
+description: A single-thumb range control with a labelled readout and full keyboard support.
+---
+
+import { SliderDemo, SliderFormatted } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Slider` chooses one number in a range, such as a temperature or a token limit. The current value is shown beside the label. It is built on a native `<input type="range">`, so pointer and touch dragging behave as the platform does.
+
+## Preview [#preview]
+
+<Preview title="Controlled, decimal step">
+  <SliderDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Slider } from 'motet-ui/foundation'
+
+<Slider label="Temperature" min={0} max={2} step={0.05} value={t} onChange={setT} />
+<Slider label="Volume" defaultValue={40} formatValue={(n) => `${n}%`} />
+```
+
+Without `value` it is uncontrolled and starts at `defaultValue`, or at `min`. With a `step` below 1 the readout shows two decimals unless you provide `formatValue`.
+
+## Variants [#variants]
+
+`formatValue` changes the readout and is also exposed to assistive technology as `aria-valuetext`.
+
+<Preview title="formatValue">
+  <SliderFormatted />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Slider" />
+
+## Props [#props]
+
+Other `<div>` attributes (including `aria-*`) go to the root wrapper, not to the range input, and `className` is merged onto it. `ref` is forwarded to the wrapper.
+
+<PropsTable props={PROPS.Slider} id="props" />
+
+## Accessibility [#accessibility]
+
+- The control is a real range input, so it has the `slider` role, `aria-valuemin`, `aria-valuemax` and `aria-valuenow` from the platform. The visible thumb is a decorative, `aria-hidden` element.
+- Its accessible name is `label` (set as `aria-label`). Without `label` the slider has no name, and an `aria-label` you pass lands on the wrapper, not on the input. Always set `label`.
+- `formatValue` also sets `aria-valuetext`, so a reader says "40%" instead of "40".
+- Keys: Left and Down decrease by `step`, Right and Up increase by it. Page Down and Page Up move by ten steps. Home and End jump to `min` and `max`.
+- Values are clamped to the range and rounded to the precision of `step`, so `0.05` steps do not accumulate floating-point noise.

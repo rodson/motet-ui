@@ -1,0 +1,50 @@
+---
+title: Tooltip
+description: 悬停或键盘聚焦时出现的简短提示，可附带快捷键。
+---
+
+import { TooltipDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Tooltip` 为控件命名或作简短说明，最常用于仅含图标的按钮。内容是文字，不要在其中放可交互元素。请悬停或聚焦下面的按钮。
+
+## 预览 [#preview]
+
+<Preview title="方位与快捷键">
+  <TooltipDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Button, Tooltip } from 'motet-ui/foundation'
+
+<Tooltip content="Open settings" shortcut="⌘,">
+  <Button size="icon" variant="outline" aria-label="Open settings">
+    <Settings />
+  </Button>
+</Tooltip>
+```
+
+触发元素就是 `children`。提示放在 `side` 指定的一侧，空间不足时会翻转到对侧或发生位移。
+
+## 安装 [#install]
+
+<InstallTabs component="Tooltip" />
+
+## 属性 [#props]
+
+`Tooltip` 渲染一个包裹用的 `<span>`（`display: inline-flex`），并接受它的属性（`content` 除外）；`className` 合并到该 span 上。你自己的指针与焦点处理函数仍会执行。
+
+<PropsTable props={PROPS.Tooltip} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 指针进入或聚焦时打开，指针离开、失焦与按 Escape 时关闭。按 Escape 只关闭提示，不会同时关闭下方的模态框。
+- 浮层带有 `role="tooltip"` 和一个 id。打开期间，触发元素会获得指向它的 `aria-describedby`。当 `children` 是单个元素时，该属性加在这个元素上，并追加到它已有的 `aria-describedby` 之后；否则加在外层包裹元素上。
+- 提示只负责描述，不负责命名。触发元素仍需要自己的无障碍名称（图标按钮用 `aria-label`）。
+- 浮层忽略指针事件，因此无法被悬停。请不要把关键信息放进去：触屏用户以及不会聚焦触发元素的用户可能永远看不到它。
+
+## 备注 [#notes]
+
+浮层通过 portal 渲染到 `document.body`，并使用与其他 Motet 浮层相同的定位工具，因此不会被带有 `overflow: hidden` 的父元素裁剪，也会复制周围 Motet 根元素的主题。没有打开延迟。

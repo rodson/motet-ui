@@ -1,0 +1,53 @@
+---
+title: Chat page
+description: 完整的聊天界面：包含对话线程、推理、工具调用、代码与引用，以及输入框和模型选择器。
+full: true
+---
+
+import { ChatPageBlock } from '@/components/blocks/chat-page'
+import { BlockSource } from '@/components/docs/block-source'
+
+这是大多数 AI 产品最先做的界面，只用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有推理、工具调用、文本、代码和来源；标题栏里有 `ModelSelector`；底部是 `PromptComposer`。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
+
+## 预览 [#preview]
+
+先读第一条回答：展开推理、工具调用和来源。然后发送一条消息，看回复逐步流入。模型选择器可以使用，“停止”按钮也一样。
+
+<Preview title="聊天页面" className="items-stretch p-3 sm:p-5">
+  <ChatPageBlock />
+</Preview>
+
+## 展示了什么 [#shows]
+
+- 一条由 `parts` 组成的助手回答：`reasoning`、`tool`、`text`、`code` 和 `sources`，顺序与真实模型输出的一致。
+- 流式输出：文本到达期间，回复是设置了 `streaming` 的 `ChatMessage`；操作按钮、代码和来源在输出结束前保持隐藏，结束后再把完整文本写入对话。
+- 作为受控输入的 `PromptComposer`，按 Enter 发送，流式输出期间有“停止”按钮。
+- 采用 `compact` 模式、靠右对齐的 `ModelSelector`，以及每条回复上显示的所选模型名称。
+- 布局由你决定：侧边栏、标题栏、可滚动的对话和固定在底部的输入框，都只是组件周围的普通元素。驱动流式输出的计时器在 effect 中创建，并在清理函数中清除。
+
+## 代码 [#code]
+
+<Tabs items={['chat-page.tsx', 'npm', 'shadcn']}>
+  <Tab value="chat-page.tsx">
+    <BlockSource name="chat-page" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/chat-message.json \
+  https://rodson.github.io/motet-ui/r/model-selector.json \
+  https://rodson.github.io/motet-ui/r/prompt-composer.json
+```
+  </Tab>
+</Tabs>
+
+这条 shadcn 命令还会一并装上它们所依赖的组件，例如 `code-block`、`source-citations`、`thinking-accordion` 和 `tool-call-card`。通过 shadcn 安装时，请从 `@/components/motet/<name>` 而不是 `motet-ui` 导入。前置条件见[快速开始](../getting-started.mdx)。
+
+## 说明 [#notes]
+
+对话和回复都是写在文件里的，这样页面不需要后端。在你的应用里，`turns` 来自你的状态仓库，流式文本来自你的 SDK：如何把数据流接到 `ChatMessage`，请见 [AI SDK](../ai-sdk.mdx)。消息文本使用默认渲染器，它只保留换行；需要渲染 Markdown 时，请传入 `renderText`。

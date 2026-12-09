@@ -1,0 +1,58 @@
+---
+title: Pagination
+description: 上一页、下一页按钮夹着一排页码，可选显示“1–10 of 78”这样的范围。
+---
+
+import { PaginationDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Pagination` 是你自己分页的列表所用的分页器：它显示页码，并告诉你读者选了哪一页。它不保存状态，`page` 由你维护，数据也由你请求或切片。`DataTable` 的分页就用了它。
+
+## 预览 [#preview]
+
+第一个分页器显示范围；第二个没有传总数，所以只有按钮。
+
+<Preview title="带范围与不带范围">
+  <PaginationDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Pagination } from 'motet-ui/console'
+
+const [page, setPage] = useState(1)
+
+<Pagination
+  page={page}
+  pageCount={Math.ceil(total / 10)}
+  totalItems={total}
+  pageSize={10}
+  onPageChange={setPage}
+/>
+```
+
+只有同时设置了 `totalItems` 和 `pageSize`，才会显示范围（`11–20 of 78`）。`onPageChange` 以要跳转的页码调用；组件不会对它做范围限制，因为它绘制的按钮只会请求有效范围内的页。
+
+## 安装 [#install]
+
+<InstallTabs component="Pagination" />
+
+## 属性 [#props]
+
+`Pagination` 接受 `<nav>` 的属性（`onChange` 除外）。ref 和 `className` 作用于 `<nav>`。
+
+<PropsTable props={PROPS.Pagination} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素是 `<nav aria-label="Pagination">`。传入 `aria-label` 可以重命名，当一个页面有多个分页器时这一点很重要。
+- “Previous page”和“Next page”是有名称的按钮。在第一页和最后一页它们是 `disabled`，因此会退出 Tab 顺序。
+- 每个页码都是以数字命名的 `<button>`。当前页带有 `aria-current="page"`。
+- 所有按钮都是原生的，所以 Enter 和 Space 都能激活，每个按钮都有焦点环。
+- 换页不会被播报，焦点也停留在按下的按钮上。下方内容变化时，请自行告知读者，例如用一个 live region 说明“第 3 页，共 8 页”。
+- 范围文字是英文纯文本（包括“of”），与按钮之间没有关联。
+
+## 说明 [#notes]
+
+每一页都有自己的按钮，没有省略号，也没有窗口化，所以最多适合几十页。页数很多时，请通过加大 `pageSize` 来减少 `pageCount`，或者自己做一个窗口化的分页器。`pageCount` 小于等于 0 时，只渲染两个箭头按钮，且都是禁用的。

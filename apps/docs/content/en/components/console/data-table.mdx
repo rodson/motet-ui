@@ -1,0 +1,102 @@
+---
+title: DataTable
+description: A table with search, sortable columns, filter pills, row selection and pagination, all running in the browser.
+---
+
+import { DataTableDemo, DataTableRowClick, DataTableEmpty } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`DataTable` is the list view of a console: a native `<table>` with a toolbar above it and a pager below. Everything runs on the `rows` you pass, in memory: it searches, sorts and pages them for you. Use it for lists of up to a few thousand rows; for server-side paging, use a table of your own with `Pagination`.
+
+## Preview [#preview]
+
+Search, sort a column (click again to reverse, once more to clear), pick a status pill, select rows and page through. The selection follows you across pages.
+
+<Preview title="Requests" className="items-start">
+  <DataTableDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { DataTable, type DataTableColumn } from 'motet-ui/console'
+
+interface Row { id: string; model: string; latency: number }
+
+const columns: DataTableColumn<Row>[] = [
+  { key: 'id', header: 'Request', render: (r) => r.id },
+  { key: 'model', header: 'Model', sortable: true, sortValue: (r) => r.model, render: (r) => r.model },
+  { key: 'latency', header: 'Latency', align: 'right', sortable: true, sortValue: (r) => r.latency, render: (r) => `${r.latency} ms` },
+]
+
+<DataTable
+  rows={rows}
+  columns={columns}
+  pageSize={10}
+  searchFilter={(row, q) => row.id.includes(q) || row.model.includes(q)}
+  selectable
+  onSelectionChange={setSelected}
+/>
+```
+
+A row needs a unique string `id`. A column is `{ key, header, render }` plus `align`, `width`, `sortable` and `sortValue`. A column is sortable only when it has both `sortable` and a `sortValue`: a `sortable` column without `sortValue` shows a button that sorts nothing. `sortValue` returns a number or a string; numbers compare numerically and strings with `localeCompare`.
+
+### Filter pills are UI only [#filters]
+
+`filters` draws the pills and tells you which one is active. It does not filter anything: keep `activeFilter` in your state and pass the matching `rows`, as the preview does. Searching and picking a pill both send the table back to page 1.
+
+```tsx
+const [status, setStatus] = useState('all')
+const visible = status === 'all' ? rows : rows.filter((r) => r.status === status)
+
+<DataTable
+  rows={visible}
+  columns={columns}
+  filters={[{ value: 'all', label: 'All', count: rows.length }, { value: 'error', label: 'Failed' }]}
+  activeFilter={status}
+  onFilterChange={setStatus}
+/>
+```
+
+## Variants [#variants]
+
+`density="compact"` tightens the cells. `onRowClick` makes every row clickable and focusable, for opening a detail view; focus a row and press Enter.
+
+<Preview title="Compact, with onRowClick" className="items-start">
+  <DataTableRowClick />
+</Preview>
+
+When no row is left, the table shows a "No matching records" state with a "Reset Filters" button once a search or pill is active. Pass `emptyState` to replace it.
+
+<Preview title="Custom emptyState" className="items-start">
+  <DataTableEmpty />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="DataTable" />
+
+The registry item also installs `button`, `empty-state` and `pagination`, which the table uses.
+
+## Props [#props]
+
+`DataTable` accepts the attributes of a `<div>` except `children`. The ref and `className` go to the wrapper `<div>`, not to the `<table>`. `T` is your row type and must have a string `id`.
+
+<PropsTable props={PROPS.DataTable} id="props" />
+
+## Accessibility [#accessibility]
+
+- It renders a native `<table>` with `<th scope="col">` headers. The table has no accessible name of its own, because `aria-label` and other props land on the wrapper `<div>`: name the region around it (a heading with `aria-labelledby` on a wrapper of yours).
+- A sortable header holds a real `<button>`; Enter and Space sort. The `<th>` carries `aria-sort`: `none`, `ascending` or `descending`. Headers of columns that are not `sortable` have no `aria-sort`. Each click moves one column through ascending, descending and off (the order you passed); sorting another column resets the first. The arrow icons are `aria-hidden`.
+- Selection checkboxes are `<button role="checkbox">` with `aria-checked`, named "Select row" followed by the row id and, in the header, "Select all rows on this page". The header one is `aria-checked="mixed"` when only some rows of the page are selected. Space and Enter toggle them. The names are English and fixed. Each `<tr>` also gets `aria-selected`, but a plain table does not expose it to every screen reader, so the checkbox is the control that reports the state.
+- The "N rows selected" bar is not a live region, so assistive technology is not told when it appears or changes. If that matters, announce the count yourself in `onSelectionChange`.
+- The search box is named by `searchPlaceholder`; its "Clear search" button is named in English. Filter pills are buttons with `aria-pressed`.
+- With `onRowClick`, rows are `tabindex="0"`. Enter on a focused row calls it; Space does not. A click on the checkbox cell does not trigger it, but a click on a button you render in another cell bubbles up to the row: call `stopPropagation()` there. Rows are not `role="button"`, so announce what a click does in a column of your own, such as a "View" button, if the action is not obvious.
+- The pager is `Pagination`, a `<nav aria-label="Pagination">`. Moving to another page does not announce itself and does not move focus.
+
+## Notes [#notes]
+
+- The table scrolls horizontally inside its frame when the columns are wider than the container; cells do not wrap.
+- Paging, sorting and searching all read `rows`, so a server-paged list needs its own table. The controlled `page` is clamped to the pages the current rows make.
+- Sorting does not change the page. If the reader is on page 3 and changes the sort, they stay on page 3 of the new order.
+- Selection is by `id` and spans pages and sorting. Rows that disappear from `rows` (a filter, a refresh) keep their id in the selection until you clear it, so the count can include rows that are not visible.

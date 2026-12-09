@@ -1,0 +1,53 @@
+---
+title: Badge
+description: A small pill for a status, a count or a label.
+---
+
+import { BadgeVariants, BadgeStatus } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Badge` is an inline pill for short, non-interactive text: a status, a plan name, a count. For anything the user can click, use a [Button](./button.mdx).
+
+## Preview [#preview]
+
+<Preview title="Variants">
+  <BadgeVariants />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Badge } from 'motet-ui/foundation'
+
+<Badge>Beta</Badge>
+<Badge variant="success" dot pulse>Live</Badge>
+<Badge variant="danger">Failed</Badge>
+```
+
+## Variants [#variants]
+
+Add `dot` for a status dot and `pulse` to animate it, for something that is happening now.
+
+<Preview title="Status dots">
+  <BadgeStatus />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Badge" />
+
+## Props [#props]
+
+`Badge` renders a `<span>` and forwards its ref and any other span attribute. `className` is merged onto the pill.
+
+<PropsTable props={PROPS.Badge} id="props" />
+
+## Accessibility [#accessibility]
+
+- A `Badge` is a plain `<span>` with no role. Screen readers read its text in sequence with the text around it.
+- The status dot is `aria-hidden`. Colour is not a text alternative: write the status in words (`Live`, `Failed`), never rely on the variant alone.
+- It is not focusable. Do not put an `onClick` on it; use a button.
+
+## Notes [#notes]
+
+The variants use the theme's status tokens, so they adapt to Obsidian and Paper. They are not meant to be restyled per instance; override the `--mt-status-*` tokens if the palette needs to change.

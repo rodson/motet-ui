@@ -1,0 +1,58 @@
+---
+title: Input
+description: 文本框，带标签、提示、错误信息，以及可选的图标或尾部内容。
+---
+
+import { InputDemo, InputSlots } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Input` 在原生 `<input>` 外包了一行标签、一个带边框的输入区和一行错误信息，用于单行文本。与原生输入框一样，除非传入 `value`，否则它是非受控的。
+
+## 预览 [#preview]
+
+<Preview title="校验">
+  <InputDemo />
+</Preview>
+
+输入大写字母或空格即可看到错误信息。
+
+## 用法 [#usage]
+
+```tsx
+import { Input } from 'motet-ui/foundation'
+
+<Input label="Email" type="email" placeholder="you@example.com" />
+
+<Input
+  label="Project name"
+  value={name}
+  onChange={(event) => setName(event.target.value)}
+  error={valid ? undefined : 'Use lowercase letters only.'}
+/>
+```
+
+## 变体 [#variants]
+
+起始处的图标、放在 `rightSlot` 的尾部内容、适合代码类取值的 `mono`，以及禁用状态。
+
+<Preview title="插槽、mono 与禁用">
+  <InputSlots />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Input" />
+
+## 属性 [#props]
+
+`className` 作用于最外层容器。`ref` 与其他所有属性（`type`、`value`、`onChange`、`disabled`、`placeholder` 等）都会传给 `<input>`。
+
+<PropsTable props={PROPS.Input} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 设置了 `label` 后，会用 `<label htmlFor>` 与输入框关联。id 自动生成，或取自你传入的 `id`。
+- 没有 `label` 时就没有无障碍名称：请传入 `aria-label`（它会到达输入框）。
+- `error` 会设置 `aria-invalid="true"`，错误信息的 id 会追加到 `aria-describedby` 中，排在你自己传入的值之后。错误信息不是 live region，出现时不会被播报，聚焦输入框时才会被读出。
+- `hint` 只是标签旁的普通文字，没有通过 `aria-describedby` 关联。重要信息请放进标签或错误信息里。
+- 原生行为保持不变：禁用、`required`、自动填充和 `type` 都作用于 `<input>`。

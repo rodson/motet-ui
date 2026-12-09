@@ -1,0 +1,64 @@
+---
+title: VoiceWave
+description: A voice-mode status bar with a waveform, a state label, a mute button and an end button.
+---
+
+import { VoiceWaveDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`VoiceWave` is the surface for a voice conversation. It shows the current state with an icon, a text label and a bar waveform, and optionally a mute button and an End button. It does not touch the microphone or play audio: you hold the state and pass it in.
+
+## Preview [#preview]
+
+Pick a state with the control below the bar, mute the microphone, or press End to return to idle.
+
+<Preview title="Idle, listening, thinking, speaking">
+  <VoiceWaveDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { VoiceWave, type VoiceState } from 'motet-ui/ai'
+
+const [state, setState] = useState<VoiceState>('idle')
+const [muted, setMuted] = useState(false)
+
+<VoiceWave
+  state={state}
+  muted={muted}
+  onToggleMute={() => setMuted((m) => !m)}
+  onEnd={endSession}
+  level={micLevel}
+/>
+```
+
+The bars animate while the state is `listening` or `speaking` and the microphone is not muted; `thinking` shows steady, pulsing bars and `idle` low flat ones. `level` (0 to 1) scales the bar height; drive it from your audio analyser. The bar pattern itself is fixed.
+
+To change the status text, pass `labels` for the states you care about:
+
+```tsx
+<VoiceWave state={state} labels={{ listening: '正在聆听…', idle: '等待语音输入' }} />
+```
+
+## Install [#install]
+
+<InstallTabs component="VoiceWave" />
+
+## Props [#props]
+
+`VoiceWave` accepts the attributes of a `<div>`, forwards its ref and merges `className` onto the root. The buttons render only when you pass their handlers.
+
+<PropsTable props={PROPS.VoiceWave} id="props" />
+
+## Accessibility [#accessibility]
+
+- The status text sits in a `role="status"` element with `aria-live="polite"`, so a change of state, or muting, is announced.
+- The waveform and the icons are `aria-hidden`.
+- The mute button is a native button named "Mute microphone" or "Unmute microphone", so its name carries the state and it has no `aria-pressed`. The End button is named "End voice session" and shows the visible text "End".
+- The library source has no `prefers-reduced-motion` rule, so the bars and the ping ring animate regardless of that setting.
+- The button names and the text "Microphone muted" are English and fixed; `labels` covers the four states only.
+
+## Notes [#notes]
+
+The component has no state and no hooks, and its source carries no `'use client'` directive. When `muted` is set, the label reads "Microphone muted" whatever the state is.

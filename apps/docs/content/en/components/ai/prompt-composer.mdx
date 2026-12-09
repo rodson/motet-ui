@@ -1,0 +1,66 @@
+---
+title: PromptComposer
+description: "The chat input: an auto-growing field with mode chips, attachments, and Send, Stop and Voice buttons."
+---
+
+import { PromptComposerDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`PromptComposer` is the input at the bottom of a chat. It holds no state of its own: the text, the three mode chips, the attachment list and the streaming flag are all yours. While a reply is streaming it turns Send into Stop.
+
+## Preview [#preview]
+
+Type a message, toggle a mode, attach a file and press Enter or Send. The scripted reply takes a couple of seconds; press Stop to cut it short.
+
+<Preview title="Type, send, stop">
+  <PromptComposerDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { PromptComposer, type ComposerModes } from 'motet-ui/ai'
+
+const [value, setValue] = useState('')
+const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: false, web: false })
+
+<PromptComposer
+  value={value}
+  onChange={setValue}
+  onSubmit={() => {
+    send(value, modes)
+    setValue('')
+  }}
+  onStop={abort}
+  isStreaming={isStreaming}
+  modes={modes}
+  onModesChange={setModes}
+/>
+```
+
+The component does not clear the field on submit; do it in `onSubmit`. The field grows with its content up to 180px and then scrolls; it refits whenever `value` changes, including when you set it, for example from a starter.
+
+Which buttons show depends on the props: Attach file needs `onAddAttachment`, the remove buttons need `onRemoveAttachment`, and Voice needs `onVoiceTrigger` and replaces Send while the field is blank. The Send button is disabled while the text is blank.
+
+## Install [#install]
+
+<InstallTabs component="PromptComposer" />
+
+## Props [#props]
+
+`PromptComposer` accepts the attributes of a `<div>` except `onChange`, `onSubmit` and `children`, forwards its ref to the root and merges `className` and `style` there.
+
+<PropsTable props={PROPS.PromptComposer} id="props" />
+
+## Accessibility [#accessibility]
+
+- The field is a native `<textarea>` with the fixed accessible name "Message"; `placeholder` is only a hint, not the name.
+- Enter submits and Shift+Enter inserts a line break. Enter is ignored during input-method composition, while `isStreaming` is true, and when the text is blank.
+- The mode chips are native buttons with visible text that set `aria-pressed`.
+- The icon-only buttons carry `aria-label`: "Attach file", "Remove `name`", "Send message", "Stop generating" and "Start voice mode". Send is `disabled` while blank, which takes it out of the tab order.
+- The hint text ("↵ Send", "Generating") is `aria-hidden`. Nothing announces that a reply started or stopped; use your own live region for that.
+- All of these labels are English and fixed; only `placeholder` is localizable.
+
+## Notes [#notes]
+
+The mode names are `deepSearch`, `think` and `web`, shown as "Deep search", "Think" and "Search". The component only reports them, so what they mean is up to your request code.

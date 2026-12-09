@@ -1,0 +1,72 @@
+---
+title: ToolCallCard
+description: A collapsible card for one tool or function call, with its status, duration, arguments and result.
+---
+
+import { ToolCallCardDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ToolCallCard` shows an agent's tool call: its name, a one-line description, a status badge, and, once opened, the arguments and the output. Use it in a chat to make tool use visible. Inside `ChatMessage`, a `tool` part renders one of these.
+
+## Preview [#preview]
+
+Open the first card, then use the buttons to move the call between running, success and error.
+
+<Preview title="Running, success, error">
+  <ToolCallCardDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ToolCallCard } from 'motet-ui/ai'
+
+<ToolCallCard
+  tool={{
+    id: 'c1',
+    name: 'fetch_invoice',
+    description: 'Look up an invoice',
+    kind: 'api',
+    status: 'success',
+    durationMs: 640,
+    input: '{ "id": "inv_2041" }',
+    output: '{ "total": 1280 }',
+  }}
+/>
+```
+
+The badge shows "Running" with a spinner, the duration in milliseconds (or "Done" without one) on success, and "Error · 8200ms" on failure; the failure output is shown in the danger colour under an "Error" heading. While running, the output section reads "Waiting for result…". `kind` picks the icon (`search`, `code` or `api`) and `icon` replaces it.
+
+The cards only display what you pass: `input` and `output` are strings, so stringify objects yourself.
+
+## Install [#install]
+
+<InstallTabs component="ToolCallCard" />
+
+## Props [#props]
+
+`ToolCallCard` accepts the attributes of a `<div>` except `children` and `defaultValue`, forwards its ref and merges `className` onto the root. It is controlled with `open` and `onOpenChange`, or uncontrolled with `defaultOpen`.
+
+<PropsTable props={PROPS.ToolCallCard} id="props" />
+
+To localize the badge and section headings, pass `labels`. Keys you leave out keep the English default:
+
+```tsx
+<ToolCallCard
+  tool={tool}
+  labels={{ running: '运行中', done: '完成', error: '出错', output: '输出', input: '参数' }}
+/>
+```
+
+## Accessibility [#accessibility]
+
+- The header is a native `<button>` with `aria-expanded` and `aria-controls`; Enter and Space toggle it.
+- The open details are a `role="region"` labelled by that button.
+- The status is text in the badge ("Running", the duration, "Error"), never colour alone. The status icons are `aria-hidden`; the spinner is too.
+- There is no live region: a call that finishes while the card is on screen is not announced.
+- The `input` and `output` blocks are `<pre>` elements that scroll horizontally when a line is long. They are not focusable, so a keyboard-only user cannot scroll them.
+- "Waiting for result…" is English and fixed; the other labels are covered by `labels`.
+
+## Notes [#notes]
+
+The details are mounted only while open. In `ChatMessage` a tool part cannot take `labels`; see the notes on that page for the `renderData` route.

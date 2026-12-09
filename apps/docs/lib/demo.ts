@@ -1,0 +1,208 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { ChatMessagePart, ToolCallData } from 'motet-ui'
+import { DEMO_SCRIPT, type DemoScript } from './demo-script'
+
+// The scripts live in a hook-free module so the (server) home page can import
+// them; they are re-exported here, next to the driver that plays them.
+export { DEMO_SCRIPT, DEMO_SCRIPT_ZH, getDemoScript, type DemoScript } from './demo-script'
+
+/**
+ * The home page's scripted chat turn.
+ *
+ * The script compiles to a fixed list of frames. `advance()` moves one frame
+ * forward and is the only thing that ever changes the turn, so the turn is
+ * fully deterministic: tests call `advance()` inside `act()`, and `auto` just
+ * schedules `advance()` on a timer, using each frame's `hold` as the delay.
+ */
+
+export type DemoPhase = 'idle' | 'typing' | 'thinking' | 'tool' | 'citations' | 'done'
+
+export const DEMO_PHASES: readonly DemoPhase[] = [
+  'idle',
+  'typing',
+  'thinking',
+  'tool',
+  'citations',
+  'done',
+]
+
+export interface SimulatedTurn {
+  phase: DemoPhase
+  /** `streaming` while the assistant is replying (thinking, tool, citations). */
+  status: 'ready' | 'streaming'
+  /** What the composer shows: the prompt as it is being typed. */
+  input: string
+  /** The sent user message, once sent. */
+  prompt: string | null
+  /** The assistant message so far. */
+  parts: ChatMessagePart[]
+  /** One frame forward. A no-op once done. */
+  advance: () => void
+  /** Back to an empty idle turn. */
+  reset: () => void
+  /** Straight to the finished turn. */
+  finish: () => void
+}
+
+export interface SimulatedTurnOptions {
+  /** Play the turn on a timer. Defaults to `true`. */
+  auto?: boolean
+  /** Defaults to `DEMO_SCRIPT`. See `getDemoScript` for the per-locale choice. */
+  script?: DemoScript
+}
+
+
+interface Frame {
+  phase: DemoPhase
+  input: string
+  prompt: string | null
+  parts: ChatMessagePart[]
+  /** How long `auto` stays on this frame, in ms. */
+  hold: number
+}
+
+const EMPTY_PARTS: ChatMessagePart[] = []
+const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'citations'])
+
+/** Typing rhythm: a beat longer after spaces and punctuation, never random. */
+function typingHold(chunk: string): number {
+  const last = chunk.at(-1) ?? ''
+  if (/[.?!,。？！，]/.test(last)) return 140
+  if (last === ' ') return 46
+  return 28
+}
+
+/** CJK ideographs, kana, CJK punctuation and full-width forms: written without spaces. */
+const CJK = '\\u2E80-\\u9FFF\\uF900-\\uFAFF\\uFE30-\\uFE4F\\uFF00-\\uFFEF'
+
+/**
+ * How the reply streams: a word at a time, keeping its trailing space. CJK text
+ * has no spaces to split on, so it streams two characters at a time instead;
+ * otherwise a Chinese paragraph would arrive as one block.
+ */
+const STREAM_CHUNK = new RegExp(`[${CJK}]{1,2}\\s*|[^\\s${CJK}]+\\s*|\\s+`, 'g')
+
+/** Splits text into the chunks it streams in: words, or character pairs for CJK. */
+export function splitStreamChunks(text: string): string[] {
+  return text.match(STREAM_CHUNK) ?? []
+}
+
+export function buildFrames(script: DemoScript): Frame[] {
+  const frames: Frame[] = [
+    { phase: 'idle', input: '', prompt: null, parts: EMPTY_PARTS, hold: 900 },
+  ]
+
+  // typing: two characters at a time, then a pause before sending.
+  for (let i = 2; i < script.prompt.length + 2; i += 2) {
+    const input = script.prompt.slice(0, i)
+    const complete = input.length >= script.prompt.length
+    frames.push({
+      phase: 'typing',
+      input,
+      prompt: null,
+      parts: EMPTY_PARTS,
+      hold: complete ? 520 : typingHold(input),
+    })
+  }
+
+  const prompt = script.prompt || null
+  const { steps, durationSeconds } = script.reasoning
+  const reasoningDone: ChatMessagePart[] = steps.length
+    ? [{ type: 'reasoning', status: 'done', durationSeconds, steps }]
+    : []
+
+  // thinking: one step at a time.
+  for (let i = 1; i <= steps.length; i++) {
+    frames.push({
+      phase: 'thinking',
+      input: '',
+      prompt,
+      parts: [{ type: 'reasoning', status: 'thinking', steps: steps.slice(0, i) }],
+      hold: 760,
+    })
+  }
+
+  // tool: running, then done.
+  const toolDone: ChatMessagePart[] = script.tool ? [{ type: 'tool', tool: script.tool }] : []
+  if (script.tool) {
+    const running: ToolCallData = {
+      ...script.tool,
+      status: 'running',
+      durationMs: undefined,
+      output: undefined,
+    }
+    frames.push(
+      {
+        phase: 'tool',
+        input: '',
+        prompt,
+        parts: [...reasoningDone, { type: 'tool', tool: running }],
+        hold: 1000,
+      },
+      { phase: 'tool', input: '', prompt, parts: [...reasoningDone, ...toolDone], hold: 420 },
+    )
+  }
+
+  // citations: the reply streams a chunk at a time, citing as it goes.
+  const sources: ChatMessagePart[] = script.sources.length
+    ? [{ type: 'sources', sources: script.sources }]
+    : []
+  const words = splitStreamChunks(script.reply)
+  let text = ''
+  for (const word of words) {
+    text += word
+    frames.push({
+      phase: 'citations',
+      input: '',
+      prompt,
+      parts: [...reasoningDone, ...toolDone, { type: 'text', text }, ...sources],
+      hold: /\n/.test(word) ? 260 : 38,
+    })
+  }
+
+  // done: the code block, sources and actions settle in.
+  const reply: ChatMessagePart[] = script.reply ? [{ type: 'text', text: script.reply }] : []
+  const code: ChatMessagePart[] = script.code ? [{ type: 'code', ...script.code }] : []
+  const parts = [...reasoningDone, ...toolDone, ...reply, ...sources, ...code]
+  frames.push({
+    phase: 'done',
+    input: '',
+    prompt,
+    parts: parts.length ? parts : EMPTY_PARTS,
+    hold: 0,
+  })
+
+  return frames
+}
+
+export function useSimulatedTurn({
+  auto = true,
+  script = DEMO_SCRIPT,
+}: SimulatedTurnOptions = {}): SimulatedTurn {
+  const frames = useMemo(() => buildFrames(script), [script])
+  const last = frames.length - 1
+  const [index, setIndex] = useState(0)
+  const at = Math.min(index, last)
+  const frame = frames[at]
+
+  const advance = useCallback(() => setIndex((i) => Math.min(i + 1, last)), [last])
+  const reset = useCallback(() => setIndex(0), [])
+  const finish = useCallback(() => setIndex(last), [last])
+
+  useEffect(() => {
+    if (!auto || at >= last) return
+    const timer = setTimeout(advance, frames[at].hold)
+    return () => clearTimeout(timer)
+  }, [auto, at, last, frames, advance])
+
+  return {
+    phase: frame.phase,
+    status: STREAMING.has(frame.phase) ? 'streaming' : 'ready',
+    input: frame.input,
+    prompt: frame.prompt,
+    parts: frame.parts,
+    advance,
+    reset,
+    finish,
+  }
+}

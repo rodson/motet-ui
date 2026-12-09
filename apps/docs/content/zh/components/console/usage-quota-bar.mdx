@@ -1,0 +1,57 @@
+---
+title: UsageQuotaBar
+description: 计量额度的进度条，显示已用量与上限，并在 75% 和 90% 处变色。
+---
+
+import { UsageQuotaBarDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`UsageQuotaBar` 显示额度已经用掉多少：本月请求数、席位、存储空间。它用强调色填充，到 75% 起变成琥珀色，到 90% 起变成红色，并被限制在 0–100% 之间，所以用量达到上限 120% 时，显示的是满格。
+
+## 预览 [#preview]
+
+给第一根进度条增加用量，看它越过阈值。其余三根展示另外的形式：纯数量，以及带单位的。
+
+<Preview title="额度阈值">
+  <UsageQuotaBarDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { UsageQuotaBar } from 'motet-ui/console'
+
+<UsageQuotaBar label="Requests" used={920_000} limit={1_000_000} meta="Renews on the 1st" />
+
+<UsageQuotaBar
+  label="Storage"
+  used={96}
+  limit={100}
+  unit="GB"
+  formatValue={(n) => String(n)}
+/>
+```
+
+默认情况下，`used` 和 `limit` 以英文紧凑记法格式化：`920K / 1M`。需要精确数字或其他语言时，请传入 `formatValue`。`unit` 跟在上限之后（`96 / 100 GB`）。`meta` 会在进度条下方加一行，右端显示百分比；不传时，百分比不会以文字形式出现。
+
+## 安装 [#install]
+
+<InstallTabs component="UsageQuotaBar" />
+
+## 属性 [#props]
+
+`UsageQuotaBar` 接受 `<div>` 的属性。ref 和 `className` 作用于根元素。
+
+<PropsTable props={PROPS.UsageQuotaBar} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 进度条是 `role="progressbar"`，名称来自 `label`，带有 `aria-valuemin="0"`、`aria-valuemax="100"`，`aria-valuenow` 为百分比，已四舍五入并限制在 0–100。
+- `aria-valuetext` 读出真实数字，例如“920K of 1M”或“96 of 100 GB”，所以读屏软件播报的是它们，而不是单纯的百分比。它使用 `formatValue`，因此本地化的格式化函数也会本地化它；其中的“of”是英文的，不能修改。
+- 可见的“已用 / 上限”文字是进度条旁边的独立元素，读屏软件可能会把数字读两遍。
+- 75% 和 90% 处的变色不是唯一的信号：数字和百分比（配合 `meta`）都是文字。只靠颜色的警告对色觉障碍读者是无效的，所以请保留数字可见。
+- 进度条不是 live region：`used` 的变化不会被播报。
+
+## 说明 [#notes]
+
+阈值是固定的（75 和 90）。`limit` 小于等于 0，或比值不是有限数时，进度条显示 0%。填充条的宽度变化有 300ms 的动画。

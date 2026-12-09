@@ -1,0 +1,14 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "motet-ui",
+  "homepage": "{{REGISTRY_BASE_URL}}",
+  "items": [
+    {
+      "name": "motet-theme",
+      "type": "registry:theme",
+      "title": "Motet theme",
+      "description": "Motet's --mt-* design tokens (light = Paper, dark = Obsidian) plus the motet-* keyframes and animation classes. Every Motet component depends on it.",
+      "docs": "Motet tokens follow your app's .dark class: light is Paper, dark is Obsidian. The data-mt-theme attribute and <MotetProvider theme> only switch themes in the npm package."
+    }
+  ]
+}

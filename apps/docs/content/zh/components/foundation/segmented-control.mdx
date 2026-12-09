@@ -1,0 +1,67 @@
+---
+title: SegmentedControl
+description: 紧凑的单选控件，用于在少数几个选项间切换。
+---
+
+import { SegmentedDemo, SegmentedSizes } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`SegmentedControl` 从一个简短的列表中选出一项，以相连的胶囊形式展示。适用于视图或模式（日、周、月），不适用于页面导航，也不适合很长的列表。如果要切换内容面板，请使用 [Tabs](./tabs.mdx)。
+
+## 预览 [#preview]
+
+<Preview title="受控">
+  <SegmentedDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { SegmentedControl } from 'motet-ui/foundation'
+
+<SegmentedControl
+  aria-label="Range"
+  defaultValue="week"
+  options={[
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week' },
+    { value: 'month', label: 'Month' },
+  ]}
+/>
+```
+
+它对取值类型是泛型的：当 `value` 的类型为 `'day' | 'week' | 'month'` 时，`onChange` 收到的也是该类型。传入 `value` 与 `onChange` 即为受控；传入 `defaultValue` 则为非受控；两者都不传时，默认选中第一项。
+
+```ts
+interface SegmentedOption<T extends string> {
+  value: T
+  label: ReactNode
+  icon?: ReactNode
+}
+```
+
+## 变体 [#variants]
+
+三种尺寸。
+
+<Preview title="size">
+  <SegmentedSizes />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="SegmentedControl" />
+
+## 属性 [#props]
+
+其他 `<div>` 属性会转发到根元素，`className` 会合并到根元素上。ref 同样会被转发。
+
+<PropsTable props={PROPS.SegmentedControl} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素带有 `role="radiogroup"`，每个分段是带 `aria-checked` 的 `<button role="radio">`。分组没有默认名称，请传入 `aria-label` 或 `aria-labelledby`。
+- 只有选中的分段处于 Tab 顺序中（roving tabindex），Tab 会把整个分组当作一个停靠点。
+- 方向键（左、右、上、下）移动到上一个或下一个分段，并会循环；Home 与 End 跳到第一个与最后一个。移动焦点即选中，无需另外确认。
+- 点击，或在聚焦的分段上按 Enter 或空格键，即可选中它。选中已选中的分段不会触发 `onChange`。
+- `onChange` 只在值真正变化时以新值调用。

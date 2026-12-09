@@ -1,0 +1,68 @@
+---
+title: ApiKeyInput
+description: 用于密钥的掩码文本框，带显示与复制按钮。
+---
+
+import { ApiKeyInputDemo, ApiKeyInputReadOnly } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`ApiKeyInput` 以掩码显示密钥，按需显示全文，并把真实值复制到剪贴板。凡是需要展示密钥或令牌的地方都可以使用。它基于 [Input](./input.mdx) 构建，因此同样支持 `label`、`hint`、`error` 和 `leftIcon`。
+
+## 预览 [#preview]
+
+<Preview title="显示、编辑与复制">
+  <ApiKeyInputDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { useState } from 'react'
+import { ApiKeyInput } from 'motet-ui/foundation'
+
+export function KeyField() {
+  const [key, setKey] = useState('sk-motet-4f9a1c7e2b8d5036a1e4c9d2')
+  return (
+    <ApiKeyInput
+      label="Secret key"
+      value={key}
+      onChange={setKey}
+      onCopy={() => console.log('copied')}
+      onCopyError={(error) => console.error(error)}
+    />
+  )
+}
+```
+
+`value` 必须提供。点击显示按钮之前，输入框展示为 `sk-mote••••••••••••••••••c9d2`（保留前 7 位与后 4 位，中间为掩码）。长度不超过 12 个字符的值会被完全遮住。
+
+## 变体 [#variants]
+
+不传 `onChange` 时，即使已显示，输入框也是只读的。
+
+<Preview title="只读">
+  <ApiKeyInputReadOnly />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="ApiKeyInput" />
+
+## 属性 [#props]
+
+`ApiKeyInput` 还接受文本输入框的其余原生属性（`name`、`placeholder`、`disabled`，以及作用于外层容器的 `className` 等）。不可使用 `type`、`rightSlot`、`mono` 和 `defaultValue`：右侧插槽已被显示与复制按钮占用，字体也固定为等宽。
+
+<PropsTable props={PROPS.ApiKeyInput} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 标签是真正的 `<label>`，与输入框关联，和 `Input` 一致。设置 `error` 会添加 `aria-invalid`，并通过 `aria-describedby` 关联错误信息。
+- 两个按钮都是原生 `<button type="button">`，可用 Tab 聚焦，用 Enter 或空格键触发，并有可见的焦点环。
+- 它们的名称为 `Reveal API key` / `Hide API key` 以及 `Copy API key` / `Copied`。当前版本中这些是固定的英文文案，无法覆盖。
+- 除非密钥已显示且设置了 `onChange`，输入框均为 `readOnly`。处于掩码状态时，辅助技术读到的是掩码而不是密钥。
+- 复制成功没有语音反馈：按钮名称会变为 `Copied`，但没有 live region。如需播报，请在 `onCopy` 中自行处理。
+
+## 备注 [#notes]
+
+- 复制依赖 `navigator.clipboard`。在它不存在（例如非安全来源）或写入被拒绝时，会调用 `onCopyError`，除此之外不做任何事，所以请在那里显示你自己的提示。
+- 组件除 `copied` 状态外不保存密钥副本，卸载时会清除复位计时器。

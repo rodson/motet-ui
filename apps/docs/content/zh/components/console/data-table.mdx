@@ -1,0 +1,102 @@
+---
+title: DataTable
+description: 带搜索、可排序列、筛选标签、行选择和分页的表格，全部在浏览器中运行。
+---
+
+import { DataTableDemo, DataTableRowClick, DataTableEmpty } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`DataTable` 是控制台里的列表视图：一个原生 `<table>`，上方是工具栏，下方是分页器。所有功能都基于你传入的 `rows` 在内存中完成：搜索、排序和分页都由它处理。适合几千行以内的列表；需要服务端分页时，请自己搭一个表格，再配合 `Pagination` 使用。
+
+## 预览 [#preview]
+
+试试搜索、点击列头排序（再点一次反向，第三次取消）、选择状态标签、勾选行并翻页。选择会跨页保留。
+
+<Preview title="请求列表" className="items-start">
+  <DataTableDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { DataTable, type DataTableColumn } from 'motet-ui/console'
+
+interface Row { id: string; model: string; latency: number }
+
+const columns: DataTableColumn<Row>[] = [
+  { key: 'id', header: 'Request', render: (r) => r.id },
+  { key: 'model', header: 'Model', sortable: true, sortValue: (r) => r.model, render: (r) => r.model },
+  { key: 'latency', header: 'Latency', align: 'right', sortable: true, sortValue: (r) => r.latency, render: (r) => `${r.latency} ms` },
+]
+
+<DataTable
+  rows={rows}
+  columns={columns}
+  pageSize={10}
+  searchFilter={(row, q) => row.id.includes(q) || row.model.includes(q)}
+  selectable
+  onSelectionChange={setSelected}
+/>
+```
+
+每一行都需要唯一的字符串 `id`。一列由 `{ key, header, render }` 定义，另有 `align`、`width`、`sortable` 和 `sortValue`。只有同时设置了 `sortable` 和 `sortValue`，这一列才能真正排序：只有 `sortable` 而没有 `sortValue` 时，会出现一个什么也排不了的按钮。`sortValue` 返回数字或字符串：数字按数值比较，字符串用 `localeCompare`。
+
+### 筛选标签只是界面 [#filters]
+
+`filters` 只负责绘制标签并告诉你哪一个处于选中状态，它本身不会过滤任何数据：请把 `activeFilter` 放在自己的状态里，并传入对应的 `rows`，预览里就是这么做的。搜索和点击标签都会让表格回到第 1 页。
+
+```tsx
+const [status, setStatus] = useState('all')
+const visible = status === 'all' ? rows : rows.filter((r) => r.status === status)
+
+<DataTable
+  rows={visible}
+  columns={columns}
+  filters={[{ value: 'all', label: 'All', count: rows.length }, { value: 'error', label: 'Failed' }]}
+  activeFilter={status}
+  onFilterChange={setStatus}
+/>
+```
+
+## 变体 [#variants]
+
+`density="compact"` 让单元格更紧凑。`onRowClick` 让每一行都可点击、可聚焦，用于打开详情视图；聚焦某一行后按 Enter 即可。
+
+<Preview title="紧凑密度，带 onRowClick" className="items-start">
+  <DataTableRowClick />
+</Preview>
+
+没有行可显示时，表格会显示“No matching records”空状态；在搜索或标签处于生效状态时，还会带一个“Reset Filters”按钮。传入 `emptyState` 可替换它。
+
+<Preview title="自定义 emptyState" className="items-start">
+  <DataTableEmpty />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="DataTable" />
+
+通过注册表安装时，还会一并安装表格用到的 `button`、`empty-state` 和 `pagination`。
+
+## 属性 [#props]
+
+`DataTable` 接受 `<div>` 的属性（`children` 除外）。ref 和 `className` 作用于外层 `<div>`，而不是 `<table>`。`T` 是你的行类型，必须带有字符串 `id`。
+
+<PropsTable props={PROPS.DataTable} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 渲染的是原生 `<table>`，表头为 `<th scope="col">`。表格本身没有无障碍名称，因为 `aria-label` 等属性会落在外层 `<div>` 上：请自行为它周围的区域命名（例如用标题加上包裹元素的 `aria-labelledby`）。
+- 可排序的表头里是真正的 `<button>`，Enter 和 Space 都能触发排序。`<th>` 带有 `aria-sort`：`none`、`ascending` 或 `descending`。没有设置 `sortable` 的列不带 `aria-sort`。每次点击会让一列依次经过升序、降序、关闭（恢复你传入的顺序）；排序另一列会重置前一列。箭头图标为 `aria-hidden`。
+- 选择框是 `<button role="checkbox">`，带 `aria-checked`，名称为“Select row”加上行的 id，表头里的则是“Select all rows on this page”。当本页只有部分行被选中时，表头的复选框为 `aria-checked="mixed"`。Space 和 Enter 都可切换。这些名称是英文的，不能修改。每个 `<tr>` 还会带上 `aria-selected`，但普通表格并不会让所有读屏软件都读出它，所以真正报告状态的是复选框。
+- “N rows selected”选择栏不是 live region，辅助技术不会被告知它的出现或变化。如果这很重要，请在 `onSelectionChange` 里自行播报数量。
+- 搜索框的名称来自 `searchPlaceholder`；其“Clear search”按钮的名称是英文的。筛选标签是带 `aria-pressed` 的按钮。
+- 设置 `onRowClick` 后，行为 `tabindex="0"`。在聚焦的行上按 Enter 会调用它，Space 不会。点击复选框所在的单元格不会触发它，但你在其他单元格里渲染的按钮，其点击会冒泡到行上：请在那里调用 `stopPropagation()`。行本身不是 `role="button"`，所以如果点击的作用不够明显，请在单独的一列里提供“查看”之类的按钮。
+- 分页器就是 `Pagination`，即 `<nav aria-label="Pagination">`。翻页既不会自动播报，也不会移动焦点。
+
+## 说明 [#notes]
+
+- 当列宽超过容器时，表格会在边框内横向滚动；单元格不会换行。
+- 分页、排序和搜索都读取 `rows`，所以服务端分页的列表需要自己的表格。受控的 `page` 会被限制在当前行数所构成的页数内。
+- 排序不会改变页码。读者在第 3 页时更改排序，仍停留在新顺序的第 3 页。
+- 选择以 `id` 为准，跨页、跨排序保留。已经从 `rows` 中消失的行（因筛选或刷新）仍留在选择中，直到你清除，所以计数里可能包含看不见的行。

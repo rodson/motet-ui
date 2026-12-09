@@ -1,0 +1,53 @@
+---
+title: Badge
+description: 用于状态、数量或标签的小型胶囊。
+---
+
+import { BadgeVariants, BadgeStatus } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Badge` 是一个行内胶囊，用于显示简短、不可交互的文字：状态、套餐名称、数量。需要用户点击的内容请使用 [Button](./button.mdx)。
+
+## 预览 [#preview]
+
+<Preview title="变体">
+  <BadgeVariants />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Badge } from 'motet-ui/foundation'
+
+<Badge>Beta</Badge>
+<Badge variant="success" dot pulse>Live</Badge>
+<Badge variant="danger">Failed</Badge>
+```
+
+## 变体 [#variants]
+
+加上 `dot` 显示状态圆点，再加 `pulse` 让它呼吸闪动，用来表示正在发生的事情。
+
+<Preview title="状态圆点">
+  <BadgeStatus />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Badge" />
+
+## 属性 [#props]
+
+`Badge` 渲染一个 `<span>`，并转发 ref 与其他 span 属性。`className` 会合并到胶囊上。
+
+<PropsTable props={PROPS.Badge} id="props" />
+
+## 无障碍 [#accessibility]
+
+- `Badge` 是没有 role 的普通 `<span>`，读屏软件会按顺序把它的文字与周围文字一起朗读。
+- 状态圆点带有 `aria-hidden`。颜色不能代替文字说明：请用文字写出状态（`Live`、`Failed`），不要只依赖变体颜色。
+- 它不可聚焦。不要给它加 `onClick`，请改用按钮。
+
+## 备注 [#notes]
+
+各变体使用主题的状态令牌，会随 Obsidian 与 Paper 自动适配。不建议逐个实例去改样式；如需调整配色，请覆盖 `--mt-status-*` 令牌。

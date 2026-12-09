@@ -1,0 +1,57 @@
+---
+title: API keys
+description: Key management with a list and status badges, a detail drawer, a modal to create or rotate a key, and a secret field.
+full: true
+---
+
+import { ApiKeysBlock } from '@/components/blocks/api-keys'
+import { BlockSource } from '@/components/docs/block-source'
+
+This is the settings page every API product needs. A `DataTable` lists the keys with `Badge` statuses; clicking a row opens a `SlideOverDrawer` with the key's `ApiKeyInput` and its details; a `Modal` creates a key or confirms a rotation, and the new secret appears once in an `ApiKeyInput`. Three layers (the page, the drawer and the modal) stack correctly.
+
+## Preview [#preview]
+
+Create a key, then click a row to open its drawer. Rotate a key from the drawer: the confirmation opens over the drawer, and Escape closes only the top layer. The dialog and the drawer cover the whole browser window, as they would in your app.
+
+<Preview title="API keys" className="items-stretch p-3 sm:p-5">
+  <ApiKeysBlock />
+</Preview>
+
+## What it shows [#shows]
+
+- `DataTable` with `onRowClick`: rows are focusable and Enter opens the drawer. `emptyState` is replaced with an `EmptyState` that has the same Create action.
+- `SlideOverDrawer` driven by one id in state (`open={selected !== null}`), with a badge in the header and Revoke and Rotate in the footer.
+- `Modal` used for two jobs from one piece of state, a form to create and a confirmation to rotate, with a `Button` that stays disabled until the form is valid.
+- `ApiKeyInput` for secrets: masked by default, with reveal and copy buttons.
+- Stacked overlays: the rotate confirmation opens above the drawer. Each handles Escape and the Tab trap only while it is on top, and closing the modal puts focus back on the drawer's button.
+
+## Code [#code]
+
+<Tabs items={['api-keys.tsx', 'npm', 'shadcn']}>
+  <Tab value="api-keys.tsx">
+    <BlockSource name="api-keys" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/api-key-input.json \
+  https://rodson.github.io/motet-ui/r/breadcrumbs.json \
+  https://rodson.github.io/motet-ui/r/data-table.json \
+  https://rodson.github.io/motet-ui/r/empty-state.json \
+  https://rodson.github.io/motet-ui/r/modal.json \
+  https://rodson.github.io/motet-ui/r/segmented-control.json \
+  https://rodson.github.io/motet-ui/r/slide-over-drawer.json
+```
+  </Tab>
+</Tabs>
+
+The shadcn command also brings in `badge`, `button`, `input` and `pagination`, which the others need. With the shadcn install, import from `@/components/motet/<name>` instead of `motet-ui`. See [Getting started](../getting-started.mdx) for the prerequisites.
+
+## Notes [#notes]
+
+The keys and the secrets are made up in the file, and creating or rotating only changes local state. In your app the server generates the secret and returns it once, and Revoke and Rotate call your API.

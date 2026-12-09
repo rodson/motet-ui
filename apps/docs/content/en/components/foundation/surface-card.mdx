@@ -1,0 +1,63 @@
+---
+title: SurfaceCard
+description: A bordered, rounded container on the surface or raised background.
+---
+
+import { SurfaceCardDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`SurfaceCard` is the basic panel: a border, rounded corners and a theme-aware background. It has no padding and no layout of its own, so bring your own with `className`. Use it for groups of content that should read as one unit.
+
+## Preview [#preview]
+
+<Preview title="Surface, elevated and interactive">
+  <SurfaceCardDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { SurfaceCard } from 'motet-ui/foundation'
+
+<SurfaceCard className="p-4">…</SurfaceCard>
+<SurfaceCard elevated className="p-4">…</SurfaceCard>
+```
+
+## Variants [#variants]
+
+`interactive` is styling only: a pointer cursor and a hover border and background. To make a card actually clickable, give it the behaviour. The card in the preview does this:
+
+```tsx
+<SurfaceCard
+  interactive
+  role="button"
+  tabIndex={0}
+  onClick={open}
+  onKeyDown={(event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      open()
+    }
+  }}
+>
+  …
+</SurfaceCard>
+```
+
+If the card navigates, render a link inside it, or put the card inside one, instead of a button role.
+
+## Install [#install]
+
+<InstallTabs component="SurfaceCard" />
+
+## Props [#props]
+
+`SurfaceCard` renders a `<div>` and accepts all of its attributes. `className` is merged after the base styles, and `ref` is forwarded.
+
+<PropsTable props={PROPS.SurfaceCard} id="props" />
+
+## Accessibility [#accessibility]
+
+- It is a plain `<div>` with no role. `interactive` adds no role, no `tabIndex` and no key handling.
+- For a clickable card, add `role`, `tabIndex={0}` and the Enter and Space handlers yourself as above, or use a real `<a>` or `<button>`.
+- The focus ring is not drawn by `SurfaceCard`; add your own `focus-visible` style on interactive cards.

@@ -1,0 +1,42 @@
+---
+title: BrandGlyph
+description: 用作默认助手头像的轨道图形。
+---
+
+import { BrandGlyphDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`BrandGlyph` 是一个小巧的几何 SVG：一个圆环、一条斜线和一个中心圆点。它是聊天消息中助手的默认头像（可替换），也可以用作加载标记。若需要 Motet 的标志本身，请使用 [MotetMark](./motet-mark.mdx)。
+
+## 预览 [#preview]
+
+<Preview title="尺寸与旋转">
+  <BrandGlyphDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { BrandGlyph } from 'motet-ui/foundation'
+
+<BrandGlyph />
+<BrandGlyph size={32} spinning />
+```
+
+图形使用 `currentColor` 绘制，因此可通过它自身或父元素的文字颜色类来设置颜色。
+
+## 安装 [#install]
+
+<InstallTabs component="BrandGlyph" />
+
+## 属性 [#props]
+
+其他 SVG 属性会转发到 `<svg>`，但 `width` 与 `height` 除外，它们由 `size` 控制。ref 同样会被转发。
+
+<PropsTable props={PROPS.BrandGlyph} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 图形仅作装饰，渲染时带有 `aria-hidden="true"`。
+- 该属性先于你传入的属性应用，所以可以被覆盖。要让它具有含义，请传入 `role="img"`、`aria-label` 和 `aria-hidden={false}`。
+- `spinning` 只是 CSS 旋转，没有语义。请在旁边用文字说明正在加载。

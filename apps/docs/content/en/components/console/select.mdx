@@ -1,0 +1,69 @@
+---
+title: Select
+description: A labelled button that opens a listbox of options, each with an optional monospace note, usable by keyboard.
+---
+
+import { SelectDemo, SelectFiltered } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Select` picks one value from a short list: a region, a plan, a time zone. It is built to match the other console controls, and it replaces a native `<select>` with a styled menu. It works controlled or uncontrolled. It is not a combobox: there is no typing to search, and no multiple selection.
+
+## Preview [#preview]
+
+Open it with a click, or with the Arrow Down key while the button has focus. Move with the arrow keys, Home and End, choose with Enter or Space, and close with Escape.
+
+<Preview title="Region">
+  <SelectDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Select, type SelectOption } from 'motet-ui/console'
+
+const regions: SelectOption[] = [
+  { value: 'us-east', label: 'Virginia', meta: 'us-east-1' },
+  { value: 'eu-central', label: 'Frankfurt', meta: 'eu-central-1' },
+]
+
+<Select label="Region" options={regions} value={region} onChange={setRegion} />
+```
+
+An option is `{ value, label, meta? }`. `meta` is shown at the right in monospace. With no match for `value`, the button shows `placeholder`.
+
+## Variants [#variants]
+
+`Select` has no search box, but `options` is just an array: narrow it yourself to filter a longer list. The selected value stays valid even when it is filtered out of the list, but the button then shows the placeholder, so keep it in the list.
+
+<Preview title="Filtering options yourself">
+  <SelectFiltered />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Select" />
+
+The registry item also installs the small `portal`, `position`, `scroll-into-view`, `use-escape` and `use-outside-click` helpers it needs.
+
+## Props [#props]
+
+`Select` accepts the attributes of a `<div>` except `defaultValue` and `onChange`. The ref and `className` go to the root wrapper; the trigger is a `<button>` inside it.
+
+<PropsTable props={PROPS.Select} id="props" />
+
+## Accessibility [#accessibility]
+
+- The trigger is a `<button>` with `aria-haspopup="listbox"` and `aria-expanded`, plus `aria-controls` while open. `label` renders a `<label>` tied to it, so the button is named by the label.
+- Enter and Space (a native click) toggle the menu. Arrow Down and Arrow Up on the closed button open it with the selected option, or the first, highlighted.
+- When it opens, focus moves to the listbox (`role="listbox"`, named by `label`, or by `placeholder` when there is no label). The highlighted option is exposed with `aria-activedescendant`; options are `role="option"` with `aria-selected` on the chosen one.
+- In the list: Arrow Down and Arrow Up move and wrap around; Home and End jump to the first and last; Enter or Space choose and close, and put focus back on the button. Hovering an option highlights it.
+- Escape closes and returns focus to the button. Tab closes it, returns focus to the button, and the browser then moves on to the next tabbable element. A click outside closes it without moving focus.
+- There is no type-ahead: typing a letter does not jump to an option. Options cannot be disabled and cannot be grouped.
+- A `disabled` select is a disabled `<button>`: it cannot be focused or opened.
+- The check mark and chevron are `aria-hidden`.
+
+## Notes [#notes]
+
+- The menu is portalled to `document.body` in its own `.motet` root, with the theme of the select's nearest `.motet` ancestor, so it is not clipped by `overflow: hidden`. It is as wide as the button when it opens, opens below it, and flips above it when there is no room.
+- The menu opens above the panel it is in, including a `Modal` or `SlideOverDrawer`, because overlays are ordered by when they opened: the one opened last paints on top.
+- A long list is not virtualised: the menu grows with the options.

@@ -1,0 +1,65 @@
+---
+title: Toast
+description: 显示在屏幕底部的受控临时提示，可带一个操作。
+---
+
+import { ToastDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Toast` 用来确认刚刚发生的事情（“草稿已删除”），并可以提供一个操作，比如撤销。它是受控的，没有计时器：何时改变 `open` 由你决定。适用于无需做出决定的反馈；需要一直保留的消息请使用横幅。
+
+## 预览 [#preview]
+
+<Preview title="带撤销操作的 Toast">
+  <ToastDemo />
+</Preview>
+
+提示会出现在窗口的底部中央，而不是预览框内。
+
+## 用法 [#usage]
+
+```tsx
+import { useEffect, useState } from 'react'
+import { Button, Toast } from 'motet-ui/foundation'
+
+export function Delete() {
+  const [open, setOpen] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const id = setTimeout(() => setOpen(false), 3500)
+    return () => clearTimeout(id)
+  }, [open])
+
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Delete</Button>
+      <Toast open={open} message="Draft deleted" actionLabel="Undo" onAction={restore} />
+    </>
+  )
+}
+```
+
+操作按钮不会关闭提示。如果需要关闭，请在 `onAction` 中自行处理。
+
+## 安装 [#install]
+
+<InstallTabs component="Toast" />
+
+## 属性 [#props]
+
+`Toast` 只接受下列属性，没有 `className`、`style` 和 ref。
+
+<PropsTable props={PROPS.Toast} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 提示带有 `role="status"` 与 `aria-live="polite"`，读屏软件会在不打断当前朗读的情况下播报内容。该区域与文字同时创建，因此是否播报取决于具体的读屏软件。
+- 操作是带焦点环的原生 `<button>`。焦点不会移到提示上，Escape 也不会关闭它，所以只存在于提示中的操作，键盘用户在它消失前可能无法触及。不要让提示成为完成重要事情的唯一途径，并让它停留足够久以便阅读。
+- 不要用它显示需要用户处理的错误。
+
+## 备注 [#notes]
+
+- 它通过 portal 渲染到 `document.body`，因此不会被带有 `overflow: hidden` 的父元素裁剪。在服务端以及首次客户端渲染时不渲染任何内容。
+- 你放置 `Toast` 的位置会渲染一个隐藏的锚点元素，portal 据此复制最近的 Motet 根元素的主题。
+- 位置固定在视口底部中央。一个 `Toast` 只渲染一条消息；如需队列，请在自己的状态中保存列表并渲染当前一条。

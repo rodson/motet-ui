@@ -1,0 +1,78 @@
+---
+title: SourceCitations
+description: 可折叠的来源列表，说明回答出自何处；另有指向某个来源的行内编号标记。
+---
+
+import { SourceCitationsDemo, InlineCitationDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`SourceCitations` 展示一条回答的出处：一个带来源数量和前几个域名的按钮，点开后是一组带链接的卡片。下文介绍的 `InlineCitation` 是放在回答文字中的小型编号标记。两者是各自独立的组件，只通过你的数据关联。
+
+## 预览 [#preview]
+
+展开列表，再点击一个链接。卡片会在新标签页中打开。
+
+<Preview title="先折叠，再展开">
+  <SourceCitationsDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { SourceCitations, type CitationSource } from 'motet-ui/ai'
+
+const sources: CitationSource[] = [
+  { id: 's1', title: 'Message parts', url: 'https://example.org/docs/parts', snippet: 'A message is a list of typed parts.' },
+]
+
+<SourceCitations sources={sources} />
+```
+
+折叠时，组件显示开关按钮和最多三个域名标记；点击标记会展开列表，而不是跳转链接。展开后，每个来源是一张卡片，含序号、域名、标题和 `snippet`。域名取 `domain`，没有则取 `url` 的主机名并去掉 `www.`。以 `javascript:`、`data:` 或 `vbscript:` 开头的 `url` 不会写入 `href`，因为模型输出可能包含任意链接。`ChatMessage` 会为 `sources` 分段渲染它，列表为空时则跳过。
+
+## 变体 [#variants]
+
+`InlineCitation` 是用在文字中的小标记。它是一个按钮；在你给它 `onClick` 之前什么也不做，例如可以用来滚动到或打开对应的来源。`index` 既是显示的数字，也是它的名称；`label` 只替换显示的文字。
+
+<Preview title="InlineCitation">
+  <InlineCitationDemo />
+</Preview>
+
+```tsx
+import { InlineCitation } from 'motet-ui/ai'
+
+<p>
+  Messages are lists of typed parts<InlineCitation index={1} onClick={() => open('s1')} />.
+</p>
+```
+
+`InlineCitation` 接受 `<button>` 的属性（`children` 除外），转发 ref 并合并 `className`。`type` 默认为 `"button"`。
+
+| 属性 | 类型 | 说明 |
+| --- | --- | --- |
+| `index` | `number`（必填） | 标记中显示的数字，也用于无障碍名称“Source 1”。 |
+| `label` | `string` | 替换标记中显示的文字。无障碍名称仍为“Source N”。 |
+
+## 安装 [#install]
+
+<InstallTabs component="SourceCitations" />
+
+`InlineCitation` 位于同一个文件中，所以这一条命令会同时安装两者。
+
+## 属性 [#props]
+
+`SourceCitations` 接受 `<div>` 的属性，转发 ref，并把 `className` 合并到根元素上。
+
+<PropsTable props={PROPS.SourceCitations} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 开关是原生按钮，带 `aria-expanded` 以及指向卡片列表的 `aria-controls`。它的名称是数量，例如“3 sources”或“1 source”。相互重叠的字母头像带 `aria-hidden`。
+- 每张卡片都是指向来源的链接（`<a>`），可用 Tab 和 Enter 操作。所有卡片都在新标签页中打开，并带 `rel="noreferrer noopener"`。没有任何机制提示这是新标签页；箭头图标带 `aria-hidden`，卡片上的序号也带 `aria-hidden`。
+- 折叠时的域名标记是用来展开列表的按钮，名称取自域名。
+- `InlineCitation` 的 `aria-label` 固定为“Source N”，它优先于可见文字，但你可以通过传入自己的 `aria-label` 来覆盖。
+- “source”“sources”和“Source N”是英文，且不可更改。
+
+## 备注 [#notes]
+
+没有受控模式：`defaultExpanded` 只决定初始状态。组件带有 `'use client'` 指令，因为它持有展开状态。

@@ -1,0 +1,50 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Secrets cannot be read in a step `if`, so branch on this job-level copy.
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+
+      # With a token: open the version PR, and publish when it is merged (`pnpm release` builds first).
+      - name: Version PR and publish
+        if: env.NPM_TOKEN != ''
+        uses: changesets/action@v2.1.2
+        with:
+          publish-script: pnpm release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      # Without a token: only keep the version PR up to date, so the workflow stays green.
+      # Provenance is not enabled; add `NPM_CONFIG_PROVENANCE: true` plus `id-token: write`
+      # once package.json has a `repository` field that matches the public repo.
+      - name: Version PR only (no NPM_TOKEN configured)
+        if: env.NPM_TOKEN == ''
+        uses: changesets/action@v2.1.2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

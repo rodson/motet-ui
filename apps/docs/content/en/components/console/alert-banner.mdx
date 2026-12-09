@@ -1,0 +1,67 @@
+---
+title: AlertBanner
+description: An inline banner for a notice, with four tones, an optional action and an optional dismiss button.
+---
+
+import { AlertBannerDemo, AlertBannerTones } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`AlertBanner` is a message that sits in the page flow, above the content it is about: a quota warning, a failed payment, a new feature. It is not a toast: it stays until you remove it. For a short confirmation that disappears by itself, use `Toast`.
+
+## Preview [#preview]
+
+Dismiss the banner, then bring it back. The banner does not hide itself: `onDismiss` is yours to handle.
+
+<Preview title="Dismissible warning">
+  <AlertBannerDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { AlertBanner } from 'motet-ui/console'
+import { Button } from 'motet-ui/foundation'
+
+const [visible, setVisible] = useState(true)
+
+{visible && (
+  <AlertBanner
+    tone="warning"
+    title="Usage is at 92% of your monthly quota"
+    description="Requests are rejected once you reach 100%."
+    action={<Button size="xs" variant="outline">Upgrade plan</Button>}
+    dismissible
+    onDismiss={() => setVisible(false)}
+  />
+)}
+```
+
+## Variants [#variants]
+
+`tone` sets the icon and colours. Use `info` for neutral news, `success` for something that went well, `warning` for something that needs attention soon and `danger` for something that is already failing.
+
+<Preview title="info, success, warning, danger">
+  <AlertBannerTones />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="AlertBanner" />
+
+## Props [#props]
+
+`AlertBanner` accepts the attributes of a `<div>` except `title`. The ref and `className` go to the root, and other attributes, including `role`, override the defaults.
+
+<PropsTable props={PROPS.AlertBanner} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root has `role="alert"` for `warning` and `danger`, and `role="status"` for `info` and `success`. Both are live regions, so a banner that is added to the page after it loaded is announced; the first is assertive, the second polite. A banner that is already on the page when it loads is usually not announced.
+- The dismiss button is a real `<button>` named "Dismiss". The name is English and fixed. Its icon is `aria-hidden`, as are the tone icons.
+- Dismissing removes the banner from the page when you stop rendering it, and with it the focused button, so focus falls back to the page. Move focus somewhere sensible in `onDismiss` if the banner is in the way of a keyboard user's flow.
+- The tone is also in the words of `title`, because colour alone is not a message: write "Billing failed", not just a red box.
+- `action` is any element you give it. Make sure it is a button or a link, and has a clear name.
+
+## Notes [#notes]
+
+On narrow screens the action and dismiss button wrap below the text. `title` and `description` are plain strings, not nodes: put richer content such as a link in `action`.

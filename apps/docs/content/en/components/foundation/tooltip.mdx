@@ -1,0 +1,50 @@
+---
+title: Tooltip
+description: A short label that appears on hover or keyboard focus, with an optional shortcut.
+---
+
+import { TooltipDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Tooltip` names or briefly explains a control, most often an icon-only button. The content is text; do not put interactive elements in it. Hover or focus the buttons below.
+
+## Preview [#preview]
+
+<Preview title="Sides and a shortcut">
+  <TooltipDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Button, Tooltip } from 'motet-ui/foundation'
+
+<Tooltip content="Open settings" shortcut="⌘,">
+  <Button size="icon" variant="outline" aria-label="Open settings">
+    <Settings />
+  </Button>
+</Tooltip>
+```
+
+The trigger is the `children`. The tooltip is placed on `side` and moves to the opposite side, or shifts, when there is not enough room.
+
+## Install [#install]
+
+<InstallTabs component="Tooltip" />
+
+## Props [#props]
+
+`Tooltip` renders a wrapping `<span>` (`display: inline-flex`) and accepts its attributes except `content`; `className` is merged onto the span. Your own pointer and focus handlers still run.
+
+<PropsTable props={PROPS.Tooltip} id="props" />
+
+## Accessibility [#accessibility]
+
+- It opens on pointer enter and on focus, and closes on pointer leave, on blur and on Escape. Pressing Escape closes the tooltip without also closing a modal underneath.
+- The bubble has `role="tooltip"` and an id. While open, the trigger gets `aria-describedby` pointing to it. When `children` is a single element the attribute goes on that element, and is appended to any `aria-describedby` it already has; otherwise it goes on the wrapper.
+- A tooltip describes; it does not name. The trigger still needs its own accessible name (`aria-label` for an icon button).
+- The bubble ignores pointer events, so it cannot be hovered. Keep anything essential out of it: touch users and those who do not focus the trigger may never see it.
+
+## Notes [#notes]
+
+The bubble is portalled to `document.body` and positioned with the same positioning helper as other Motet overlays, so it is not clipped by parents with `overflow: hidden`. It copies the theme of the surrounding Motet root. There is no open delay.

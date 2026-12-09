@@ -1,0 +1,53 @@
+---
+title: MotetProvider
+description: The scope root that applies Motet's styles and a theme to everything inside it.
+---
+
+import { MotetProviderDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+Motet's styles and tokens only apply inside an element with the `motet` class. `MotetProvider` is that element: a `<div>` that adds the class and sets `data-mt-theme`. Use it once near the top of your tree, or around any island that should use another theme. It is the same as writing `<div className="motet" data-mt-theme="paper">` yourself.
+
+## Preview [#preview]
+
+<Preview title="Switching the theme of a scope">
+  <MotetProviderDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import 'motet-ui/styles.css'
+import { MotetProvider } from 'motet-ui/foundation'
+
+export function App() {
+  return (
+    <MotetProvider theme="paper" className="min-h-screen">
+      <Chat />
+    </MotetProvider>
+  )
+}
+```
+
+Roots nest, and each one chooses its own theme. A nested root without a `theme` is Obsidian, not its parent's theme. For the full picture of themes and tokens, see [Theming](../../theming.mdx).
+
+## Install [#install]
+
+<InstallTabs component="MotetProvider" />
+
+## Props [#props]
+
+`MotetProvider` accepts every attribute of a `<div>`. `className` is merged after `motet`. `data-mt-theme` is set from `theme` and is applied last, so it cannot be overridden through props.
+
+<PropsTable props={PROPS.MotetProvider} id="props" />
+
+## Accessibility [#accessibility]
+
+- It renders a plain `<div>` with no role, label or focus behaviour. It changes nothing about the accessibility tree.
+- Contrast comes from the theme tokens. If you override `--mt-*` values, check the contrast of the pairs you changed.
+
+## Notes [#notes]
+
+- It is safe to render on the server: there are no effects and no window access. Pass `theme` from your own state or a cookie and the first paint is already correct.
+- It does not follow the operating system theme by itself. Decide the theme in your app and pass it in.
+- Portalled content (modals, drawers, tooltips, toasts) copies the theme of the root that opened it.

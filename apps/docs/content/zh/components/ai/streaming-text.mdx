@@ -1,0 +1,69 @@
+---
+title: StreamingText
+description: 仍在到达的文本：保留换行并可在末尾显示光标；另有可单独使用的 StreamingCursor。
+---
+
+import { StreamingTextDemo, StreamingCursorDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`StreamingText` 渲染一个随 token 到达而增长的字符串，并在 `streaming` 为 true 时于末尾显示闪烁的光标。它自己不做任何动画：流式效果来自你不断更新 `text`。适用于普通的流式回复；需要消息的其余部分时，请使用 `ChatMessage`。
+
+## 预览 [#preview]
+
+示例用定时器逐段显示文本。点击“重新开始”可以再运行一遍。
+
+<Preview title="脚本化的流式输出">
+  <StreamingTextDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { StreamingText } from 'motet-ui/ai'
+
+const [text, setText] = useState('')
+const [streaming, setStreaming] = useState(true)
+// append each chunk to `text`, and set `streaming` to false when the stream ends
+
+<StreamingText text={text} streaming={streaming} />
+```
+
+文本按纯文本渲染，使用 `white-space: pre-wrap`，因此换行和空格都会保留，标记语法不会被解析。光标加在文本之后，所以始终跟在最后一个字符后面。
+
+## 变体 [#variants]
+
+`StreamingCursor` 是单独的光标，用于你自己搭建布局的场景。它是装饰性的 `<span>`，接受 span 的属性，并合并 `className`，没有自己的属性。
+
+<Preview title="StreamingCursor">
+  <StreamingCursorDemo />
+</Preview>
+
+```tsx
+import { StreamingCursor } from 'motet-ui/ai'
+
+<p>
+  Typing<StreamingCursor />
+</p>
+```
+
+## 安装 [#install]
+
+<InstallTabs component="StreamingText" />
+
+`StreamingCursor` 位于同一个文件中，所以这一条命令会同时安装两者。
+
+## 属性 [#props]
+
+`StreamingText` 接受 `<div>` 的属性，转发 ref，并合并 `className`，它排在 `whitespace-pre-wrap` 之后。
+
+<PropsTable props={PROPS.StreamingText} id="props" />
+
+## 无障碍 [#accessibility]
+
+- `StreamingText` 是普通的 `<div>`，没有 role，也没有 live region。文本到达时不会通知屏幕阅读器；而把它包进 `aria-live` 会让每个 token 都被播报。请在流结束时，通过你自己的 live region 播报一次完整的回复。
+- 光标带 `aria-hidden="true"`，不会被朗读。
+- 库的源码中没有 `prefers-reduced-motion` 规则，所以即使用户要求减少动效，光标仍会闪烁；如有需要，请覆盖它的 CSS 类 `motet-streaming-cursor`。
+
+## 备注 [#notes]
+
+两个组件都没有状态，也不使用 hook。文本很长时，请分批更新（例如每个动画帧一次），不要逐个 token 更新，以免 React 每秒渲染数百次。
