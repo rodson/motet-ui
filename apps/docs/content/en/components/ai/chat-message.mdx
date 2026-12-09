@@ -1,0 +1,76 @@
+---
+title: ChatMessage
+description: "One turn of a conversation, built from typed parts: text, reasoning, tool calls, code, sources and files."
+---
+
+import { ChatMessageDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`, so reasoning, a tool call, code and citations each get their own part and the order you send them in is the order they appear. It composes `ThinkingAccordion`, `ToolCallCard`, `CodeBlock` and `SourceCitations`; use those directly when you need one of them outside a message.
+
+## Preview [#preview]
+
+<Preview title="A user turn and an assistant turn">
+  <ChatMessageDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ChatMessage, type ChatMessagePart } from 'motet-ui/ai'
+
+const parts: ChatMessagePart[] = [
+  { type: 'reasoning', status: 'done', durationSeconds: 4, steps: [{ id: '1', label: 'Find the component' }] },
+  { type: 'text', text: 'Pass the turn as parts.' },
+  { type: 'tool', tool: { id: 't1', name: 'search_docs', status: 'success', durationMs: 420 } },
+  { type: 'code', language: 'tsx', filename: 'reply.tsx', code: '<ChatMessage {...message} />' },
+  { type: 'sources', sources },
+]
+
+<ChatMessage id="u1" role="user" content="How do I show a reply?" />
+<ChatMessage
+  id="a1"
+  role="assistant"
+  modelName="Balanced"
+  parts={parts}
+  vote={vote}
+  onVoteChange={setVote}
+  onRegenerate={regenerate}
+/>
+```
+
+The part types are `text`, `reasoning`, `tool`, `sources`, `code`, `file` and `data`. A user message shows only its `text` and `file` parts; use `content="…"` for the common one-string case.
+
+Text is rendered as plain text with line breaks kept. To render Markdown, pass `renderText`. To render something the library has no part for, send a `data` part and draw it in `renderData`.
+
+## Variants [#variants]
+
+While `streaming` is true the last text part gets a cursor, the avatar glyph spins, and the action buttons, code parts and sources wait until the reply is done. The example below feeds text in on a timer; press Replay to run it again.
+
+<Preview title="streaming">
+  <ChatMessageStreamingDemo />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="ChatMessage" />
+
+## Props [#props]
+
+`ChatMessage` accepts the attributes of a `<div>` except `id` and `content`, and forwards its ref to the root. `className` is merged onto the root.
+
+<PropsTable props={PROPS.ChatMessage} id="props" />
+
+## Accessibility [#accessibility]
+
+- `ChatMessage` sets no live region and no `role` on the message itself, so a screen reader is not told when text arrives. Put the message list in your own container with `role="log"` (or `aria-live="polite"`) if you want streamed replies announced.
+- The streaming cursor is `aria-hidden`. The avatar and the file-chip icons are decorative.
+- The action buttons sit in a `role="group"` named "Message actions". Each is a native `<button>` with an `aria-label` and a `title`: Copy, Good response, Bad response, Read aloud and Regenerate. The vote buttons and the read-aloud button are toggles and set `aria-pressed`. After a copy the Copy button is relabelled "Copied" for 1.8 seconds, which is not announced.
+- Actions are not rendered while `streaming` is true, and only render for what you wired: Copy needs a text part, the vote buttons need `onVoteChange`, read aloud needs `onSpeak`, Regenerate needs `onRegenerate`.
+- The reasoning, tool and sources parts keep the keyboard behaviour of their own components: each is a disclosure button with `aria-expanded`.
+
+## Notes [#notes]
+
+The action labels, the sources toggle ("3 sources") and the tool card's "Arguments", "Output" and "Waiting for result…" text are English and fixed here. The reasoning label can be replaced with `reasoningLabels`. `ChatMessage` does not forward `labels` to the tool card, so to localize a tool card render it yourself: send a `data` part and return `<ToolCallCard labels={…} />` from `renderData`.
+
+A `reasoning` part with no `steps` shows its `text` as a single step. A reasoning part without `durationSeconds` is treated as unknown duration and its label reads "Thought".

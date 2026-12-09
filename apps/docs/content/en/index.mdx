@@ -1,0 +1,59 @@
+---
+title: Introduction
+description: Monochrome React components for AI chat surfaces and the developer console around them.
+---
+
+import { IntroTurn } from '@/components/previews/guides'
+
+Motet is a React component library for both halves of an AI product: the chat surface people talk to, and the developer console around it. Messages, reasoning, tool calls, citations and code sit beside API keys, usage meters, tables and dialogs, and they all share one set of tokens, one type scale and one way of moving.
+
+<Preview>
+  <IntroTurn />
+</Preview>
+
+Every piece of that turn is a Motet component: `ChatMessage` lays it out, `ThinkingAccordion` holds the reasoning and `ToolCallCard` shows the call with its arguments and result.
+
+## What's included [#whats-included]
+
+37 components in three groups. Each group is also an entry point of its own: `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
+
+<Cards>
+  <Card title="Foundation" description="The primitives everything else is built from.">
+    Button, Input, Tabs, Tooltip, Switch, Slider, SegmentedControl, Toast, ApiKeyInput, Badge, Kbd, SurfaceCard, Typography, BrandGlyph, MotetMark, MotetProvider
+  </Card>
+  <Card title="AI" description="The surface people talk to.">
+    ChatMessage, PromptComposer, ThinkingAccordion, ToolCallCard, SourceCitations, StreamingText, CodeBlock, ModelSelector, PromptStarterGrid, CommandPalette, VoiceWave
+  </Card>
+  <Card title="Console" description="The dashboard developers live in.">
+    DataTable, MetricCard, UsageQuotaBar, AlertBanner, Modal, SlideOverDrawer, Select, Pagination, Breadcrumbs, EmptyState
+  </Card>
+</Cards>
+
+## Two ways to install [#two-ways]
+
+- **The npm package.** `motet-ui` ships compiled components and a single stylesheet, and needs no build setup: no Tailwind, no PostCSS, no config. If your app does use Tailwind, it must be v4.
+- **The shadcn registry.** The shadcn CLI copies a component's source into your project, where you can change it like your own code. This route needs Tailwind v4.
+
+Both routes render the same DOM with the same classes. [Getting started](./getting-started.mdx) walks through each one.
+
+## How it is built [#how-it-is-built]
+
+- **Two themes, one set of tokens.** Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values. You choose a theme per Motet root and can override any token. See [Theming](./theming.mdx).
+- **Messages made of parts.** A `ChatMessage` is an ordered list of typed parts (text, reasoning, tool, sources, code, file, data), the same shape as the AI SDK's UI messages, so rendering a stream takes one small mapping function. See [AI SDK](./ai-sdk.mdx).
+- **Bring your own renderers.** Motet ships no Markdown renderer and no syntax highlighter. Text goes through a `renderText` slot and code through a `highlight` slot, so you keep the ones you already use.
+- **Styles that stay out of your way.** Every rule is scoped to the `.motet` root. Base styles sit in a cascade layer below your utilities, hover and focus styles just above them, so a utility compiled for another element cannot freeze them. Motet never restyles your page, and `className="p-10"` on a component beats its own padding.
+- **Controlled or uncontrolled.** Stateful components such as Tabs, Switch, Select and Slider accept a value with its change handler, or keep their own state.
+- **Accessible by default.** Proper roles and labels, arrow-key navigation in tab lists, menus and sliders, focus traps and Escape in dialogs, and visible focus rings.
+- **Ready for the server.** Every component renders on the server without touching `window`, and every module is marked `'use client'` for the Next.js App Router.
+
+## Next steps [#next-steps]
+
+<Cards>
+  <Card
+    title="Getting started"
+    href="/en/docs/getting-started/"
+    description="Install from npm or with shadcn and render your first component."
+  />
+  <Card title="Theming" href="/en/docs/theming/" description="Obsidian and Paper, the tokens behind them, and safe overrides." />
+  <Card title="AI SDK" href="/en/docs/ai-sdk/" description="Render useChat messages, streaming text and tool calls." />
+</Cards>

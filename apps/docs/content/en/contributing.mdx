@@ -1,0 +1,94 @@
+---
+title: Contributing
+description: How to run the repository, test a change, name a commit, and add a component with its documentation.
+---
+
+This is a pnpm monorepo. The library is `packages/motet-ui`, the docs site is `apps/docs`, and the shadcn registry generator is `registry`. You need Node 22.12 or newer and pnpm 10 (`.mise.toml` pins both).
+
+## Run the repository [#run]
+
+<Steps>
+<Step>
+
+### Install
+
+```bash
+pnpm install
+```
+
+</Step>
+<Step>
+
+### Start the docs site
+
+```bash
+pnpm dev:docs
+```
+
+It builds the library first (the docs import the built package) and then starts Next.js. Rebuild the library with `pnpm --filter motet-ui build` after you change it.
+
+</Step>
+<Step>
+
+### Test, typecheck and build
+
+```bash
+pnpm test                          # every package
+pnpm typecheck                     # every package
+pnpm --filter motet-ui test:packaging   # builds the package, then checks the built output
+pnpm registry:build                # regenerates registry/public/r
+pnpm --filter docs build           # static export, then a check of out/
+```
+
+</Step>
+</Steps>
+
+Run the tests of one package with `pnpm --filter <name> test`, for example `pnpm --filter docs test`. The docs build copies the output of `registry:build` into the site with `apps/docs/scripts/sync-registry.mjs`, so build the registry first when you changed a component.
+
+## Commits [#commits]
+
+Use [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, in the imperative, with the summary under about 72 characters.
+
+- Types in use: `feat`, `fix`, `docs`, `test`, `build`, `chore`.
+- Scopes follow the package area: `foundation`, `ai`, `console`, `registry`, `docs`.
+- Commit small and in order: a test, then the code that passes it, then the docs for it, rather than one large commit.
+
+```text
+feat(console): data table sorting that keeps the selection
+fix(ai): keep composer actions right-aligned when the row wraps
+docs: 10 console component pages in en and zh
+```
+
+## Where things live [#layout]
+
+| Path | What is there |
+| ---- | ------------- |
+| `packages/motet-ui/src/components/<group>/<name>.tsx` | One component per file, in `foundation`, `ai` or `console` |
+| `packages/motet-ui/src/<group>.ts` | The entry point of each group. A component is public when it is exported here |
+| `packages/motet-ui/src/lib/` | Shared helpers: `portal`, `focus-trap`, `use-escape`, `use-controllable-state`, `utils` |
+| `packages/motet-ui/src/styles/` | The `--mt-*` tokens and the compiled stylesheet's sources |
+| `packages/motet-ui/tests/<group>/` | Component tests |
+| `registry/` | The generator. It reads the library source; it keeps no copy of any component |
+| `apps/docs/content/<lang>/` | The pages, in `en` and `zh` |
+| `apps/docs/components/previews/` | The live examples used by the pages |
+
+Library source imports its siblings relatively (`../../lib/utils`, `./button`), and never through a path alias. The registry generator rewrites those relative imports to the aliases a shadcn app has, and fails the build on anything else.
+
+## Add a component page [#component-page]
+
+A new public component needs a page in both languages. The coverage tests tell you what is missing.
+
+1. Add the component to `packages/motet-ui/src/components/<group>/` and export it from `src/<group>.ts`, with a test in `tests/<group>/`.
+2. Add it to `COMPONENT_PAGES` in `apps/docs/lib/page-manifest.ts`, in the group's order. This list drives the sidebar order and the coverage tests.
+3. Add its props to `apps/docs/content/en/components/props/<group>.ts` and to the same file under `zh`. Names, types, defaults and `required` must match the source and each other, and the test reads the source to check; only the descriptions are translated.
+4. Write the live examples in `apps/docs/components/previews/<group>.tsx` (a `'use client'` module), with an interaction test in `apps/docs/tests/`. A stateful component gets a stateful preview. Clear every timer in an effect cleanup, and run nothing at render time that needs `window`.
+5. Write `content/en/components/<group>/<slug>.mdx` and the `zh` twin, using the headings `Preview`, `Usage`, `Variants`, `Install`, `Props`, `Accessibility` and `Notes` with the ids `[#preview]`, `[#usage]`, `[#variants]`, `[#install]`, `[#props]`, `[#accessibility]` and `[#notes]`. Both languages must use the same ids in the same order.
+6. Add the slug to `content/<lang>/components/<group>/meta.json` in manifest order.
+7. Read the component before you write its Accessibility section. Every bullet must be true of the code: roles, keys, focus behaviour and fixed English strings.
+8. Run `pnpm --filter docs test`, `pnpm --filter docs typecheck` and `pnpm --filter docs build`. The tests do not compile MDX, so only the build catches a stray `<tag>` or a bad front matter line.
+
+Keep the Chinese real: translate the prose, and leave code, commands, prop names and component names in Latin script.
+
+## Changelog [#changelog]
+
+Add user-visible changes to the newest section of `CHANGELOG.md` at the repository root. The [Changelog](./changelog.mdx) page renders that file, so the entries are written once.

@@ -1,0 +1,94 @@
+---
+title: 贡献指南
+description: 如何运行仓库、测试改动、编写提交信息，以及如何添加一个组件及其文档。
+---
+
+这是一个 pnpm monorepo。组件库是 `packages/motet-ui`，文档站是 `apps/docs`，shadcn 注册表生成器是 `registry`。你需要 Node 22.12 或更高版本以及 pnpm 10（`.mise.toml` 固定了这两者）。
+
+## 运行仓库 [#run]
+
+<Steps>
+<Step>
+
+### 安装
+
+```bash
+pnpm install
+```
+
+</Step>
+<Step>
+
+### 启动文档站
+
+```bash
+pnpm dev:docs
+```
+
+它会先构建组件库（文档引用的是构建后的包），再启动 Next.js。修改组件库之后，请用 `pnpm --filter motet-ui build` 重新构建。
+
+</Step>
+<Step>
+
+### 测试、类型检查与构建
+
+```bash
+pnpm test                          # 所有包
+pnpm typecheck                     # 所有包
+pnpm --filter motet-ui test:packaging   # 先构建包，再检查构建产物
+pnpm registry:build                # 重新生成 registry/public/r
+pnpm --filter docs build           # 静态导出，随后检查 out/
+```
+
+</Step>
+</Steps>
+
+想只运行某个包的测试，用 `pnpm --filter <name> test`，例如 `pnpm --filter docs test`。文档站构建会通过 `apps/docs/scripts/sync-registry.mjs` 把 `registry:build` 的产物复制进站点，所以改动了组件之后，请先构建注册表。
+
+## 提交 [#commits]
+
+使用 [Conventional Commits](https://www.conventionalcommits.org)：`type(scope): summary`，用祈使句，摘要控制在大约 72 个字符以内。
+
+- 目前使用的类型：`feat`、`fix`、`docs`、`test`、`build`、`chore`。
+- scope 对应包的区域：`foundation`、`ai`、`console`、`registry`、`docs`。
+- 小步、按顺序提交：先写测试，再写通过测试的代码，然后是它的文档，而不是一个巨大的提交。
+
+```text
+feat(console): data table sorting that keeps the selection
+fix(ai): keep composer actions right-aligned when the row wraps
+docs: 10 console component pages in en and zh
+```
+
+## 文件位置 [#layout]
+
+| 路径 | 内容 |
+| ---- | ---- |
+| `packages/motet-ui/src/components/<group>/<name>.tsx` | 一个文件一个组件，分在 `foundation`、`ai`、`console` 之下 |
+| `packages/motet-ui/src/<group>.ts` | 每个分组的入口。组件只要在这里导出，就是公开的 |
+| `packages/motet-ui/src/lib/` | 共用的工具：`portal`、`focus-trap`、`use-escape`、`use-controllable-state`、`utils` |
+| `packages/motet-ui/src/styles/` | `--mt-*` 令牌与编译样式表的源文件 |
+| `packages/motet-ui/tests/<group>/` | 组件测试 |
+| `registry/` | 生成器。它读取组件库源码，不保留任何组件的副本 |
+| `apps/docs/content/<lang>/` | 页面，分 `en` 和 `zh` |
+| `apps/docs/components/previews/` | 页面所用的实时示例 |
+
+组件库源码以相对路径引用同级文件（`../../lib/utils`、`./button`），从不使用路径别名。注册表生成器会把这些相对导入改写成 shadcn 应用中的别名，遇到其他写法会让构建失败。
+
+## 添加组件页面 [#component-page]
+
+每个新的公开组件都需要两种语言的页面。覆盖率测试会告诉你缺了什么。
+
+1. 把组件加到 `packages/motet-ui/src/components/<group>/`，并从 `src/<group>.ts` 导出，同时在 `tests/<group>/` 中写好测试。
+2. 把它按所在分组的顺序加入 `apps/docs/lib/page-manifest.ts` 的 `COMPONENT_PAGES`。这份列表决定侧边栏顺序，也是覆盖率测试的依据。
+3. 把它的属性加到 `apps/docs/content/en/components/props/<group>.ts`，以及 `zh` 下的同名文件。名称、类型、默认值和 `required` 必须与源码以及两个语言版本彼此一致，测试会读取源码来核对；只有描述需要翻译。
+4. 在 `apps/docs/components/previews/<group>.tsx`（`'use client'` 模块）中写实时示例，并在 `apps/docs/tests/` 中为它写交互测试。有状态的组件就要有有状态的预览。每个计时器都必须在 effect 的清理函数中清除，渲染期间不要运行任何需要 `window` 的代码。
+5. 写 `content/en/components/<group>/<slug>.mdx` 及其 `zh` 对应页面，标题为 `Preview`、`Usage`、`Variants`、`Install`、`Props`、`Accessibility` 和 `Notes`，对应的 id 是 `[#preview]`、`[#usage]`、`[#variants]`、`[#install]`、`[#props]`、`[#accessibility]` 和 `[#notes]`。两种语言必须以相同的顺序使用相同的 id。
+6. 把 slug 按清单顺序加到 `content/<lang>/components/<group>/meta.json`。
+7. 写无障碍部分之前，先读组件源码。每一条都必须与代码相符：role、按键、焦点行为，以及固定的英文字符串。
+8. 运行 `pnpm --filter docs test`、`pnpm --filter docs typecheck` 和 `pnpm --filter docs build`。测试不会编译 MDX，所以多余的 `<tag>` 或有问题的 front matter 只有构建才能发现。
+
+中文要写得地道：翻译正文，而代码、命令、属性名和组件名保持拉丁字母。
+
+## 更新日志 [#changelog]
+
+把用户可见的改动写进仓库根目录 `CHANGELOG.md` 的最新一节。[更新日志](./changelog.mdx)页面渲染的就是这个文件，所以条目只需写一次。

@@ -1,0 +1,52 @@
+---
+title: Switch
+description: 开关，可带标签与说明文字。
+---
+
+import { SwitchDemo, SwitchSizes } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Switch` 用于立即生效的设置：流式输出、开启通知。如果选择需要随表单一起提交，请优先使用复选框。整行（包括标签与说明）都是点击区域。
+
+## 预览 [#preview]
+
+<Preview title="受控">
+  <SwitchDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Switch } from 'motet-ui/foundation'
+
+<Switch label="Stream responses" checked={on} onCheckedChange={setOn} />
+<Switch label="Notifications" description="Email me about failures." defaultChecked />
+```
+
+传入 `checked` 即为受控，传入 `defaultChecked` 则为非受控。切换时以新状态调用 `onCheckedChange`。
+
+如需阻止某次切换，在你自己的 `onClick` 中调用 `event.preventDefault()`，开关就不会切换。
+
+## 变体 [#variants]
+
+<Preview title="size 与禁用">
+  <SwitchSizes />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Switch" />
+
+## 属性 [#props]
+
+`Switch` 是一个 `<button>`，接受它的属性，但不包括 `role`、`onChange` 和 `defaultChecked`。`type` 默认为 `"button"`。`className` 合并到按钮上，ref 也转发到按钮。
+
+<PropsTable props={PROPS.Switch} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 它是带 `aria-checked` 的 `<button role="switch">`。空格键与 Enter 可切换，并有可见的焦点环。
+- `label` 与 `description` 位于按钮内部，二者共同构成它的无障碍名称。
+- 没有 `label` 时开关没有名称，请传入 `aria-label`（会转发到按钮）。
+- `disabled` 会设置原生属性，并使其离开 Tab 顺序。
+- 轨道与圆点带有 `aria-hidden`；状态由 `aria-checked` 传达，而不是仅靠位置或颜色。

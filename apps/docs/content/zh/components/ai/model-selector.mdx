@@ -1,0 +1,63 @@
+---
+title: ModelSelector
+description: 一个按钮，点开后显示 AI 模型的列表，每项带说明、标签、上下文窗口和延迟。
+---
+
+import { ModelSelectorDemo, ModelSelectorVariants } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ModelSelector` 是用于聊天标题栏或输入框的模型选择器：一个显示当前模型的胶囊按钮，以及一个列出所有选项的菜单。它既可受控也可非受控。内置的 `DEFAULT_MODELS` 只是中性的示例，请传入你自己的模型。
+
+## 预览 [#preview]
+
+打开它，用鼠标或方向键选择另一个模型，观察 id 的变化。
+
+<Preview title="选择模型">
+  <ModelSelectorDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { ModelSelector, type AIModelOption } from 'motet-ui/ai'
+
+const models: AIModelOption[] = [
+  { id: 'small', name: 'Small', tag: 'Cheap', contextWindow: '128K', latency: '0.2s TTFT', icon: 'fast' },
+  { id: 'large', name: 'Large', tag: 'Accurate', description: 'Best for hard problems', icon: 'reasoning' },
+]
+
+<ModelSelector models={models} value={model} onChange={setModel} />
+```
+
+`icon` 取 `reasoning`、`fast`、`flagship` 和 `compute` 之一；其他值显示旗舰图标。菜单会在有值时列出 `description`、`tag`、`contextWindow` 和 `latency`。
+
+## 变体 [#variants]
+
+`compact` 会使用更小、不带标签的按钮。`align="right"` 让菜单与按钮的右边缘对齐。第三个选择器使用自定义列表。
+
+<Preview title="compact、align 与自定义列表">
+  <ModelSelectorVariants />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="ModelSelector" />
+
+## 属性 [#props]
+
+`ModelSelector` 接受 `<button>` 的属性（`value`、`defaultValue` 和 `onChange` 除外）。ref 指向按钮，`className` 合并到按钮上。你的 `onClick` 与 `onKeyDown` 会先执行，并可以调用 `preventDefault()` 来阻止内置处理。
+
+<PropsTable props={PROPS.ModelSelector} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 按钮带有 `aria-haspopup="listbox"` 和 `aria-expanded`，打开时还有 `aria-controls`。它的无障碍名称就是它的内容：所选模型的名称与标签。若需要“模型”之类的名称，请添加 `aria-label`。
+- Enter 与 Space（原生按钮的点击）切换菜单。在关闭状态的按钮上按方向键下或方向键上会打开菜单，并高亮当前所选模型。
+- 菜单打开时，焦点移到列表框（`role="listbox"`，由“Select model”标题命名），高亮的选项通过 `aria-activedescendant` 暴露。选项是 `role="option"`，所选模型带 `aria-selected`。
+- 在列表中：方向键下和上移动并循环；Home 和 End 跳转；Enter 或 Space 选中并关闭；Tab 关闭菜单，焦点随后继续移到按钮之后（先聚焦按钮，但浏览器会接着完成这次 Tab，所以落在下一个可聚焦元素上）；Escape 关闭并把焦点还给按钮。点击外部会关闭，但不会移动焦点。
+- 菜单不是焦点陷阱，也不是模态的。它在按钮下方打开，空间不足时翻到上方。
+- 图标带 `aria-hidden`。菜单里的“Select model”和“N available”是英文，且不可更改。
+
+## 备注 [#notes]
+
+菜单通过 portal 渲染到 `document.body`，并采用按钮最近的 `.motet` 祖先元素的主题，因此不会被 `overflow: hidden` 裁剪。宽度为 316px。非受控模式下，状态从 `defaultValue` 开始，没有则从第一个模型开始。`value` 若匹配不到任何模型，则显示第一个。

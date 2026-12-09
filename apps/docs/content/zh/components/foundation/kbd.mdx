@@ -1,0 +1,37 @@
+---
+title: Kbd
+description: 用于展示键盘快捷键的键帽。
+---
+
+import { KbdDemo } from '@/components/previews/foundation'
+
+`Kbd` 渲染一个样式为键帽的 `<kbd>` 元素，用于在文字、菜单和提示中展示快捷键。它只负责显示按键，不会绑定按键。
+
+## 预览 [#preview]
+
+<Preview title="键帽">
+  <KbdDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Kbd } from 'motet-ui/foundation'
+
+Press <Kbd>⌘</Kbd> <Kbd>K</Kbd> to search.
+```
+
+每个按键使用一个 `Kbd`。要表示组合键，请在它们之间以普通文本加上分隔符（空格或 `+`）。
+
+## 安装 [#install]
+
+<InstallTabs component="Kbd" />
+
+## 属性 [#props]
+
+`Kbd` 没有自己的属性。它接受任意 HTML 元素的属性（包括 `className`）并转发 ref。`Button` 的 `shortcut` 文本就是用它渲染的。
+
+## 无障碍 [#accessibility]
+
+- 它是原生 `<kbd>` 元素，用来把文字标记为键盘输入。不添加 role，也不可聚焦。
+- 不同读屏软件对 `⌘` 之类的符号朗读并不一致。如果快捷键很重要，请在周围文字中写出文字版本，或为控件自行设置 `aria-keyshortcuts`。

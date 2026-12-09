@@ -1,0 +1,76 @@
+---
+title: ChatMessage
+description: 对话中的一轮消息，由带类型的分段组成：文本、推理、工具调用、代码、来源和文件。
+---
+
+import { ChatMessageDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表，推理、工具调用、代码和引用各占一个分段，显示顺序就是你传入的顺序。它组合了 `ThinkingAccordion`、`ToolCallCard`、`CodeBlock` 和 `SourceCitations`；需要在消息之外单独使用其中某个时，可以直接用它们。
+
+## 预览 [#preview]
+
+<Preview title="一轮用户消息与一轮助手消息">
+  <ChatMessageDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { ChatMessage, type ChatMessagePart } from 'motet-ui/ai'
+
+const parts: ChatMessagePart[] = [
+  { type: 'reasoning', status: 'done', durationSeconds: 4, steps: [{ id: '1', label: 'Find the component' }] },
+  { type: 'text', text: 'Pass the turn as parts.' },
+  { type: 'tool', tool: { id: 't1', name: 'search_docs', status: 'success', durationMs: 420 } },
+  { type: 'code', language: 'tsx', filename: 'reply.tsx', code: '<ChatMessage {...message} />' },
+  { type: 'sources', sources },
+]
+
+<ChatMessage id="u1" role="user" content="How do I show a reply?" />
+<ChatMessage
+  id="a1"
+  role="assistant"
+  modelName="Balanced"
+  parts={parts}
+  vote={vote}
+  onVoteChange={setVote}
+  onRegenerate={regenerate}
+/>
+```
+
+分段类型有 `text`、`reasoning`、`tool`、`sources`、`code`、`file` 和 `data`。用户消息只显示其中的 `text` 与 `file` 分段；最常见的单个字符串情形可以直接写 `content="…"`。
+
+文本按纯文本渲染，只保留换行。需要渲染 Markdown 时传入 `renderText`。库里没有对应分段的内容，可以发送 `data` 分段，再在 `renderData` 中绘制。
+
+## 变体 [#variants]
+
+`streaming` 为 true 时，最后一个文本分段会带光标，头像图标会旋转，操作按钮、代码分段和来源则要等回复结束后才出现。下面的示例用定时器逐段送入文本；点击“重播”可以再运行一遍。
+
+<Preview title="streaming">
+  <ChatMessageStreamingDemo />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="ChatMessage" />
+
+## 属性 [#props]
+
+`ChatMessage` 接受 `<div>` 的属性（`id` 与 `content` 除外），并把 ref 转发到根元素。`className` 会合并到根元素上。
+
+<PropsTable props={PROPS.ChatMessage} id="props" />
+
+## 无障碍 [#accessibility]
+
+- `ChatMessage` 没有设置 live region，消息本身也没有 `role`，所以屏幕阅读器不会被告知有新文本到达。若希望流式回复被朗读，请把消息列表放进你自己带 `role="log"`（或 `aria-live="polite"`）的容器里。
+- 流式光标带有 `aria-hidden`。头像和文件标签中的图标都是装饰性的。
+- 操作按钮位于名为“Message actions”的 `role="group"` 中。每个都是原生 `<button>`，带 `aria-label` 和 `title`：Copy、Good response、Bad response、Read aloud 和 Regenerate。评价按钮和朗读按钮是开关，会设置 `aria-pressed`。复制之后，Copy 按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。
+- `streaming` 为 true 时不渲染操作按钮；而且只会渲染你接入的那些：Copy 需要有文本分段，评价按钮需要 `onVoteChange`，朗读需要 `onSpeak`，Regenerate 需要 `onRegenerate`。
+- 推理、工具和来源分段沿用各自组件的键盘操作：每个都是带 `aria-expanded` 的展开按钮。
+
+## 备注 [#notes]
+
+操作按钮的名称、来源开关（“3 sources”）以及工具卡片里的“Arguments”“Output”“Waiting for result…”都是英文且在这里不可更改。推理标签可以用 `reasoningLabels` 替换。`ChatMessage` 不会把 `labels` 转发给工具卡片，因此要本地化工具卡片，请自行渲染：发送一个 `data` 分段，并在 `renderData` 中返回 `<ToolCallCard labels={…} />`。
+
+没有 `steps` 的 `reasoning` 分段会把它的 `text` 显示为一个步骤。没有 `durationSeconds` 的推理分段会被视为耗时未知，标签显示为“Thought”。

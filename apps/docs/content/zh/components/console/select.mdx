@@ -1,0 +1,69 @@
+---
+title: Select
+description: 带标签的按钮，点开后显示选项列表，每项可带等宽备注，支持键盘操作。
+---
+
+import { SelectDemo, SelectFiltered } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`Select` 用于从一个简短的列表里选出一个值：区域、套餐、时区。它的样式与其他控制台控件保持一致，用样式化的菜单取代原生 `<select>`。既可受控，也可非受控。它不是 combobox：不能输入文字来搜索，也不支持多选。
+
+## 预览 [#preview]
+
+用点击打开，或在按钮获得焦点时按 ↓ 键打开。用方向键、Home 和 End 移动，用 Enter 或 Space 选中，用 Escape 关闭。
+
+<Preview title="区域">
+  <SelectDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Select, type SelectOption } from 'motet-ui/console'
+
+const regions: SelectOption[] = [
+  { value: 'us-east', label: 'Virginia', meta: 'us-east-1' },
+  { value: 'eu-central', label: 'Frankfurt', meta: 'eu-central-1' },
+]
+
+<Select label="Region" options={regions} value={region} onChange={setRegion} />
+```
+
+一个选项是 `{ value, label, meta? }`。`meta` 会以等宽字体显示在右侧。没有任何选项与 `value` 匹配时，按钮显示 `placeholder`。
+
+## 变体 [#variants]
+
+`Select` 没有搜索框，但 `options` 只是一个数组：较长的列表请自行收窄它。即使选中的值被过滤出了列表，它依然有效，但按钮此时会显示占位文字，所以请让它保留在列表中。
+
+<Preview title="自行过滤选项">
+  <SelectFiltered />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="Select" />
+
+通过注册表安装时，还会一并安装它所需要的 `portal`、`position`、`scroll-into-view`、`use-escape` 和 `use-outside-click` 这几个小工具。
+
+## 属性 [#props]
+
+`Select` 接受 `<div>` 的属性（`defaultValue` 和 `onChange` 除外）。ref 和 `className` 作用于外层容器；触发器是其中的一个 `<button>`。
+
+<PropsTable props={PROPS.Select} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 触发器是带 `aria-haspopup="listbox"` 和 `aria-expanded` 的 `<button>`，打开时还有 `aria-controls`。`label` 会渲染一个与之关联的 `<label>`，因此按钮的名称就是这个标签。
+- Enter 和 Space（原生点击）可切换菜单。在关闭状态的按钮上按 ↓ 或 ↑ 会打开菜单，并高亮当前选项（没有则是第一项）。
+- 打开时，焦点移到列表框（`role="listbox"`，名称来自 `label`，没有标签时来自 `placeholder`）。高亮的选项通过 `aria-activedescendant` 暴露；选项是 `role="option"`，已选中的带 `aria-selected`。
+- 在列表中：↓ 和 ↑ 移动并循环；Home 和 End 跳到第一项和最后一项；Enter 或 Space 选中并关闭，焦点回到按钮上。鼠标悬停某个选项会高亮它。
+- Escape 会关闭菜单并把焦点还给按钮。Tab 会关闭菜单并把焦点还给按钮，之后浏览器再移向下一个可聚焦元素。点击外部会关闭菜单，但不会移动焦点。
+- 没有按字母跳转：输入字母不会跳到对应选项。选项不能被禁用，也不能分组。
+- `disabled` 的 Select 就是一个被禁用的 `<button>`：无法聚焦，也无法打开。
+- 对勾和下拉箭头图标为 `aria-hidden`。
+
+## 说明 [#notes]
+
+- 菜单会被 portal 到 `document.body`，放在自己的 `.motet` 根元素里，主题取自该 Select 最近的 `.motet` 祖先，所以不会被 `overflow: hidden` 裁剪。它打开时与按钮等宽，位于按钮下方，空间不够时会翻到上方。
+- 菜单会在它所在的面板之上打开，包括 `Modal` 和 `SlideOverDrawer`，因为各个浮层按打开的先后叠放：最后打开的在最上面。
+- 长列表没有虚拟化：菜单高度随选项数量增长。

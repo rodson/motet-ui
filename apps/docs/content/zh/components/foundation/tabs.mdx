@@ -1,0 +1,71 @@
+---
+title: Tabs
+description: 用于切换视图的标签页列表，可带计数。
+---
+
+import { TabsDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Tabs` 只渲染那一排标签以及选中项的下划线，不会渲染或隐藏面板：你需要自己显示与选中值对应的内容。适用于同一事物的并列视图。如果只是紧凑地选择一种模式，请使用 [SegmentedControl](./segmented-control.mdx)。
+
+## 预览 [#preview]
+
+<Preview title="带计数的标签页">
+  <TabsDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { useState } from 'react'
+import { Tabs } from 'motet-ui/foundation'
+
+export function Sections() {
+  const [tab, setTab] = useState<'overview' | 'keys'>('overview')
+  return (
+    <>
+      <Tabs
+        aria-label="Project sections"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'keys', label: 'API keys', count: 3 },
+        ]}
+      />
+      {tab === 'overview' ? <Overview /> : <Keys />}
+    </>
+  )
+}
+```
+
+它对取值类型是泛型的。不传 `value` 时为非受控，从 `defaultValue` 或第一项开始。
+
+```ts
+interface TabItem<T extends string> {
+  value: T
+  label: string
+  count?: number
+}
+```
+
+## 安装 [#install]
+
+<InstallTabs component="Tabs" />
+
+## 属性 [#props]
+
+其他 `<div>` 属性会转发到标签列表上，`className` 也合并到它上面。ref 同样会被转发。
+
+<PropsTable props={PROPS.Tabs} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素是 `role="tablist"`，每个标签是带 `aria-selected` 的 `<button role="tab">`。请用 `aria-label` 或 `aria-labelledby` 为列表命名。
+- 只有选中的标签处于 Tab 顺序中。方向键（左、右、上、下）在标签间移动并会循环；Home 与 End 跳到第一个与最后一个。聚焦标签即选中它（自动激活）。
+- `Tabs` 不设置 `id` 和 `aria-controls`，也不渲染 `tabpanel`。面板由你负责：如果希望它被识别为面板，请为其加上 `role="tabpanel"` 与 `aria-label`。预览中使用的是带标签的 region。
+- 选中已选中的标签不会触发 `onChange`。
+
+## 备注 [#notes]
+
+`count` 以小数字的形式显示在标签文字之后，属于标签文本的一部分，因此会和标签一起被朗读（“API 密钥 3”）。

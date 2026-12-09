@@ -1,0 +1,53 @@
+---
+title: Chat page
+description: A full chat screen with a thread, reasoning, tool calls, code and citations, a composer and a model selector.
+full: true
+---
+
+import { ChatPageBlock } from '@/components/blocks/chat-page'
+import { BlockSource } from '@/components/docs/block-source'
+
+This is the screen most AI products start with, built only from the AI components: a thread of `ChatMessage`s where one answer carries reasoning, a tool call, text, code and sources; a `ModelSelector` in the header; and a `PromptComposer` at the bottom. Sending a message streams a canned reply, the way your own streaming hook would feed it.
+
+## Preview [#preview]
+
+Read the first answer: open the reasoning, the tool call and the sources. Then send a message and watch the reply stream in. The model selector works, and so does Stop.
+
+<Preview title="Chat page" className="items-stretch p-3 sm:p-5">
+  <ChatPageBlock />
+</Preview>
+
+## What it shows [#shows]
+
+- One assistant answer made of `parts`: `reasoning`, `tool`, `text`, `code` and `sources`, in the order a real model emits them.
+- Streaming: the reply is a `ChatMessage` with `streaming` set while text arrives; actions, code and sources stay hidden until it settles, then the finished text is committed to the thread.
+- `PromptComposer` as a controlled input with Enter to send and a Stop button while streaming.
+- `ModelSelector` in `compact` mode, aligned right, and the chosen model's name on each reply.
+- Layout that is yours: a sidebar, a header, a scrolling thread and a pinned composer are ordinary elements around the components. The timer that drives the streaming is created in an effect and cleared in its cleanup.
+
+## Code [#code]
+
+<Tabs items={['chat-page.tsx', 'npm', 'shadcn']}>
+  <Tab value="chat-page.tsx">
+    <BlockSource name="chat-page" />
+  </Tab>
+  <Tab value="npm">
+```bash
+pnpm add motet-ui
+```
+  </Tab>
+  <Tab value="shadcn">
+```bash
+npx shadcn@latest add \
+  https://rodson.github.io/motet-ui/r/chat-message.json \
+  https://rodson.github.io/motet-ui/r/model-selector.json \
+  https://rodson.github.io/motet-ui/r/prompt-composer.json
+```
+  </Tab>
+</Tabs>
+
+The shadcn command also brings in the components these depend on, such as `code-block`, `source-citations`, `thinking-accordion` and `tool-call-card`. With the shadcn install, import from `@/components/motet/<name>` instead of `motet-ui`. See [Getting started](../getting-started.mdx) for the prerequisites.
+
+## Notes [#notes]
+
+The thread and the reply are made up in the file so the page needs no backend. In your app, `turns` come from your store and the streamed text from your SDK: see [AI SDK](../ai-sdk.mdx) for wiring a stream to `ChatMessage`. The message text uses the default renderer, which keeps line breaks only; pass `renderText` to render Markdown.

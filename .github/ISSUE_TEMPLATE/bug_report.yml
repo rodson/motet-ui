@@ -1,0 +1,39 @@
+name: Bug report
+description: Something in motet-ui does not behave as documented
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: A code snippet or a link to a sandbox or repository that shows the problem.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: motet-ui version
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you use it
+      options:
+        - npm package
+        - shadcn registry
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Browser, OS, React version, framework and Tailwind version if relevant.

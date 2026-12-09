@@ -1,0 +1,65 @@
+---
+title: EmptyState
+description: 带虚线边框的面板，含图标、标题、一句说明和操作按钮，用于还没有任何内容的列表或页面。
+---
+
+import { EmptyStateDemo, EmptyStateVariants } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`EmptyState` 填补将来会放内容的位置：刚注册、还没有密钥的账号，没有命中结果的搜索，清零的收件箱。说明缺了什么，并给出能解决问题的那一个操作。
+
+## 预览 [#preview]
+
+创建一个密钥即可离开空状态，删除它又会回来。两者之间的切换是你的代码，不是组件的行为。
+
+<Preview title="首次使用的空状态">
+  <EmptyStateDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { EmptyState } from 'motet-ui/console'
+import { Button } from 'motet-ui/foundation'
+import { Key } from 'lucide-react'
+
+{keys.length === 0 ? (
+  <EmptyState
+    icon={<Key className="h-5 w-5" />}
+    title="No API keys yet"
+    description="Create a key to call the API from your own code."
+    action={<Button onClick={create}>Create key</Button>}
+  />
+) : (
+  <KeyList keys={keys} />
+)}
+```
+
+## 变体 [#variants]
+
+只有 `title` 是必填的。图标、说明或操作没有价值时就去掉；面板放在较小区域内时，用 `className` 调整内边距。
+
+<Preview title="不带图标和操作">
+  <EmptyStateVariants />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="EmptyState" />
+
+## 属性 [#props]
+
+`EmptyState` 接受 `<div>` 的属性（`title` 除外）。ref 和 `className` 作用于根元素。
+
+<PropsTable props={PROPS.EmptyState} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 标题是 `<h4>`，层级是固定的，所以最适合放在标题为 `<h3>` 的区块里；如果你的文档大纲需要别的层级，请自行渲染文字。
+- 图标方块是 `aria-hidden`：它只是装饰，所以必须由标题来传达含义。
+- 面板没有 role，也不是 live region。当它因某个操作而出现（比如删掉了最后一项），不会有任何播报，焦点也会随被移除的元素一起丢失：请把焦点移到合适的位置，读者需要时再自行播报这一变化。
+- 操作按钮就是你传入的内容。`Button` 是带焦点环的原生 `<button>`。
+
+## 说明 [#notes]
+
+`DataTable` 的“No matching records”状态就是用 `EmptyState` 实现的，你可以通过 `emptyState` 替换它。`description` 被限制在易读的宽度内（`max-w-sm`），并居中显示。

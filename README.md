@@ -1,0 +1,118 @@
+**English** | [简体中文](./README.zh-CN.md)
+
+# Motet
+
+Motet is a set of monochrome React components for AI chat surfaces and the developer console around them.
+
+[![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
+[![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
+
+[Documentation](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Changelog](./CHANGELOG.md)
+
+![The Motet docs home page in the Obsidian theme: the headline “The chat and the console, in one voice.”, the install command, and a live chat demo with a reasoning panel](./docs/assets/hero.png)
+
+37 components in three groups, two themes, one set of tokens. Install the compiled package from npm, or copy the source into your project with the shadcn CLI.
+
+## Quick start
+
+### npm
+
+```sh
+pnpm add motet-ui
+```
+
+```tsx
+import 'motet-ui/styles.css'
+import { ChatMessage, MotetProvider } from 'motet-ui'
+```
+
+Render the components inside `MotetProvider` or an element with `className="motet"`. Tailwind is not needed; if your app uses it, it must be v4.
+
+Every module is marked `'use client'`, so a Server Component can render Motet with plain props, but callback and render props (`onCopy`, `renderText`, `onChange`…) have to be passed from a client component of your own ([Server rendering](https://rodson.github.io/motet-ui/en/docs/getting-started/#ssr)).
+
+### shadcn
+
+```sh
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+```tsx
+import { ChatMessage } from '@/components/motet/chat-message'
+<ChatMessage id="q1" role="user" content="What does Motet cover?" />
+```
+
+Needs a shadcn project (`components.json`) on Tailwind v4. The CLI writes the tokens into your global CSS, and the theme follows your app's `.dark` class.
+
+Both routes need React 18 or 19. [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) walks through each one.
+
+## Components
+
+### Foundation
+
+- [`Button`](https://rodson.github.io/motet-ui/en/docs/components/foundation/button/): native button with five variants, five sizes, icons, a keyboard hint and a loading state.
+- [`Input`](https://rodson.github.io/motet-ui/en/docs/components/foundation/input/): text field with a label, hint, error message and an optional icon or trailing content.
+- [`Tabs`](https://rodson.github.io/motet-ui/en/docs/components/foundation/tabs/): tab list with optional counts; arrow keys, Home and End move between tabs.
+- [`Tooltip`](https://rodson.github.io/motet-ui/en/docs/components/foundation/tooltip/): a label on hover or keyboard focus, with an optional shortcut.
+- [`Switch`](https://rodson.github.io/motet-ui/en/docs/components/foundation/switch/): on/off toggle with an optional label and description.
+- [`Slider`](https://rodson.github.io/motet-ui/en/docs/components/foundation/slider/): single-thumb range control with a labelled readout and keyboard support.
+- [`SegmentedControl`](https://rodson.github.io/motet-ui/en/docs/components/foundation/segmented-control/): single-choice control for a few options, generic over the value type.
+- [`Toast`](https://rodson.github.io/motet-ui/en/docs/components/foundation/toast/): controlled message at the bottom of the screen, with an optional action.
+- [`ApiKeyInput`](https://rodson.github.io/motet-ui/en/docs/components/foundation/api-key-input/): masked field for secrets, with reveal and copy buttons.
+- [`Badge`](https://rodson.github.io/motet-ui/en/docs/components/foundation/badge/): pill for a status, a count or a label.
+- [`Kbd`](https://rodson.github.io/motet-ui/en/docs/components/foundation/kbd/): keycap for a keyboard shortcut.
+- [`SurfaceCard`](https://rodson.github.io/motet-ui/en/docs/components/foundation/surface-card/): bordered container on the surface or raised background.
+- [`Typography`](https://rodson.github.io/motet-ui/en/docs/components/foundation/typography/): five text styles, each able to render any element.
+- [`BrandGlyph`](https://rodson.github.io/motet-ui/en/docs/components/foundation/brand-glyph/): the orbital glyph used as the default assistant avatar.
+- [`MotetMark`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-mark/): the Motet logo, drawn in the current colour.
+- [`MotetProvider`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-provider/): the root that applies Motet's styles and a theme to everything inside it.
+
+### AI
+
+- [`ChatMessage`](https://rodson.github.io/motet-ui/en/docs/components/ai/chat-message/): one turn built from typed parts: text, reasoning, tool calls, code, sources and files.
+- [`PromptComposer`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-composer/): auto-growing chat input with mode chips, attachments, and Send, Stop and Voice buttons.
+- [`ThinkingAccordion`](https://rodson.github.io/motet-ui/en/docs/components/ai/thinking-accordion/): a model's reasoning steps, with a thinking state and a done state.
+- [`ToolCallCard`](https://rodson.github.io/motet-ui/en/docs/components/ai/tool-call-card/): one tool call with its status, duration, arguments and result.
+- [`SourceCitations`](https://rodson.github.io/motet-ui/en/docs/components/ai/source-citations/): the sources behind an answer, plus the inline numbered chip that points at one.
+- [`StreamingText`](https://rodson.github.io/motet-ui/en/docs/components/ai/streaming-text/): text that is still arriving, with line breaks kept and an optional trailing cursor.
+- [`CodeBlock`](https://rodson.github.io/motet-ui/en/docs/components/ai/code-block/): code panel with a language header, line numbers, Copy, and an optional Run button with output.
+- [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): button that opens a list of models, each with a description, tag, context window and latency.
+- [`PromptStarterGrid`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-starter-grid/): suggested prompts for an empty chat, as cards or pills.
+- [`CommandPalette`](https://rodson.github.io/motet-ui/en/docs/components/ai/command-palette/): search-and-run dialog for grouped commands, with filtering and keyboard navigation.
+- [`VoiceWave`](https://rodson.github.io/motet-ui/en/docs/components/ai/voice-wave/): voice-mode bar with a waveform, a state label, and mute and end buttons.
+
+### Console
+
+- [`DataTable`](https://rodson.github.io/motet-ui/en/docs/components/console/data-table/): search, sortable columns, filter pills, row selection and pagination, all in the browser.
+- [`MetricCard`](https://rodson.github.io/motet-ui/en/docs/components/console/metric-card/): a label, a figure, an optional change badge, a caption and a bar chart.
+- [`UsageQuotaBar`](https://rodson.github.io/motet-ui/en/docs/components/console/usage-quota-bar/): used and limit figures for a metered quota, changing colour at 75% and 90%.
+- [`AlertBanner`](https://rodson.github.io/motet-ui/en/docs/components/console/alert-banner/): inline notice in four tones, with an optional action and dismiss button.
+- [`Modal`](https://rodson.github.io/motet-ui/en/docs/components/console/modal/): dialog with a title, body and action bar; traps focus, and Escape calls `onClose`.
+- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/en/docs/components/console/slide-over-drawer/): panel on the right edge for details, with the same focus trap and Escape as `Modal`.
+- [`Select`](https://rodson.github.io/motet-ui/en/docs/components/console/select/): button that opens a list of options, each with an optional monospace note.
+- [`Pagination`](https://rodson.github.io/motet-ui/en/docs/components/console/pagination/): previous and next around numbered pages, with an optional “1–10 of 78” range.
+- [`Breadcrumbs`](https://rodson.github.io/motet-ui/en/docs/components/console/breadcrumbs/): the pages above the current one, as links or buttons.
+- [`EmptyState`](https://rodson.github.io/motet-ui/en/docs/components/console/empty-state/): icon, title, sentence and action for a list or page with nothing in it yet.
+
+Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put them together: a chat page, a usage console and API key management.
+
+## How it is built
+
+- Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
+- A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; one small mapping function connects `useChat`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+- No Markdown renderer or syntax highlighter is bundled: pass yours through the `renderText` and `highlight` slots.
+- Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
+- Every component renders on the server without touching `window`, and every module is marked `'use client'`.
+- Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.
+
+## Documentation
+
+The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>.
+
+## Contributing
+
+Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets. This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](./LICENSE) © Rodson Luo

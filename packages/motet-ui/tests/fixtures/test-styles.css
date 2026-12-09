@@ -1,0 +1,9 @@
+/*
+ * Stylesheet for the test environment. Imports the shipped entry and adds only
+ * the utilities the assertions rely on, through `@source inline` so they never
+ * come from a scanned directory and never reach `dist/styles.css`.
+ *
+ * Keep this list to classes an assertion actually uses.
+ */
+@import '../../src/styles/index.css';
+@source inline('p-4 border text-sm font-medium');

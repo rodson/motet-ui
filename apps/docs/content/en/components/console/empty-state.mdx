@@ -1,0 +1,65 @@
+---
+title: EmptyState
+description: A dashed panel with an icon, a title, a sentence and an action, for a list or page that has nothing in it yet.
+---
+
+import { EmptyStateDemo, EmptyStateVariants } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`EmptyState` fills the space where content will be: a new account with no keys, a search with no hits, an inbox at zero. Say what is missing and offer the one action that fixes it.
+
+## Preview [#preview]
+
+Create a key to leave the empty state, delete it to come back. Swapping the two is your code, not the component's.
+
+<Preview title="First-run empty state">
+  <EmptyStateDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { EmptyState } from 'motet-ui/console'
+import { Button } from 'motet-ui/foundation'
+import { Key } from 'lucide-react'
+
+{keys.length === 0 ? (
+  <EmptyState
+    icon={<Key className="h-5 w-5" />}
+    title="No API keys yet"
+    description="Create a key to call the API from your own code."
+    action={<Button onClick={create}>Create key</Button>}
+  />
+) : (
+  <KeyList keys={keys} />
+)}
+```
+
+## Variants [#variants]
+
+Only `title` is required. Leave out the icon, the description or the action when they add nothing, and use `className` to change the padding when the panel sits inside a smaller area.
+
+<Preview title="Without an icon or an action">
+  <EmptyStateVariants />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="EmptyState" />
+
+## Props [#props]
+
+`EmptyState` accepts the attributes of a `<div>` except `title`. The ref and `className` go to the root.
+
+<PropsTable props={PROPS.EmptyState} id="props" />
+
+## Accessibility [#accessibility]
+
+- The title is an `<h4>`. The level is fixed, so it fits best inside a section whose heading is an `<h3>`; if your outline needs another level, render the text yourself.
+- The icon tile is `aria-hidden`: it is decoration, so the title has to carry the meaning.
+- The panel has no role and is not a live region. When it appears because of an action, such as deleting the last item, nothing announces it and focus is lost with the removed element: move focus to a sensible place, and announce the change if the reader needs it.
+- The action is whatever you pass. A `Button` is a native `<button>` with a focus ring.
+
+## Notes [#notes]
+
+`DataTable` uses `EmptyState` for its own "No matching records" state and lets you replace it with `emptyState`. `description` is capped at a readable width (`max-w-sm`) and is centred.

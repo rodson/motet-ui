@@ -1,0 +1,57 @@
+---
+title: PromptStarterGrid
+description: A grid of suggested prompts for an empty chat, as cards or as pills.
+---
+
+import { PromptStarterGridDemo, PromptStarterPills } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`PromptStarterGrid` shows a few suggested prompts on an empty chat. Each starter is a button; clicking it calls `onSelect` with the starter, and what to do next, usually filling the composer, is up to you. `DEFAULT_STARTERS` is neutral example data.
+
+## Preview [#preview]
+
+<Preview title="cards">
+  <PromptStarterGridDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { PromptStarterGrid, type PromptStarter } from 'motet-ui/ai'
+
+const starters: PromptStarter[] = [
+  { id: 'hook', title: 'Build a streaming hook', prompt: 'Write a React hook that…', tag: 'Engineering', icon: 'code' },
+]
+
+<PromptStarterGrid starters={starters} onSelect={(s) => setValue(s.prompt)} />
+```
+
+`icon` is one of `code`, `research`, `design` and `compare`; anything else shows a sparkle.
+
+## Variants [#variants]
+
+`variant="pills"` shows a centred row of small buttons with the icon and title only; the tag and prompt are left out.
+
+<Preview title="pills">
+  <PromptStarterPills />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="PromptStarterGrid" />
+
+## Props [#props]
+
+`PromptStarterGrid` accepts the attributes of a `<div>` except `onSelect` and `children`, forwards its ref and merges `className` onto the root.
+
+<PropsTable props={PROPS.PromptStarterGrid} id="props" />
+
+## Accessibility [#accessibility]
+
+- Every starter is a native `<button type="button">`: Tab focuses it and Enter or Space activates it, with a visible focus ring. The group itself is a plain `<div>` with no role.
+- In cards the accessible name is the tag, the title and the prompt preview together; in pills it is the title. The icons and the arrow are `aria-hidden`.
+- The two-line clamp on the prompt in cards is visual only; the full prompt is in the DOM and read in full.
+
+## Notes [#notes]
+
+The component has no state and no hooks, and its source carries no `'use client'` directive. The `onSelect` handler still has to live in a client component.

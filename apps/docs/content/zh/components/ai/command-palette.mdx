@@ -1,0 +1,70 @@
+---
+title: CommandPalette
+description: 模态的搜索并执行面板，用于分组命令，支持过滤与键盘导航。
+---
+
+import { CommandPaletteDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`CommandPalette` 是一个模态对话框，包含搜索框和分组的命令列表。它是受控的：何时打开由你决定，用哪个快捷键打开也由你绑定。适用于全局操作，例如新建对话、切换模型或更改主题。
+
+## 预览 [#preview]
+
+点击按钮打开，输入文字过滤（试试 "theme"），用方向键和 Enter 操作，按 Escape 关闭。
+
+<Preview title="打开、过滤、执行">
+  <CommandPaletteDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { CommandPalette, type CommandItem } from 'motet-ui/ai'
+
+const [open, setOpen] = useState(false)
+
+useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault()
+      setOpen(true)
+    }
+  }
+  window.addEventListener('keydown', onKey)
+  return () => window.removeEventListener('keydown', onKey)
+}, [])
+
+const items: CommandItem[] = [
+  { id: 'new', group: 'Chat', label: 'New chat', hint: 'N', onSelect: newChat },
+  { id: 'dark', group: 'Appearance', label: 'Switch to dark theme', onSelect: goDark },
+]
+
+<CommandPalette open={open} onOpenChange={setOpen} items={items} />
+```
+
+如代码所示，组件本身不绑定任何按键。输入文字会按 label、group 和 `hint` 过滤，不区分大小写，并保持分组。选中某个命令（点击或按 Enter）会执行它的 `onSelect`，随后调用 `onOpenChange(false)` 关闭面板。
+
+## 安装 [#install]
+
+<InstallTabs component="CommandPalette" />
+
+## 属性 [#props]
+
+`CommandPalette` 只接受下面这些属性，也不渲染外层包裹元素，因此没有 ref，也没有 `className`。
+
+<PropsTable props={PROPS.CommandPalette} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 面板是 `role="dialog"`，带 `aria-modal="true"`，名称固定为“Command palette”。它通过 portal 渲染到 `document.body`，页面其余部分不会被设为 inert。
+- 焦点被困在面板内：打开时移到搜索框，Tab 与 Shift+Tab 在面板内循环，关闭后焦点回到打开之前所在的元素。
+- 按 Escape 关闭面板。同时有多个浮层时，只有最上层的会响应。点击背景和关闭按钮（“Close command palette”）也会关闭。
+- 搜索框是 `role="combobox"`，带 `aria-autocomplete="list"`、指向列表的 `aria-controls`、`aria-expanded`，以及指向高亮行的 `aria-activedescendant`。它的名称取自 `placeholder`。
+- 列表是名为“Commands”的 `role="listbox"`。每个分组是由其标题命名的 `role="group"`，每条命令是 `role="option"`，高亮的那条带 `aria-selected`。焦点始终留在搜索框。
+- 方向键下和方向键上移动高亮并循环；Home 和 End 跳到第一行和最后一行；Enter 执行高亮的命令。输入法正在组词时，这些按键会被忽略。指针移到某行上会高亮它。
+- 没有匹配项时，列表会被 `role="status"` 元素中的 `emptyText` 取代。底部的按键提示带 `aria-hidden`。
+- “Command palette”“Commands”“Close command palette”以及底部提示（“Navigate”“Select”“Close”）是英文，且不可更改；`placeholder` 和 `emptyText` 由你设置。
+
+## 备注 [#notes]
+
+对话框只在 `open` 时挂载，所以每次打开时查询词和高亮行都会重置。portal 会复制你渲染 `CommandPalette` 位置上最近的 `.motet` 祖先元素的主题，因此请把它渲染在 Motet 根元素之内。

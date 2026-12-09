@@ -1,0 +1,54 @@
+/*
+ * Motet stylesheet entry. Compiled to `dist/styles.css` by
+ * `scripts/build-styles.mjs`; tests import it through `tests/fixtures/test-styles.css`,
+ * so both go through the same PostCSS pipeline (`@tailwindcss/postcss` +
+ * `scripts/scope-styles.mjs`).
+ *
+ * Motet emits into `components`, through sublayers named `components.motet-*`,
+ * plus one layer of its own after `utilities`, `motet-states`. `theme`, `base`
+ * and `utilities` are left entirely to the host, which matters more than it
+ * looks:
+ *
+ * - A host's Tailwind declares its own `base` (preflight) and `utilities`.
+ *   Anything Motet put directly in `base` would lose to the host's `base`, and
+ *   anything in `utilities` would be the tie the design says the host must win.
+ * - Declarations in a layer beat declarations in that layer's sublayers, so
+ *   `components.motet-*` also cannot be clobbered by a host's bare `base`.
+ *
+ * Sublayer order inside `components`, and why:
+ *   motet-preflight → motet-theme → motet-tokens → motet-base → (motet)
+ * The last one holds the library's utilities, so a component's utility class
+ * still beats the defaults below it.
+ *
+ * `motet-states` holds the state-variant utilities (`hover:`, `focus-within:`,
+ * `disabled:` …), moved there by `scripts/scope-styles.mjs`. Ranking after
+ * `utilities`, a state still applies when the host compiled the same base
+ * utility for another element. Purely responsive or environment variants
+ * (`sm:`, `dark:` …) stay in `components.motet`, below host utilities.
+ *
+ * Consumers import `motet-ui/styles.css` once and put `className="motet"` (or
+ * `<MotetProvider>`) on the root element.
+ */
+@layer theme, base, components, utilities, motet-states;
+@layer
+  components.motet-preflight,
+  components.motet-theme,
+  components.motet-tokens,
+  components.motet-base,
+  components.motet;
+
+@import 'tailwindcss/theme.css' layer(components.motet-theme);
+@import 'tailwindcss/preflight.css' layer(components.motet-preflight);
+@import './tokens.css' layer(components.motet-tokens);
+@import './base.css' layer(components.motet-base);
+/* `source(none)` turns off Tailwind's directory scanning (its base is the
+ * process cwd, so it would pick up `tests/`, the docs app, or whatever happens
+ * to sit in a consumer's tree). Only the explicit glob below — resolved against
+ * this file — feeds the compiler. */
+@import 'tailwindcss/utilities.css' layer(components.motet) source(none);
+
+@source '../**/*.tsx';
+/* Prop names in component source can be picked up as candidates; this list blocks
+ * ones that would emit real utilities. */
+@source not inline('container');
+@source not inline('outline');

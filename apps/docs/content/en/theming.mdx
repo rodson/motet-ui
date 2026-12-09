@@ -1,0 +1,139 @@
+---
+title: Theming
+description: Obsidian and Paper, the --mt-* tokens behind them, and how to override them without fighting the cascade.
+---
+
+import { ThemeSampler, TokenOverride } from '@/components/previews/guides'
+
+Motet has two themes: **Obsidian**, dark and the default, and **Paper**, light. They are the same set of `--mt-*` tokens with different values, so every component switches with them, and so does anything you build on the tokens yourself.
+
+<Preview theme="obsidian" title="Obsidian">
+  <ThemeSampler />
+</Preview>
+
+<Preview theme="paper" title="Paper">
+  <ThemeSampler />
+</Preview>
+
+## Choosing a theme [#choosing]
+
+In the npm package the theme is an attribute on the Motet root, `data-mt-theme="obsidian"` or `"paper"`. A root without the attribute is Obsidian. `MotetProvider` sets the same attribute from its `theme` prop.
+
+```tsx
+<div className="motet" data-mt-theme="paper">…</div>
+
+<MotetProvider theme="paper">…</MotetProvider>
+```
+
+- **Set it from wherever your app keeps its theme.** It is a plain attribute, so a server render can write it and there is nothing to hydrate.
+- **Roots can nest.** Each root chooses its own theme: a Paper root inside an Obsidian page is Paper. A nested root without the attribute is Obsidian, not its parent's theme.
+- **Overlays follow their root.** Modals, drawers, popovers and toasts render in a portal and copy the theme of the root that opened them.
+- **Native controls match.** Each theme also sets `color-scheme`, so scrollbars and form controls inside the root are dark or light with it.
+
+### In a shadcn install [#shadcn]
+
+The registry writes the tokens into your global CSS the shadcn way: Paper on `:root` and Obsidian on `.dark`. Motet components then follow your app's `.dark` class together with the rest of your shadcn components, and `data-mt-theme` does nothing.
+
+```css title="app/globals.css (written by the CLI)"
+:root {
+  --mt-bg-canvas: #ffffff;
+  --mt-text-primary: #0d0d0d;
+  /* …the rest of Paper */
+}
+
+.dark {
+  --mt-bg-canvas: #09090b;
+  --mt-text-primary: #f5f5f7;
+  /* …the rest of Obsidian */
+}
+```
+
+Because `.dark` is an ordinary class selector, it also works on part of a page: wrap a panel in `<div className="dark">` and it is Obsidian inside an otherwise light app.
+
+## Tokens [#tokens]
+
+Every token is a custom property declared on the Motet root, so it only exists inside one. Outside a Motet root, `var(--mt-bg-canvas)` resolves to nothing.
+
+| Group    | Tokens                                                                                                                                                                                                                      | Used for                                       |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Surfaces | `--mt-bg-canvas` `--mt-bg-sidebar` `--mt-bg-surface` `--mt-bg-elevated` `--mt-bg-subtle` `--mt-bg-hover` `--mt-bg-active` `--mt-bg-composer` `--mt-bg-user-bubble` `--mt-bg-code` `--mt-bg-code-header`                     | Backgrounds, from the page up to raised panels |
+| Borders  | `--mt-border-subtle` `--mt-border-default` `--mt-border-strong`                                                                                                                                                             | Hairlines, outlines and focus rings            |
+| Text     | `--mt-text-primary` `--mt-text-secondary` `--mt-text-tertiary` `--mt-text-muted`                                                                                                                                            | Body text down to placeholders                 |
+| Accent   | `--mt-accent-solid` `--mt-accent-solid-hover` `--mt-accent-solid-fg`                                                                                                                                                        | Primary buttons and selected states            |
+| Status   | `--mt-status-success` `--mt-status-warning` `--mt-status-danger` `--mt-status-reasoning`, each with a `-bg` twin                                                                                                            | Badges, alerts, tool results and reasoning     |
+| Effects  | `--mt-shadow-composer` `--mt-shadow-popover` `--mt-dot-grid` `--mt-shimmer-base` `--mt-shimmer-peak`                                                                                                                        | Shadows, the dot grid and the thinking shimmer |
+
+Build your own pieces on the same tokens and they change theme with Motet:
+
+```tsx
+<div className="motet">
+  <aside className="border-r border-[var(--mt-border-subtle)] bg-[var(--mt-bg-sidebar)]">…</aside>
+</div>
+```
+
+## Overriding tokens [#overriding]
+
+Declare the tokens you want to change on `.motet`, in CSS that is **not inside any `@layer`**:
+
+```css title="app/globals.css"
+@import 'tailwindcss';
+@import 'motet-ui/styles.css';
+
+/* Outside any @layer: applies to both themes. */
+.motet {
+  --mt-accent-solid: #5b5bd6;
+  --mt-accent-solid-hover: #4c4cc4;
+  --mt-accent-solid-fg: #ffffff;
+}
+
+/* Paper only. */
+.motet[data-mt-theme='paper'] {
+  --mt-bg-canvas: #fbfbf9;
+}
+```
+
+<Preview title="Accent override">
+  <TokenOverride />
+</Preview>
+
+Why unlayered: Motet declares its tokens inside a cascade layer, `components.motet-tokens`. Between layers, the order of the layers decides and specificity does not count, and CSS outside any layer beats them all.
+
+| Where you write the override               | Result                                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Outside any layer                          | Wins                                                                                         |
+| `@layer components` or `@layer utilities`  | Wins: both rank above Motet's sublayers                                                      |
+| `@layer base` or `@layer theme`            | **Loses**: both rank below `components`, so Motet's own value stays and nothing tells you    |
+
+A rule on `.motet` changes both themes, since unlayered CSS also beats Motet's Paper block. To change one theme, target it: `.motet[data-mt-theme='paper']` for Paper, `.motet:not([data-mt-theme='paper'])` for Obsidian (a root without the attribute is Obsidian too).
+
+Tokens inherit, so an override on a wrapper inside a root changes only that part of the page. Overlays opened from there render in a portal on `document.body`, outside the wrapper, and keep the root's values; put overrides that overlays need on `.motet` itself.
+
+For a one-off change to a single component, pass `className`. Your Tailwind utilities rank above Motet's own:
+
+```tsx
+<Button className="rounded-full px-6">Deploy</Button>
+```
+
+State styles are the exception: Motet's hover, focus, active and disabled styles rank above your utilities. A plain utility such as `bg-zinc-800` changes the resting look; to change a state, pass the same variant (`hover:bg-zinc-700`), which replaces Motet's own. A different variant on the same property needs the `!` modifier. Input, ApiKeyInput, Select, Slider and DataTable put `className` on an outer element, where a variant does not reach their inner hover and focus styles; set the tokens those styles read instead. Their borders and rings read `--mt-border-default` at rest, `--mt-border-strong` on hover and for focus rings, and `--mt-text-primary` on focus or when open (it is also the text colour), as in `className="[--mt-border-strong:#5b5bd6]"`.
+
+Utilities still win on Motet's few responsive layout switches too, with one consequence: a utility such as `flex-row` on one of them forces a single layout at every width and takes the responsive behaviour away. To change the breakpoint, write CSS. [Stylesheet order](./getting-started.mdx#layer-order) explains why.
+
+### Tailwind's theme variables [#tailwind-variables]
+
+The npm stylesheet also declares, on `.motet`, the Tailwind theme variables its own utilities read: `--spacing`, `--text-*`, `--font-*` (with `--font-weight-*`), `--radius-*`, `--leading-*`, `--tracking-*`, `--container-*`, `--blur-*`, `--animate-*`, `--color-black` and Tailwind's `--default-*` font and transition variables. Inside a Motet root they take the place of your `@theme` values, so a utility of yours that reads one gets Motet's: if your app sets `--spacing: 0.3rem`, `p-4` measures 16px inside the root and 19.2px outside it. To use your value inside Motet too, redeclare it on `.motet` outside any layer, as with a token. Motet's own components then scale with it.
+
+```css title="app/globals.css"
+/* Outside any @layer. */
+.motet {
+  --spacing: 0.3rem;
+}
+```
+
+## What not to do [#dont]
+
+- **Don't put overrides in `@layer base`.** They lose to Motet's declarations without any warning (see the table above).
+- **Don't put the `motet` class on `<html>` or `<body>` in an app with styles of its own.** Motet's reset ranks above your `base` layer, so on `<html>` it resets the element styles of your whole page.
+- **Don't read `--mt-*` outside a Motet root.** The tokens are not defined there. If the rest of the page needs a value, copy it into a variable of your own.
+- **Don't mix the two switches.** `data-mt-theme` themes the npm package and `.dark` themes a registry install; each does nothing in the other.
+- **Don't restyle Motet through its internal class names or DOM structure.** They are not part of the API and can change in any release. Use tokens and `className`.
+- **Don't reach for `!important` first.** Your utilities already beat Motet's base styles, and the same variant in `className` (`hover:…`) replaces Motet's style for that state; only a different variant on a state Motet styles needs `!`. If one does not win, check the [stylesheet order](./getting-started.mdx#layer-order).

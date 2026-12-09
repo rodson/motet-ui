@@ -1,0 +1,52 @@
+---
+title: Switch
+description: An on/off toggle with an optional label and description.
+---
+
+import { SwitchDemo, SwitchSizes } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Switch` is a setting that takes effect immediately: stream responses, enable notifications. For a choice that is submitted with a form, prefer a checkbox. The whole row, label and description included, is the click target.
+
+## Preview [#preview]
+
+<Preview title="Controlled">
+  <SwitchDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Switch } from 'motet-ui/foundation'
+
+<Switch label="Stream responses" checked={on} onCheckedChange={setOn} />
+<Switch label="Notifications" description="Email me about failures." defaultChecked />
+```
+
+Pass `checked` to control it or `defaultChecked` to leave it uncontrolled. It calls `onCheckedChange` with the new state.
+
+To veto a change, call `event.preventDefault()` in your own `onClick`. The switch then does not toggle.
+
+## Variants [#variants]
+
+<Preview title="size and disabled">
+  <SwitchSizes />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Switch" />
+
+## Props [#props]
+
+`Switch` is a `<button>` and accepts its attributes, except `role`, `onChange` and `defaultChecked`. `type` defaults to `"button"`. `className` is merged onto the button, and `ref` is forwarded to it.
+
+<PropsTable props={PROPS.Switch} id="props" />
+
+## Accessibility [#accessibility]
+
+- It is a `<button role="switch">` with `aria-checked`. Space and Enter toggle it, and it shows a visible focus ring.
+- `label` and `description` are inside the button, so together they are its accessible name.
+- With no `label` the switch has no name. Pass `aria-label` (it is forwarded to the button).
+- `disabled` sets the native attribute and removes it from the tab order.
+- The track and thumb are `aria-hidden`; state is conveyed by `aria-checked`, not by position or colour alone.

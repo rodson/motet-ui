@@ -1,0 +1,218 @@
+import type { DemoPhase } from './demo'
+import { NPM_INSTALL, shadcnInstall } from './install'
+
+/**
+ * Copy for the home page, in both locales. The docs pages themselves are MDX
+ * under `content/<lang>/`; the home page is a React page, so its strings live
+ * here. Component and theme names stay in English in both.
+ */
+
+// The hero shows the same commands as the docs' install tabs (`lib/install.ts`).
+export { NPM_INSTALL }
+export const SHADCN_INSTALL = shadcnInstall('chat-message')
+
+export interface ComponentGroup {
+  id: 'foundation' | 'ai' | 'console'
+  title: string
+  description: string
+  components: string[]
+}
+
+export interface HomeCopy {
+  eyebrow: string
+  title: string
+  lede: string
+  detail: string
+  getStarted: string
+  github: string
+  docs: string
+  install: { npm: string; shadcn: string; copy: string; copied: string; label: string }
+  demo: {
+    heading: string
+    sub: string
+    live: string
+    replay: string
+    theme: string
+    empty: string
+    placeholder: string
+    caption: string
+    status: Record<DemoPhase, string>
+    scoreTitle: string
+    score: { phase: Exclude<DemoPhase, 'idle'>; components: string; text: string }[]
+  }
+  groups: { heading: string; sub: string; browse: string; items: ComponentGroup[] }
+  footer: string
+}
+
+const FOUNDATION = [
+  'Button',
+  'Input',
+  'Tabs',
+  'Tooltip',
+  'Switch',
+  'Slider',
+  'SegmentedControl',
+  'Toast',
+  'ApiKeyInput',
+  'Badge',
+  'Kbd',
+]
+const AI = [
+  'ChatMessage',
+  'PromptComposer',
+  'ThinkingAccordion',
+  'ToolCallCard',
+  'SourceCitations',
+  'CodeBlock',
+  'StreamingText',
+  'ModelSelector',
+  'CommandPalette',
+  'VoiceWave',
+]
+const CONSOLE = [
+  'DataTable',
+  'MetricCard',
+  'UsageQuotaBar',
+  'AlertBanner',
+  'Modal',
+  'SlideOverDrawer',
+  'Select',
+  'Pagination',
+  'Breadcrumbs',
+  'EmptyState',
+]
+
+const en: HomeCopy = {
+  eyebrow: 'v0.1 · MIT · React 18 and 19',
+  title: 'The chat and the console, in one voice.',
+  lede: 'Monochrome React components for AI chat surfaces and the developer console around them.',
+  detail:
+    'Obsidian and Paper themes, typed props, SSR-safe. Install the package, or copy the source with shadcn.',
+  getStarted: 'Get started',
+  github: 'GitHub',
+  docs: 'Docs',
+  install: { npm: 'npm', shadcn: 'shadcn', copy: 'Copy', copied: 'Copied', label: 'Install' },
+  demo: {
+    heading: 'A whole turn, built from parts.',
+    sub: 'This conversation is scripted and runs in your browser. Every piece of it is a Motet component you can install.',
+    live: 'Live demo',
+    replay: 'Replay',
+    theme: 'Theme',
+    empty: 'A scripted turn, rendered with Motet components.',
+    placeholder: 'Ask about streaming, tools or citations…',
+    caption: 'Scripted demo. Nothing leaves your browser.',
+    status: {
+      idle: 'Waiting',
+      typing: 'Typing',
+      thinking: 'Thinking',
+      tool: 'Calling a tool',
+      citations: 'Answering',
+      done: 'Done',
+    },
+    scoreTitle: 'What you are watching',
+    score: [
+      { phase: 'typing', components: 'PromptComposer', text: 'The question is typed and sent.' },
+      { phase: 'thinking', components: 'ThinkingAccordion', text: 'Reasoning steps stream in.' },
+      { phase: 'tool', components: 'ToolCallCard', text: 'A tool runs, with its arguments and result.' },
+      {
+        phase: 'citations',
+        components: 'ChatMessage · InlineCitation',
+        text: 'The answer streams, citing as it goes.',
+      },
+      { phase: 'done', components: 'SourceCitations · CodeBlock', text: 'Sources and code settle in.' },
+    ],
+  },
+  groups: {
+    heading: 'Three groups. One visual language.',
+    sub: 'Primitives, AI-native widgets and the console around them share the same tokens, spacing and motion.',
+    browse: 'Browse the docs',
+    items: [
+      {
+        id: 'foundation',
+        title: 'Foundation',
+        description: 'Buttons, inputs, tabs, tooltips and toasts: the primitives everything else is built from.',
+        components: FOUNDATION,
+      },
+      {
+        id: 'ai',
+        title: 'AI',
+        description: 'Messages, reasoning, tool calls, citations, code and voice: the surface people talk to.',
+        components: AI,
+      },
+      {
+        id: 'console',
+        title: 'Console',
+        description: 'Usage, quotas, tables and dialogs: the dashboard developers live in.',
+        components: CONSOLE,
+      },
+    ],
+  },
+  footer: 'Released under the MIT License.',
+}
+
+const zh: HomeCopy = {
+  eyebrow: 'v0.1 · MIT · React 18 / 19',
+  title: '对话与控制台，同一种声音。',
+  lede: '面向 AI 对话界面及其开发者控制台的黑白极简 React 组件库。',
+  detail: 'Obsidian 与 Paper 双主题，类型完整，支持 SSR。可以通过 npm 安装，也可以用 shadcn 直接复制源码。',
+  getStarted: '开始使用',
+  github: 'GitHub',
+  docs: '文档',
+  install: { npm: 'npm', shadcn: 'shadcn', copy: '复制', copied: '已复制', label: '安装' },
+  demo: {
+    heading: '一轮完整对话，由组件拼成。',
+    sub: '这段对话是预先编排的脚本，完全在你的浏览器里运行。其中每一部分都是可以直接安装的 Motet 组件。',
+    live: '实时演示',
+    replay: '重播',
+    theme: '主题',
+    empty: '一段预先编排的对话，由 Motet 组件渲染。',
+    placeholder: '问问流式输出、工具调用或引用…',
+    caption: '脚本演示，数据不会离开你的浏览器。',
+    status: {
+      idle: '等待中',
+      typing: '输入中',
+      thinking: '思考中',
+      tool: '调用工具',
+      citations: '回答中',
+      done: '完成',
+    },
+    scoreTitle: '你正在看到的',
+    score: [
+      { phase: 'typing', components: 'PromptComposer', text: '输入并发送问题。' },
+      { phase: 'thinking', components: 'ThinkingAccordion', text: '推理步骤逐条出现。' },
+      { phase: 'tool', components: 'ToolCallCard', text: '调用工具，展示参数与结果。' },
+      { phase: 'citations', components: 'ChatMessage · InlineCitation', text: '回答流式输出，并随文标注引用。' },
+      { phase: 'done', components: 'SourceCitations · CodeBlock', text: '引用来源与代码块最后呈现。' },
+    ],
+  },
+  groups: {
+    heading: '三组组件，一套视觉语言。',
+    sub: '基础组件、AI 原生组件和围绕它们的控制台组件，共享同一套设计令牌、间距与动效。',
+    browse: '浏览文档',
+    items: [
+      {
+        id: 'foundation',
+        title: '基础',
+        description: '按钮、输入框、标签页、提示与通知：其余一切都建立在这些基础组件之上。',
+        components: FOUNDATION,
+      },
+      {
+        id: 'ai',
+        title: 'AI',
+        description: '消息、推理、工具调用、引用、代码与语音：用户与模型对话的界面。',
+        components: AI,
+      },
+      {
+        id: 'console',
+        title: '控制台',
+        description: '用量、配额、数据表格与对话框：开发者每天打交道的后台。',
+        components: CONSOLE,
+      },
+    ],
+  },
+  footer: '基于 MIT 许可证发布。',
+}
+
+export function getHomeCopy(lang: string): HomeCopy {
+  return lang === 'zh' ? zh : en
+}

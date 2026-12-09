@@ -1,0 +1,78 @@
+---
+title: SourceCitations
+description: A collapsible list of the sources behind an answer, plus the inline numbered chip that points at one.
+---
+
+import { SourceCitationsDemo, InlineCitationDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`SourceCitations` shows where an answer came from: a button with the source count and the first few domains, which opens a grid of linked cards. `InlineCitation`, documented below, is the small numbered chip you place inside the answer text. They are separate components, joined only by your data.
+
+## Preview [#preview]
+
+Open the list, then follow a link. The cards open in a new tab.
+
+<Preview title="Collapsed, then expanded">
+  <SourceCitationsDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { SourceCitations, type CitationSource } from 'motet-ui/ai'
+
+const sources: CitationSource[] = [
+  { id: 's1', title: 'Message parts', url: 'https://example.org/docs/parts', snippet: 'A message is a list of typed parts.' },
+]
+
+<SourceCitations sources={sources} />
+```
+
+Collapsed, the component shows the toggle and up to three domain chips; a chip opens the list rather than following a link. Expanded, every source is a card with its number, domain, title and `snippet`. The domain is `domain` when given, otherwise the host of `url` without `www.`. A `url` that starts with `javascript:`, `data:` or `vbscript:` is not put in `href`, because model output can contain arbitrary links. `ChatMessage` renders this for a `sources` part and skips it when the list is empty.
+
+## Variants [#variants]
+
+`InlineCitation` is a small chip for use inside text. It is a button; it does nothing until you give it an `onClick`, for example to scroll to or open the matching source. `index` is the number shown and also the name; `label` replaces the shown text only.
+
+<Preview title="InlineCitation">
+  <InlineCitationDemo />
+</Preview>
+
+```tsx
+import { InlineCitation } from 'motet-ui/ai'
+
+<p>
+  Messages are lists of typed parts<InlineCitation index={1} onClick={() => open('s1')} />.
+</p>
+```
+
+`InlineCitation` accepts the attributes of a `<button>` except `children`, forwards its ref and merges `className`. `type` defaults to `"button"`.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `index` | `number` (required) | The number shown in the chip and in its accessible name, "Source 1". |
+| `label` | `string` | Replaces the text shown in the chip. The accessible name stays "Source N". |
+
+## Install [#install]
+
+<InstallTabs component="SourceCitations" />
+
+`InlineCitation` ships in the same file, so this one command installs both.
+
+## Props [#props]
+
+`SourceCitations` accepts the attributes of a `<div>`, forwards its ref and merges `className` onto the root.
+
+<PropsTable props={PROPS.SourceCitations} id="props" />
+
+## Accessibility [#accessibility]
+
+- The toggle is a native button with `aria-expanded` and `aria-controls` pointing at the card list. Its name is the count, such as "3 sources" or "1 source". The overlapping letter avatars are `aria-hidden`.
+- Each card is a link (`<a>`) to the source, so Tab and Enter work. All cards open in a new tab with `rel="noreferrer noopener"`. Nothing announces the new tab; the arrow icon is `aria-hidden`. The numbers on the cards are `aria-hidden` too.
+- The collapsed domain chips are buttons that open the list. They are named by the domain.
+- `InlineCitation` has the fixed `aria-label` "Source N", which wins over its visible text, but you can override it by passing your own `aria-label`.
+- "source" and "sources" and "Source N" are English and fixed.
+
+## Notes [#notes]
+
+There is no controlled mode: `defaultExpanded` only sets the first state. The component carries a `'use client'` directive, because it holds the expanded state.

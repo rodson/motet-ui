@@ -1,0 +1,37 @@
+---
+title: Kbd
+description: A keycap for showing a keyboard shortcut.
+---
+
+import { KbdDemo } from '@/components/previews/foundation'
+
+`Kbd` renders a `<kbd>` element styled as a keycap. Use it in text, menus and tooltips to show a shortcut. It displays a key; it does not bind one.
+
+## Preview [#preview]
+
+<Preview title="Keycaps">
+  <KbdDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Kbd } from 'motet-ui/foundation'
+
+Press <Kbd>⌘</Kbd> <Kbd>K</Kbd> to search.
+```
+
+Use one `Kbd` per key. To show a combination, put separators (a space or a `+`) between them as plain text.
+
+## Install [#install]
+
+<InstallTabs component="Kbd" />
+
+## Props [#props]
+
+`Kbd` has no props of its own. It accepts every attribute of an HTML element, including `className`, and forwards its ref. `Button` renders its `shortcut` text with it.
+
+## Accessibility [#accessibility]
+
+- It is the native `<kbd>` element, which marks the text as keyboard input. It adds no role and is not focusable.
+- Symbols such as `⌘` are not read consistently by every screen reader. If the shortcut matters, put the plain-word version in the surrounding text or give the control an `aria-keyshortcuts` of its own.

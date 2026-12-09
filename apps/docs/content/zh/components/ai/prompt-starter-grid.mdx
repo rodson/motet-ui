@@ -1,0 +1,57 @@
+---
+title: PromptStarterGrid
+description: 空白聊天中的建议提示词网格，可用卡片或胶囊两种形式。
+---
+
+import { PromptStarterGridDemo, PromptStarterPills } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`PromptStarterGrid` 在空白聊天中展示几条建议的提示词。每个起点都是一个按钮；点击它会以该起点调用 `onSelect`，之后做什么（通常是填入输入框）由你决定。`DEFAULT_STARTERS` 只是中性的示例数据。
+
+## 预览 [#preview]
+
+<Preview title="cards">
+  <PromptStarterGridDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { PromptStarterGrid, type PromptStarter } from 'motet-ui/ai'
+
+const starters: PromptStarter[] = [
+  { id: 'hook', title: 'Build a streaming hook', prompt: 'Write a React hook that…', tag: 'Engineering', icon: 'code' },
+]
+
+<PromptStarterGrid starters={starters} onSelect={(s) => setValue(s.prompt)} />
+```
+
+`icon` 取 `code`、`research`、`design` 和 `compare` 之一；其他值显示星花图标。
+
+## 变体 [#variants]
+
+`variant="pills"` 显示一行居中的小按钮，只有图标和标题，不含标签和提示词。
+
+<Preview title="pills">
+  <PromptStarterPills />
+</Preview>
+
+## 安装 [#install]
+
+<InstallTabs component="PromptStarterGrid" />
+
+## 属性 [#props]
+
+`PromptStarterGrid` 接受 `<div>` 的属性（`onSelect` 和 `children` 除外），转发 ref，并把 `className` 合并到根元素上。
+
+<PropsTable props={PROPS.PromptStarterGrid} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 每个起点都是原生 `<button type="button">`：Tab 聚焦，Enter 或 Space 触发，并有可见的焦点环。整个分组本身是没有 role 的普通 `<div>`。
+- 卡片的无障碍名称由标签、标题和提示词预览共同构成；胶囊的名称是标题。图标和箭头都带 `aria-hidden`。
+- 卡片中提示词的两行截断只是视觉效果；完整的提示词仍在 DOM 中，会被完整朗读。
+
+## 备注 [#notes]
+
+组件没有状态也不使用 hook，其源码不含 `'use client'` 指令。`onSelect` 处理函数仍需放在客户端组件中。

@@ -1,0 +1,53 @@
+---
+title: MotetProvider
+description: 作用域根元素，为其内部的一切应用 Motet 的样式与主题。
+---
+
+import { MotetProviderDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+Motet 的样式与令牌只在带有 `motet` 类的元素内生效。`MotetProvider` 就是这样一个元素：它是一个 `<div>`，会添加该类并设置 `data-mt-theme`。在组件树顶部使用一次，或包裹任何需要使用其他主题的局部区域即可。它等同于自己写 `<div className="motet" data-mt-theme="paper">`。
+
+## 预览 [#preview]
+
+<Preview title="切换作用域的主题">
+  <MotetProviderDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import 'motet-ui/styles.css'
+import { MotetProvider } from 'motet-ui/foundation'
+
+export function App() {
+  return (
+    <MotetProvider theme="paper" className="min-h-screen">
+      <Chat />
+    </MotetProvider>
+  )
+}
+```
+
+根元素可以嵌套，且各自选择自己的主题。没有设置 `theme` 的嵌套根元素是 Obsidian，而不是父级的主题。主题与令牌的完整说明请见[主题](../../theming.mdx)。
+
+## 安装 [#install]
+
+<InstallTabs component="MotetProvider" />
+
+## 属性 [#props]
+
+`MotetProvider` 接受 `<div>` 的全部属性。`className` 会合并在 `motet` 之后。`data-mt-theme` 由 `theme` 设置且最后应用，因此无法通过其他属性覆盖。
+
+<PropsTable props={PROPS.MotetProvider} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 它渲染的是没有 role、标签和焦点行为的普通 `<div>`，不会改变无障碍树。
+- 对比度来自主题令牌。如果你覆盖了 `--mt-*` 的值，请检查所改动配对的对比度。
+
+## 备注 [#notes]
+
+- 可以放心在服务端渲染：它没有副作用，也不访问 window。从你自己的状态或 cookie 传入 `theme`，首次绘制就已经是正确的。
+- 它不会自行跟随操作系统主题，请在应用中决定主题再传入。
+- 通过 portal 渲染的内容（模态框、抽屉、提示、Toast）会复制打开它的那个根元素的主题。

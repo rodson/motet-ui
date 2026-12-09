@@ -1,0 +1,62 @@
+---
+title: MetricCard
+description: 带标签、大号数值、可选变化徽标、说明文字和迷你柱状图的卡片。
+---
+
+import { MetricCardDemo } from '@/components/previews/console'
+import { PROPS } from '../props/console'
+
+`MetricCard` 是仪表盘上的一个数字：它度量什么、当前的值是多少、变化了多少。它不做格式化，也不请求数据，请直接给它已经处理好的字符串。把几张卡片排成网格，就是一行概览。
+
+## 预览 [#preview]
+
+切换时间范围；卡片只显示传给它的内容。
+
+<Preview title="概览行">
+  <MetricCardDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { MetricCard } from 'motet-ui/console'
+
+<MetricCard
+  label="Requests"
+  value="1.28M"
+  delta={{ value: '12.4%', direction: 'up' }}
+  caption="vs previous period"
+  bars={[40, 55, 48, 62, 58, 71, 80]}
+/>
+
+{/* Lower is better for an error rate: a down arrow in the success colour. */}
+<MetricCard
+  label="Error rate"
+  value="0.42%"
+  delta={{ value: '0.08 pt', direction: 'down', tone: 'success' }}
+/>
+```
+
+`delta` 徽标用箭头表示 `direction`，用颜色表示 `tone`，两者是有意分开的。`tone` 默认为：`up` 是 success，`down` 是 danger；当“好的方向”相反时（如错误率和延迟），请自行设置。
+
+## 安装 [#install]
+
+<InstallTabs component="MetricCard" />
+
+## 属性 [#props]
+
+`MetricCard` 接受 `<div>` 的属性。ref 和 `className` 作用于根元素。`MetricCardDelta` 是 `{ value: string; direction: 'up' | 'down'; tone?: 'success' | 'danger' }`。
+
+<PropsTable props={PROPS.MetricCard} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 卡片没有 role。标签和数值是相邻的两个元素，按顺序朗读；它们之间没有用 `aria-labelledby` 关联。
+- 变化徽标会把方向读成文字：数值之前有一个视觉隐藏的“Up”或“Down”。这两个词是英文的，不能修改。箭头图标为 `aria-hidden`。
+- 含义不只靠颜色传达：箭头和隐藏文字给出了方向。变化是好是坏则只体现在颜色上，当它不够明显时，请在 `caption` 里说明。
+- 迷你柱状图是 `aria-hidden` 的装饰，数字不能只出现在它里面。
+- `value` 变化时不会有任何播报；卡片不是 live region。
+
+## 说明 [#notes]
+
+`bars` 接受 0 到 100 的高度；每根柱至少绘制 14% 高，最后一根会高亮，所以图表呈现的是趋势，而非精确数值。卡片本身没有点击行为：如果它应当打开什么，请用链接或按钮包住它。

@@ -1,0 +1,72 @@
+---
+title: ToolCallCard
+description: 可折叠的卡片，展示一次工具或函数调用的状态、耗时、参数和结果。
+---
+
+import { ToolCallCardDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ToolCallCard` 展示智能体的一次工具调用：名称、一行说明、状态徽标，展开后还有参数和输出。在聊天中用它让工具的使用过程可见。在 `ChatMessage` 里，一个 `tool` 分段就会渲染成它。
+
+## 预览 [#preview]
+
+展开第一张卡片，再用按钮让这次调用在运行中、成功和出错之间切换。
+
+<Preview title="运行中、成功、出错">
+  <ToolCallCardDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { ToolCallCard } from 'motet-ui/ai'
+
+<ToolCallCard
+  tool={{
+    id: 'c1',
+    name: 'fetch_invoice',
+    description: 'Look up an invoice',
+    kind: 'api',
+    status: 'success',
+    durationMs: 640,
+    input: '{ "id": "inv_2041" }',
+    output: '{ "total": 1280 }',
+  }}
+/>
+```
+
+徽标在运行中显示“Running”和转圈图标；成功时显示毫秒为单位的耗时（没有耗时则显示“Done”）；失败时显示“Error · 8200ms”，失败的输出会在“Error”标题下以危险色显示。运行期间，输出区显示“Waiting for result…”。`kind` 决定图标（`search`、`code` 或 `api`），`icon` 可以替换它。
+
+卡片只展示你传入的内容：`input` 和 `output` 是字符串，对象请自行序列化。
+
+## 安装 [#install]
+
+<InstallTabs component="ToolCallCard" />
+
+## 属性 [#props]
+
+`ToolCallCard` 接受 `<div>` 的属性（`children` 和 `defaultValue` 除外），转发 ref，并把 `className` 合并到根元素上。可用 `open` 与 `onOpenChange` 受控，或用 `defaultOpen` 非受控。
+
+<PropsTable props={PROPS.ToolCallCard} id="props" />
+
+要本地化徽标和分区标题，请传入 `labels`。省略的键保留英文默认值：
+
+```tsx
+<ToolCallCard
+  tool={tool}
+  labels={{ running: '运行中', done: '完成', error: '出错', output: '输出', input: '参数' }}
+/>
+```
+
+## 无障碍 [#accessibility]
+
+- 头部是原生 `<button>`，带 `aria-expanded` 和 `aria-controls`；Enter 与 Space 切换它。
+- 展开的详情是由该按钮命名的 `role="region"`。
+- 状态以徽标中的文字表达（“Running”、耗时、“Error”），而不是只靠颜色。状态图标带 `aria-hidden`，转圈图标也一样。
+- 没有 live region：卡片在屏幕上时，一次调用完成不会被播报。
+- `input` 和 `output` 区块是 `<pre>` 元素，行过长时会横向滚动。它们不可聚焦，所以只用键盘的用户无法滚动它们。
+- “Waiting for result…”是英文，且不可更改；其他标签都可以用 `labels` 覆盖。
+
+## 备注 [#notes]
+
+详情只在展开时挂载。在 `ChatMessage` 里，工具分段不能传 `labels`；改用 `renderData` 的做法请见该页的备注。

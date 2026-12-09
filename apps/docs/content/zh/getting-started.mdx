@@ -1,0 +1,184 @@
+---
+title: 快速开始
+description: 通过 npm 安装 Motet，或用 shadcn 把源码复制进项目，然后渲染第一个组件。
+---
+
+import { FirstMessage } from '@/components/previews/guides'
+
+<Callout type="warn" title="最低要求 Tailwind CSS v4">
+  两种安装方式都不支持 Tailwind v3。registry 的源码用到了只有 v4 才有的工具类；npm 样式表依赖 v4 输出的原生级联层，而 v3 不分层的 reset 会把它覆盖掉。完全不使用 Tailwind 的应用可以直接使用 npm 包。
+</Callout>
+
+## 环境要求 [#requirements]
+
+|              | npm 包                                         | shadcn registry                      |
+| ------------ | ---------------------------------------------- | ------------------------------------ |
+| React        | 18 或 19                                       | 18 或 19                             |
+| Tailwind CSS | 不需要；如果应用用了，须为 v4                  | v4                                   |
+| 项目         | 任意 React 应用                                | shadcn 项目（含 `components.json`）  |
+| 样式表       | `import 'motet-ui/styles.css'`，引入一次       | 由 CLI 写入你的全局 CSS              |
+| 主题切换     | `data-mt-theme` 或 `MotetProvider` 的 `theme`  | 应用的 `.dark` 类名                  |
+
+## 安装 [#install]
+
+<InstallTabs component="ChatMessage" />
+
+两个标签页都以 `ChatMessage` 为例。每个组件页面都有同样的标签页，命令对应各自的组件。通过 registry 安装时，组件依赖的条目也会一并安装，其中包括 `motet-theme` 设计令牌。
+
+## 配置 npm 包 [#npm]
+
+<Steps>
+<Step>
+
+### 引入一次样式表 [#import-stylesheet]
+
+在应用的根部引入，和全局 CSS 放在一起。其中每条规则都限定在 `.motet` 之内，不会改动页面的其他部分。
+
+```tsx title="app/layout.tsx"
+import 'motet-ui/styles.css'
+import './globals.css'
+```
+
+如果用了 Tailwind，也可以在 CSS 里、在 Tailwind 之后引入：
+
+```css title="app/globals.css"
+@import 'tailwindcss';
+@import 'motet-ui/styles.css';
+```
+
+</Step>
+<Step>
+
+### 添加 Motet 根元素 [#motet-root]
+
+Motet 的样式和设计令牌只在带 `motet` 类名的元素内生效。把它放在使用 Motet 的那部分页面外层，也可以一直放到应用外壳上。`data-mt-theme` 用来选择主题，不写则为 Obsidian。
+
+```tsx
+<div className="motet" data-mt-theme="paper">
+  {/* Motet components */}
+</div>
+```
+
+`MotetProvider` 渲染的是同一个元素，主题通过属性传入：
+
+```tsx
+<MotetProvider theme="paper">{/* Motet components */}</MotetProvider>
+```
+
+</Step>
+<Step>
+
+### 渲染组件 [#render]
+
+```tsx title="app/page.tsx"
+import { ChatMessage, MotetProvider } from 'motet-ui'
+
+export default function Page() {
+  return (
+    <MotetProvider style={{ display: 'grid', gap: 20, padding: 24 }}>
+      <ChatMessage id="q1" role="user" content="What does Motet cover?" />
+      <ChatMessage
+        id="a1"
+        role="assistant"
+        content="Both halves of an AI product: the chat surface and the console around it."
+      />
+    </MotetProvider>
+  )
+}
+```
+
+<Preview>
+  <FirstMessage />
+</Preview>
+
+</Step>
+</Steps>
+
+### 与 Tailwind 一起使用时的样式表顺序 [#layer-order]
+
+Motet 的基础样式放在 Tailwind 的 `components` 层里，位于名为 `components.motet-*` 的子层中。你的工具类在 `utilities` 层，排在它后面，所以总是你的工具类胜出：在 Motet 组件上写 `className="p-10"`，就能覆盖组件自带的内边距，与文件加载的先后无关。
+
+状态样式（悬停、聚焦、按下、禁用……）放在单独的一层 `motet-states`，排在 `utilities` 之后，所以你的应用为别的元素生成的工具类（例如 `bg-transparent`）不会让 Button 的悬停效果或 Input 的聚焦边框失效。组件根据自身 props 设置的外观（例如展开的面板、选中的标签页）仍属于基础样式。要修改某个状态，请在 `className` 里传入同一个变体（`hover:bg-…`）：Motet 用 tailwind-merge 合并类名，你的类会替换掉它自带的那个。同一属性上的另一个变体（例如用 `aria-pressed:bg-…` 对 Motet 的 `hover:bg-…`）会输；请加上 `!` 修饰符，或者写不在任何层里的 CSS。Input、Select 等组件的 `className` 落在外层元素上，这时请改为设置内部状态读取的令牌，例如 `className="[--mt-border-strong:#5b5bd6]"`；[覆盖设计令牌](./theming.mdx#overriding)列出了这些令牌。你自己的层如果在 Motet 样式表加载之前就由 `@layer` 语句声明过，会排在 `motet-states` 之前；如果在它之后才第一次出现，则排在它之后。
+
+响应式样式和基础样式一样，排在你的工具类之下：`className="lg:grid-cols-4"` 会在 `lg` 宽度接替 Motet 的 `sm:grid-cols-2`。布局切换（在 `40rem` 处由纵向变横向的堆叠布局、在 `64rem` 处变横向的工具栏、会变宽的搜索框、按宽度出现的提示文字、展示标题的字号）来自 Motet 的 base 子层 `components.motet-base`，写成 `.motet-*` 类，而不是 `flex-col lg:flex-row` 这样的组合，否则宿主的任何 `.flex-col` 都会让它失效。在这类元素上，宿主的工具类（例如 `className="flex-row"`）依然会在所有宽度下胜出：它会固定为同一种布局，响应式切换随之失效。要改断点，请直接写 CSS。
+
+前提是浏览器读到 Motet 样式表之前，层的顺序 `theme, base, components, utilities` 已经声明过，因为 CSS 以每个层第一次出现的位置来确定顺序。`@import 'tailwindcss'` 会先声明这个顺序，Motet 的样式表也会，并在末尾加上 `motet-states`。下面两种写法都没有问题：
+
+```css title="app/globals.css"
+@import 'tailwindcss';
+@import 'motet-ui/styles.css';
+```
+
+```css title="app/globals.css"
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'motet-ui/styles.css';
+```
+
+出问题的情形是：分别引入 Tailwind 的各个部分，却**没有**这条顺序声明，再在后面加载 Motet。浏览器先遇到 `theme` 和 `utilities`，再把 `components` 追加到 `utilities` 之后，结果 Motet 的优先级反而高于你的工具类：
+
+```css title="app/globals.css"
+/* Don't: no @layer order statement before the pieces. */
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'motet-ui/styles.css';
+```
+
+<Callout title="不在任何层里的 reset">
+  不属于任何层的 CSS 会胜过所有分层的规则，Motet 的规则也不例外。像 `button { background: none }` 这样不分层的 reset 会波及 Motet 组件。请把 reset 放进 `@layer base`，也就是 Tailwind 自带的 preflight 所在的层。
+</Callout>
+
+## 配置 shadcn registry [#shadcn]
+
+registry 会把每个组件的源码复制到你的项目里，源码归你所有，可以随意修改。它需要一个使用 Tailwind v4 的 shadcn 项目（含 `components.json`）。
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+随后 CLI 会：
+
+- 把组件写入 `components/motet/`，把它需要的辅助模块写入 `lib/motet/`，因此不会覆盖你自己的 shadcn 组件；
+- 安装它依赖的条目，其中包括 `motet-theme`：它会把 Motet 的 `--mt-*` 设计令牌追加到你的全局 CSS 中，`:root` 上是 Paper，`.dark` 上是 Obsidian；
+- 把导入路径指向你在 `@/lib/utils` 中的 `cn`。
+
+然后从项目里导入组件：
+
+```tsx
+import { ChatMessage } from '@/components/motet/chat-message'
+```
+
+这种方式既不需要引入样式表，也不需要 `motet` 类名：类名由你的 Tailwind 编译，设计令牌是全局的。主题和其余 shadcn 组件一样跟随应用的 `.dark` 类名，所以 `data-mt-theme` 和 `MotetProvider` 的 `theme` 在这里不起作用。请始终使用完整的 URL；只写 `button` 这样的名称，装上的会是 shadcn 自己的组件。
+
+## 服务端渲染 [#ssr]
+
+- 所有组件都能在服务端渲染，不会访问 `window`、`document` 或 `navigator`；只能在浏览器里做的事都放在 effect 中执行。
+- 每个模块都带有 `'use client'`，npm 包和 registry 复制的源码都是如此，所以 Next.js 的服务端组件可以直接导入 Motet。跨越这条边界的属性必须可序列化；带回调的属性（`onChange`、`renderText` 等）应放在你自己的客户端组件里。
+- `MotetProvider` 不含任何 effect。如果服务端已经知道读者的主题（比如来自 cookie），把它传给 `theme`，首次绘制就是正确的主题。
+- 浮层（Modal、SlideOverDrawer、CommandPalette、Toast、Tooltip，以及 Select 和 ModelSelector 的弹出层）只在客户端挂载，渲染到 `document.body` 上的 portal 中。portal 本身就是一个 Motet 根元素，沿用打开它的那个根元素的主题。
+
+## 子路径导入 [#subpaths]
+
+| 导入                  | 内容                                                              |
+| --------------------- | ----------------------------------------------------------------- |
+| `motet-ui`            | 下面的全部内容，外加 `cn` 和 `useControllableState`               |
+| `motet-ui/foundation` | Button、Input、Tabs、Tooltip、Toast、MotetProvider 等基础组件      |
+| `motet-ui/ai`         | ChatMessage、PromptComposer、ToolCallCard、StreamingText 等 AI 组件 |
+| `motet-ui/console`    | DataTable、Modal、Select、MetricCard 等控制台组件                  |
+| `motet-ui/styles.css` | 样式表，所有入口共用                                              |
+
+根入口重新导出了另外三个入口，并且支持 tree-shaking：包里只把 CSS 标记为有副作用，打包工具会去掉你没有导入的部分。子路径能让开发服务器里的模块图更小，也能让边界更明确：
+
+```tsx
+import { ChatMessage, ToolCallCard } from 'motet-ui/ai'
+import { DataTable } from 'motet-ui/console'
+```
+
+## 下一步 [#next-steps]
+
+<Cards>
+  <Card title="主题" href="/zh/docs/theming/" description="Obsidian 与 Paper、背后的设计令牌，以及安全的覆盖方式。" />
+  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="渲染 useChat 的消息、流式文本和工具调用。" />
+</Cards>

@@ -1,0 +1,333 @@
+---
+title: AI SDK
+description: Render AI SDK chats with ChatMessage. Map message parts, stream text and show tool calls.
+---
+
+import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previews/guides'
+
+`ChatMessage` is built from parts, like the AI SDK's UI messages: a message is an ordered list of typed parts, and each kind of part has a component. Connecting `useChat` to Motet takes one small mapping function and no adapter package.
+
+The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/react@4`).
+
+<Preview>
+  <AiSdkMessage />
+</Preview>
+
+## How parts map [#parts]
+
+| AI SDK part                                 | Motet part                       | Rendered by                          |
+| ------------------------------------------- | -------------------------------- | ------------------------------------ |
+| `text`                                      | `{ type: 'text' }`               | `renderText`, plain text by default  |
+| `reasoning`                                 | `{ type: 'reasoning' }`          | `ThinkingAccordion`                  |
+| `tool-<name>`, `dynamic-tool`               | `{ type: 'tool' }`               | `ToolCallCard`                       |
+| `source-url`, all of them                   | one `{ type: 'sources' }`        | `SourceCitations`                    |
+| `file`                                      | `{ type: 'file' }`               | A file chip                          |
+| `data-<name>`                               | `{ type: 'data' }`, if you map it | Your `renderData`                    |
+| `step-start`, `source-document` and others  | none                             | Not drawn                            |
+
+## Map a message [#mapper]
+
+```ts title="lib/to-motet-parts.ts"
+import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
+import type { ChatMessagePart, CitationSource, ToolCallData } from 'motet-ui'
+
+/** Metadata the route handler attaches to each assistant message. */
+export type ChatUIMessage = UIMessage<{ thoughtFor?: number }>
+
+/** Turns an AI SDK message into the parts ChatMessage renders. */
+export function toMotetParts(message: ChatUIMessage): ChatMessagePart[] {
+  const parts: ChatMessagePart[] = []
+  const sources: CitationSource[] = []
+
+  for (const part of message.parts) {
+    if (isToolUIPart(part)) {
+      parts.push({ type: 'tool', tool: toToolCall(part) })
+      continue
+    }
+    switch (part.type) {
+      case 'text':
+        parts.push({ type: 'text', text: part.text })
+        break
+      case 'reasoning':
+        parts.push({
+          type: 'reasoning',
+          status: part.state === 'streaming' ? 'thinking' : 'done',
+          durationSeconds: message.metadata?.thoughtFor,
+          text: part.text,
+        })
+        break
+      case 'source-url':
+        sources.push({ id: part.sourceId, title: part.title ?? part.url, url: part.url })
+        break
+      case 'file':
+        parts.push({ type: 'file', name: part.filename ?? part.mediaType })
+        break
+      // step-start, source-document, data-* and the rest are not drawn here.
+    }
+  }
+
+  // ChatMessage shows one source list per message, after the text.
+  if (sources.length > 0) parts.push({ type: 'sources', sources })
+  return parts
+}
+
+/** Icons for your own tools; anything else gets the generic one. */
+const KINDS: Record<string, ToolCallData['kind']> = {
+  searchDocs: 'search',
+  runQuery: 'code',
+}
+
+export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
+  const name = getToolName(part)
+  return {
+    id: part.toolCallId,
+    name,
+    description: part.title,
+    kind: KINDS[name] ?? 'api',
+    status:
+      part.state === 'output-available'
+        ? 'success'
+        : part.state === 'output-error' || part.state === 'output-denied'
+          ? 'error'
+          : 'running',
+    input: part.input === undefined ? undefined : JSON.stringify(part.input, null, 2),
+    output:
+      part.state === 'output-available'
+        ? JSON.stringify(part.output, null, 2)
+        : part.state === 'output-error'
+          ? part.errorText
+          : part.state === 'output-denied'
+            ? 'Denied by the user.'
+            : undefined,
+  }
+}
+```
+
+- Tool parts are checked first, with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
+- Sources are gathered into one `sources` part at the end, which ChatMessage shows once, under the answer.
+- The reasoning duration comes from message metadata, which [the route handler](#route) fills in.
+
+## Render the chat [#chat]
+
+```tsx title="components/chat.tsx"
+'use client'
+
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
+import { useState } from 'react'
+import { toMotetParts, type ChatUIMessage } from '@/lib/to-motet-parts'
+
+export function Chat() {
+  const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
+  const [input, setInput] = useState('')
+  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: true, web: false })
+
+  const busy = status === 'submitted' || status === 'streaming'
+  const last = messages.at(-1)
+
+  const send = () => {
+    const text = input.trim()
+    if (!text || busy) return
+    void sendMessage({ text }, { body: { modes } })
+    setInput('')
+  }
+
+  return (
+    <MotetProvider theme="obsidian" className="flex h-dvh flex-col">
+      <div className="flex-1 overflow-y-auto">
+        <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
+          {messages
+            .filter((message) => message.role !== 'system')
+            .map((message) => (
+              <ChatMessage
+                key={message.id}
+                id={message.id}
+                role={message.role === 'user' ? 'user' : 'assistant'}
+                parts={toMotetParts(message)}
+                streaming={busy && message.role === 'assistant' && message.id === last?.id}
+                onRegenerate={() => void regenerate({ messageId: message.id })}
+              />
+            ))}
+        </div>
+      </div>
+      <div className="mx-auto w-full max-w-2xl px-4 pb-4">
+        <PromptComposer
+          value={input}
+          onChange={setInput}
+          onSubmit={send}
+          onStop={() => void stop()}
+          isStreaming={busy}
+          modes={modes}
+          onModesChange={setModes}
+        />
+      </div>
+    </MotetProvider>
+  )
+}
+```
+
+- `streaming` goes on the last assistant message while `status` is `submitted` or `streaming`. It puts the cursor after the last text part and holds back the action bar, code blocks and sources until the turn is done.
+- Each message has its own Regenerate action, which calls `regenerate` with that message's id.
+- The composer's mode chips are yours to define. Here they travel to the route in the request body.
+
+## The route handler [#route]
+
+```ts title="app/api/chat/route.ts"
+import { convertToModelMessages, streamText } from 'ai'
+import type { ChatUIMessage } from '@/lib/to-motet-parts'
+
+export async function POST(req: Request) {
+  const { messages }: { messages: ChatUIMessage[] } = await req.json()
+
+  const result = streamText({
+    model: 'openai/gpt-5',
+    messages: await convertToModelMessages(messages),
+  })
+
+  let thinkingSince = 0
+  return result.toUIMessageStreamResponse<ChatUIMessage>({
+    // Reasoning is sent by default; sources are not.
+    sendSources: true,
+    // AI SDK parts carry no timing, so measure the reasoning here.
+    messageMetadata: ({ part }) => {
+      if (part.type === 'reasoning-start') thinkingSince = Date.now()
+      if (part.type === 'reasoning-end') return { thoughtFor: (Date.now() - thinkingSince) / 1000 }
+      return undefined
+    },
+  })
+}
+```
+
+- `sendSources: true` is what produces `source-url` parts; reasoning is sent by default.
+- AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the accordion reads just "Thought", with no time; with it, "Thought for 12s".
+
+## Markdown with renderText [#render-text]
+
+Motet ships no Markdown renderer: text parts go through `renderText`, so you plug in the one you already use. With `react-markdown`, fenced code can go to Motet's `CodeBlock`:
+
+```tsx title="components/markdown.tsx"
+import { CodeBlock, type ChatMessagePart } from 'motet-ui'
+import { isValidElement, type ReactNode } from 'react'
+import Markdown from 'react-markdown'
+
+type TextPart = Extract<ChatMessagePart, { type: 'text' }>
+
+/** Pass as `renderText` to ChatMessage. */
+export function renderMarkdown(part: TextPart) {
+  return (
+    <div className="markdown">
+      <Markdown
+        components={{
+          // A fenced block arrives as <pre><code class="language-ts">…</code></pre>:
+          // hand it to Motet's CodeBlock instead.
+          pre({ children }) {
+            const code = isValidElement<{ className?: string; children?: ReactNode }>(children)
+              ? children.props
+              : undefined
+            const language = /language-([\w-]+)/.exec(code?.className ?? '')?.[1] ?? 'text'
+            return <CodeBlock code={String(code?.children ?? '').replace(/\n$/, '')} language={language} />
+          },
+        }}
+      >
+        {part.text}
+      </Markdown>
+    </div>
+  )
+}
+```
+
+Then add `renderText={renderMarkdown}` to the `ChatMessage` in `components/chat.tsx`.
+
+- ChatMessage puts the streaming cursor after whatever `renderText` returns.
+- Motet's reset strips list bullets and heading sizes inside the root, as Tailwind's preflight does, so style the `.markdown` container yourself, for example with Tailwind Typography's `prose` classes.
+
+## Streaming text [#streaming]
+
+ChatMessage handles streaming inside messages. For text that streams on its own, such as a summary or a single completion, use `StreamingText`. It renders the text received so far, with a cursor at the end while `streaming` is true.
+
+<Preview>
+  <StreamingTextDemo />
+</Preview>
+
+```tsx title="components/summary.tsx"
+'use client'
+
+import { useCompletion } from '@ai-sdk/react'
+import { Button, StreamingText } from 'motet-ui'
+
+export function Summary({ article }: { article: string }) {
+  const { completion, complete, isLoading, stop } = useCompletion({ api: '/api/summarize' })
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <StreamingText text={completion} streaming={isLoading} />
+      {isLoading ? (
+        <Button size="sm" variant="secondary" onClick={stop}>
+          Stop
+        </Button>
+      ) : (
+        <Button size="sm" onClick={() => void complete(article)}>
+          Summarize
+        </Button>
+      )}
+    </div>
+  )
+}
+```
+
+- `StreamingCursor` is the cursor on its own, for renderers you write yourself. It is decorative and hidden from screen readers.
+- `StreamingText` does not announce updates. If the text should be read out as it arrives, wrap it in an `aria-live` region of your own.
+
+## Tool calls [#tools]
+
+`toToolCall`, in the mapper above, turns a tool part into the `ToolCallData` that `ToolCallCard` takes. The card's status follows the part's `state`:
+
+| AI SDK `state`                               | `status`  |
+| -------------------------------------------- | --------- |
+| `input-streaming`, `input-available`         | `running` |
+| `approval-requested`, `approval-responded`   | `running` |
+| `output-available`                           | `success` |
+| `output-error`, `output-denied`              | `error`   |
+
+<Preview>
+  <ToolStates />
+</Preview>
+
+- The card shows `input` and `output` as preformatted text, which is why the mapper pretty-prints JSON.
+- `kind` picks the icon: `search`, `code` or `api`.
+- The card has no approve or deny buttons. When you render tool parts yourself, add them under the card while the part is `approval-requested`:
+
+```tsx title="components/tool-call.tsx"
+'use client'
+
+import type { UseChatHelpers } from '@ai-sdk/react'
+import type { DynamicToolUIPart, ToolUIPart } from 'ai'
+import { Button, ToolCallCard } from 'motet-ui'
+import { toToolCall, type ChatUIMessage } from '@/lib/to-motet-parts'
+
+type Respond = UseChatHelpers<ChatUIMessage>['addToolApprovalResponse']
+
+export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPart; respond: Respond }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <ToolCallCard tool={toToolCall(part)} defaultOpen={part.state === 'output-error'} />
+      {part.state === 'approval-requested' && (
+        <div className="flex gap-2">
+          <Button size="sm" onClick={() => void respond({ id: part.approval.id, approved: true })}>
+            Approve
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void respond({ id: part.approval.id, approved: false })}
+          >
+            Deny
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+```
+
+Pass `addToolApprovalResponse` from `useChat` as `respond`.

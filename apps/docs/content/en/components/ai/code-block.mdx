@@ -1,0 +1,66 @@
+---
+title: CodeBlock
+description: A code panel with a language header, line numbers, a Copy button and an optional Run button with output.
+---
+
+import { CodeBlockDemo, CodeBlockRunnable } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`CodeBlock` shows a snippet in a framed panel with a language label, line numbers and a Copy button. It can also host a Run button and a stdout panel, but it never runs code: you handle `onRun` and pass the result back. Use it for code inside chat replies and for short snippets in a product UI.
+
+## Preview [#preview]
+
+<Preview title="Copy">
+  <CodeBlockDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { CodeBlock } from 'motet-ui/ai'
+
+<CodeBlock language="ts" filename="stream.ts" code={source} />
+```
+
+The built-in highlighter is a small line-by-line tokenizer for `ts`, `tsx`, `js`, `jsx`, `json`, `css`, `bash`, `python` and `html` (plus aliases such as `typescript`, `py` and `sh`). It paints comments, strings, numbers, literals and keywords. It keeps no state between lines, so a block comment or template string that spans lines is only coloured on the line it starts. For anything more, pass `highlight` and render with your own highlighter; line numbers are then not drawn.
+
+## Variants [#variants]
+
+With `runnable`, a Run button appears. Pass `runOutput` to show the stdout panel and `runStatus` for the exit code and time. The panel is absent while `runOutput` is `undefined`.
+
+<Preview title="runnable">
+  <CodeBlockRunnable />
+</Preview>
+
+```tsx
+<CodeBlock
+  language="bash"
+  code="pnpm test"
+  runnable
+  onRun={run}
+  runOutput={output}
+  runStatus={{ exitCode: 0, durationMs: 812 }}
+/>
+```
+
+## Install [#install]
+
+<InstallTabs component="CodeBlock" />
+
+## Props [#props]
+
+`CodeBlock` accepts the attributes of a `<div>` except `children`, forwards its ref and merges `className` onto the root.
+
+<PropsTable props={PROPS.CodeBlock} id="props" />
+
+## Accessibility [#accessibility]
+
+- Copy and Run are native buttons with visible text, so Tab, Enter and Space work. After a copy the button text becomes "Copied" until `copiedResetMs` passes; that change is not announced.
+- The code sits in a focusable `role="region"` (`tabindex="0"`) named by `filename`, or by "`language` code" without one, so keyboard users can scroll long lines.
+- Line numbers and icons are `aria-hidden`, so line numbers are not read out or included in a text selection of the code.
+- The stdout panel's content is wrapped in `role="status"`, which is a polite live region, so output that arrives after the panel is shown is announced. The panel is only mounted once `runOutput` is set.
+- "Copy", "Copied", "Run" and "stdout" are English and fixed.
+
+## Notes [#notes]
+
+Copy needs the async clipboard API, which browsers expose only on secure origins. When it is missing or the write is rejected, `onCopyError` is called and the button does not change; use it to tell the user. The copied timer is cleared on unmount.

@@ -1,0 +1,15 @@
+{
+  "title": "控制台组件",
+  "pages": [
+    "alert-banner",
+    "breadcrumbs",
+    "data-table",
+    "empty-state",
+    "metric-card",
+    "modal",
+    "pagination",
+    "select",
+    "slide-over-drawer",
+    "usage-quota-bar"
+  ]
+}

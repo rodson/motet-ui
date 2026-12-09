@@ -1,0 +1,69 @@
+---
+title: StreamingText
+description: Text that is still arriving, with line breaks kept and an optional trailing cursor; also the standalone StreamingCursor.
+---
+
+import { StreamingTextDemo, StreamingCursorDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`StreamingText` renders a string that grows as tokens arrive and, while `streaming` is true, ends it with a blinking cursor. It does no animation of its own: the streaming comes from you updating `text`. Use it for a plain streamed reply; use `ChatMessage` when you need the rest of a message.
+
+## Preview [#preview]
+
+The example reveals the text on a timer. Press Restart to run it again.
+
+<Preview title="A scripted stream">
+  <StreamingTextDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { StreamingText } from 'motet-ui/ai'
+
+const [text, setText] = useState('')
+const [streaming, setStreaming] = useState(true)
+// append each chunk to `text`, and set `streaming` to false when the stream ends
+
+<StreamingText text={text} streaming={streaming} />
+```
+
+The text is rendered as plain text with `white-space: pre-wrap`, so line breaks and spaces are kept and markup is not interpreted. The cursor is added after the text, so it follows the last character.
+
+## Variants [#variants]
+
+`StreamingCursor` is the cursor on its own, for when you build the layout yourself. It is a decorative `<span>` that takes the attributes of a span; `className` is merged. It has no props of its own.
+
+<Preview title="StreamingCursor">
+  <StreamingCursorDemo />
+</Preview>
+
+```tsx
+import { StreamingCursor } from 'motet-ui/ai'
+
+<p>
+  Typing<StreamingCursor />
+</p>
+```
+
+## Install [#install]
+
+<InstallTabs component="StreamingText" />
+
+`StreamingCursor` ships in the same file, so this one command installs both.
+
+## Props [#props]
+
+`StreamingText` accepts the attributes of a `<div>`, forwards its ref and merges `className`, which sits after `whitespace-pre-wrap`.
+
+<PropsTable props={PROPS.StreamingText} id="props" />
+
+## Accessibility [#accessibility]
+
+- `StreamingText` is a plain `<div>` with no role and no live region. Screen readers are not told as text arrives, and wrapping it in `aria-live` would announce every token. Announce the finished reply once, from your own live region, when the stream ends.
+- The cursor has `aria-hidden="true"`, so it is never read.
+- The library source has no `prefers-reduced-motion` rule, so the cursor keeps blinking for users who ask for less motion; override its CSS class `motet-streaming-cursor` if you need to.
+
+## Notes [#notes]
+
+Neither component has state or hooks. When the text is long, update it in batches (once per animation frame, say) rather than per token, so React does not render hundreds of times a second.

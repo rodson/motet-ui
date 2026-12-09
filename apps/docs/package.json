@@ -1,0 +1,45 @@
+{
+  "name": "docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The motet-ui documentation site (Fumadocs on Next.js, static export).",
+  "type": "module",
+  "scripts": {
+    "predev": "pnpm --filter motet-ui build && node scripts/sync-registry.mjs",
+    "dev": "next dev",
+    "prebuild": "pnpm --filter motet-ui build",
+    "build": "pnpm --filter @motet-ui/registry build && node scripts/sync-registry.mjs && next build",
+    "postbuild": "node scripts/check-export.mjs",
+    "test": "vitest run",
+    "pretypecheck": "pnpm --filter motet-ui build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "fumadocs-core": "16.20.1",
+    "fumadocs-mdx": "16.0.1",
+    "fumadocs-ui": "16.20.1",
+    "lucide-react": "1.89.0",
+    "motet-ui": "workspace:^",
+    "next": "16.5.1",
+    "next-themes": "0.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/mdx": "2.0.14",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.0.1",
+    "postcss": "8.5.34",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -1,0 +1,63 @@
+---
+title: Button
+description: A native button with five variants, five sizes, icons, a keyboard hint and a loading state.
+---
+
+import { ButtonDemo, ButtonVariants, ButtonSizes, ButtonSlots } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Button` is the action control for the library: a real `<button>` with Motet's variants and sizes. Use `primary` for the one main action in a view and the quieter variants for the rest. For a link that looks like a button, use your router's link and style it, not a `Button`.
+
+## Preview [#preview]
+
+<Preview title="Button">
+  <ButtonDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Button } from 'motet-ui/foundation'
+
+<Button onClick={save}>Save</Button>
+<Button variant="outline" leftIcon={<Plus />}>New key</Button>
+<Button variant="danger" loading>Deleting</Button>
+```
+
+## Variants [#variants]
+
+Five visual emphasis levels.
+
+<Preview title="variant">
+  <ButtonVariants />
+</Preview>
+
+Four text sizes, a square `icon` size, and `pill` for rounded ends. An icon-only button needs an `aria-label`.
+
+<Preview title="size and pill">
+  <ButtonSizes />
+</Preview>
+
+Icons, a keyboard hint and the loading state. Press Save to see it.
+
+<Preview title="leftIcon, rightIcon, shortcut and loading">
+  <ButtonSlots />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="Button" />
+
+## Props [#props]
+
+`Button` accepts every attribute of a `<button>` and forwards its ref. `type` defaults to `"button"`, so it never submits a form unless you set `type="submit"`.
+
+<PropsTable props={PROPS.Button} id="props" />
+
+## Accessibility [#accessibility]
+
+- It is a native `<button>`: Tab focuses it, Enter and Space activate it, and it shows a visible focus ring.
+- `loading` sets `disabled` and `aria-busy="true"`. A disabled button leaves the tab order, so keyboard focus is lost if it was on the button; move focus yourself if that matters.
+- The `shortcut` text is part of the button's content, so it is read as part of its name (for example, `Search ⌘K`). It does not register the key.
+- Icons passed as `leftIcon` or `rightIcon` are not hidden for you. Give decorative icons `aria-hidden="true"`.
+- An icon-only button (`size="icon"`) has no text: set `aria-label`.

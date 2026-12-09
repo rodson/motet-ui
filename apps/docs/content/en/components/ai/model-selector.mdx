@@ -1,0 +1,63 @@
+---
+title: ModelSelector
+description: A button that opens a listbox of AI models, with description, tag, context window and latency for each.
+---
+
+import { ModelSelectorDemo, ModelSelectorVariants } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ModelSelector` is the model picker for a chat header or composer: a pill button showing the current model, and a menu listing the choices. It works controlled or uncontrolled. The built-in `DEFAULT_MODELS` are neutral examples; pass your own.
+
+## Preview [#preview]
+
+Open it, pick another model with the mouse or the arrow keys, and watch the id change.
+
+<Preview title="Choose a model">
+  <ModelSelectorDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ModelSelector, type AIModelOption } from 'motet-ui/ai'
+
+const models: AIModelOption[] = [
+  { id: 'small', name: 'Small', tag: 'Cheap', contextWindow: '128K', latency: '0.2s TTFT', icon: 'fast' },
+  { id: 'large', name: 'Large', tag: 'Accurate', description: 'Best for hard problems', icon: 'reasoning' },
+]
+
+<ModelSelector models={models} value={model} onChange={setModel} />
+```
+
+`icon` is one of `reasoning`, `fast`, `flagship` and `compute`; anything else shows the flagship icon. The menu lists `description`, `tag`, `contextWindow` and `latency` when present.
+
+## Variants [#variants]
+
+`compact` makes a smaller button without the tag. `align="right"` lines the menu up with the button's right edge. The third selector uses a custom list.
+
+<Preview title="compact, align and a custom list">
+  <ModelSelectorVariants />
+</Preview>
+
+## Install [#install]
+
+<InstallTabs component="ModelSelector" />
+
+## Props [#props]
+
+`ModelSelector` accepts the attributes of a `<button>` except `value`, `defaultValue` and `onChange`. The ref goes to the button and `className` is merged onto it. Your `onClick` and `onKeyDown` run first and can call `preventDefault()` to stop the built-in handling.
+
+<PropsTable props={PROPS.ModelSelector} id="props" />
+
+## Accessibility [#accessibility]
+
+- The button has `aria-haspopup="listbox"` and `aria-expanded`, and `aria-controls` while open. Its accessible name is its content: the selected model's name and tag. Add an `aria-label` if you need a name such as "Model".
+- Enter and Space (a native button click) toggle the menu. Arrow Down and Arrow Up on the closed button open it with the selected model highlighted.
+- When the menu opens, focus moves to the listbox (`role="listbox"`, named by its "Select model" heading) and the highlighted option is exposed through `aria-activedescendant`. Options are `role="option"` with `aria-selected` on the chosen model.
+- In the list: Arrow Down and Arrow Up move and wrap; Home and End jump; Enter or Space chooses and closes; Tab closes the menu and focus then continues after the button (the button is focused first, but the browser carries on with the Tab, so it lands on the next tabbable element); Escape closes and puts focus back on the button. A click outside closes without moving focus.
+- The menu is not a focus trap and is not modal. It opens below the button and flips above it when there is no room.
+- Icons are `aria-hidden`. "Select model" and "N available" in the menu are English and fixed.
+
+## Notes [#notes]
+
+The menu is portalled to `document.body` and takes the theme of the nearest `.motet` ancestor of the button, so it is not clipped by `overflow: hidden`. It is 316px wide. In uncontrolled mode the state starts at `defaultValue`, or at the first model. A `value` that matches no model shows the first one.
