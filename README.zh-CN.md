@@ -8,7 +8,7 @@
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
-[![许可证](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
+[![许可证](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 [在线文档与演示](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](./examples/starter/) · [更新日志](./CHANGELOG.md)
 
