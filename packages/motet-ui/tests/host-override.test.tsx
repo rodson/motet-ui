@@ -4,8 +4,10 @@ import { Button } from '@/components/foundation/button'
 import { Input } from '@/components/foundation/input'
 
 /**
- * Review Focus 1 and 3: the npm stylesheet must lose to a host's own Tailwind
- * utilities at equal specificity, and must not reach outside `.motet`.
+ * Review Focus 1 and 3: Motet's base styles must lose to a host's own Tailwind
+ * utilities at equal specificity, and nothing may reach outside `.motet`.
+ * (Its state variants rank above host utilities instead; see the second
+ * describe block below, Rulings 83 and 92.)
  *
  * The stylesheet below is what a Tailwind v4 host emits: an order statement,
  * preflight in `base`, and utilities in `utilities`. Both are cases Motet must
@@ -13,8 +15,8 @@ import { Input } from '@/components/foundation/input'
  *
  * - a host `base` rule wins over any `base.*` sublayer, so Motet's defaults had
  *   to move into `components.motet-*`;
- * - a host utility must beat the same Motet utility, because Motet compiles
- *   into a sublayer of `components`.
+ * - a host utility must beat the same Motet base utility, because Motet
+ *   compiles its base utilities into a sublayer of `components`.
  */
 function installHostStylesheet(): () => void {
   const style = document.createElement('style')
@@ -115,9 +117,9 @@ describe('host override', () => {
  * Ruling 83: a host that compiles one of Motet's base utilities puts it in
  * `utilities`, above every `components.*` sublayer. Motet's state variant of
  * the same property sits in `motet-states`, after `utilities`, so it still
- * applies in that state, the way a variant beats its base in one Tailwind
- * build. (jsdom resolves layers, `:focus-within` and `:disabled`; `:hover` is
- * covered structurally in `styles-pipeline.test.ts` and in the browser.)
+ * applies in that state. (jsdom resolves layers, `:focus-within` and
+ * `:disabled`; `:hover` is covered structurally in `styles-pipeline.test.ts`
+ * and in the browser.)
  */
 function installHostUtilities(css: string): () => void {
   const style = document.createElement('style')
