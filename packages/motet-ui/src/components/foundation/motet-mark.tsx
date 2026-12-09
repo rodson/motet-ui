@@ -9,16 +9,18 @@ export interface MotetMarkProps
 }
 
 /*
- * Geometry ("circular meridians"): a ring and three concentric arcs on a 32-unit
- * grid, centred at 16,16. Each arc spans 270°; the 90° openings step round by
- * 120° from the outside in, so the three voices never line up.
+ * Geometry ("folded ribbon"): four panels of a ribbon folded into an M on a
+ * 32-unit grid. The two outer pillars carry full ink; the two inner panels
+ * turn inward and are drawn in the same colour at two alphas, so the fold
+ * reads as light on Obsidian and as shadow on Paper. Filled, not stroked,
+ * so the silhouette holds down to 13px.
  */
 const VIEWBOX = '0 0 32 32'
-const RING = { cx: 16, cy: 16, r: 14 }
-const ARCS = [
-  'M26.5 16A10.5 10.5 0 1 1 16 5.5',
-  'M12.5 22.06A7 7 0 1 1 22.06 19.5',
-  'M14.25 12.97A3.5 3.5 0 1 1 12.97 17.75',
+const PANELS = [
+  { d: 'M4 27V9.2L10 5V27Z' },
+  { d: 'M10 5L16 13.5V23L10 14.5Z', fillOpacity: 0.36 },
+  { d: 'M16 13.5L22 5V14.5L16 23Z', fillOpacity: 0.68 },
+  { d: 'M22 5L28 9.2V27H22Z' },
 ]
 
 /** Motet's logo mark. Monochrome: it draws in `currentColor`. */
@@ -37,16 +39,15 @@ export const MotetMark = forwardRef<SVGSVGElement, MotetMarkProps>(function Mote
       width={size}
       height={size}
       viewBox={VIEWBOX}
-      fill="none"
+      fill="currentColor"
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       {...a11y}
       {...props}
     >
       {title && <title id={titleId}>{title}</title>}
-      <circle {...RING} stroke="currentColor" strokeWidth="1.75" />
-      {ARCS.map((d) => (
-        <path key={d} d={d} stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      {PANELS.map(({ d, fillOpacity }) => (
+        <path key={d} d={d} fillOpacity={fillOpacity} />
       ))}
     </svg>
   )

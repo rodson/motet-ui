@@ -17,49 +17,32 @@ describe('MotetMark', () => {
     expect(w).toBe(h)
   })
 
-  it('draws three concentric arcs inside a ring, in currentColor at stroke 1.75', () => {
+  it('draws four folded ribbon panels: two pillars and two turned folds', () => {
     const { container } = render(<MotetMark />)
     const svg = container.querySelector('svg')!
-    const ring = svg.querySelectorAll('circle')
-    const arcs = svg.querySelectorAll('path')
-    expect(ring).toHaveLength(1)
-    expect(arcs).toHaveLength(3)
-
-    const [, , size] = svg.getAttribute('viewBox')!.split(' ').map(Number)
-    const center = size / 2
-    expect(ring[0]).toHaveAttribute('cx', String(center))
-    expect(ring[0]).toHaveAttribute('cy', String(center))
-    const ringRadius = Number(ring[0].getAttribute('r'))
-
-    // Every arc is a single SVG arc command with its own radius, all smaller than the ring.
-    const radii = [...arcs].map((arc) => {
-      const match = /^M[\d.]+ [\d.]+A([\d.]+) ([\d.]+) 0 1 1 [\d.]+ [\d.]+$/.exec(arc.getAttribute('d')!)
-      expect(match).not.toBeNull()
-      expect(match![1]).toBe(match![2])
-      return Number(match![1])
-    })
-    expect(new Set(radii).size).toBe(3)
-    for (const r of radii) expect(r).toBeLessThan(ringRadius)
-
-    for (const shape of [...ring, ...arcs]) {
-      expect(shape).toHaveAttribute('stroke', 'currentColor')
-      expect(shape).toHaveAttribute('stroke-width', '1.75')
-    }
-    expect(svg).toHaveAttribute('fill', 'none')
+    expect(svg).toHaveAttribute('viewBox', '0 0 32 32')
+    const panels = [...svg.querySelectorAll('path')]
+    expect(panels.map((panel) => panel.getAttribute('d'))).toEqual([
+      'M4 27V9.2L10 5V27Z',
+      'M10 5L16 13.5V23L10 14.5Z',
+      'M16 13.5L22 5V14.5L16 23Z',
+      'M22 5L28 9.2V27H22Z',
+    ])
   })
 
-  it('keeps every arc concentric with the ring', () => {
+  it('draws the pillars at full ink and the folds at two shades of the same colour', () => {
     const { container } = render(<MotetMark />)
     const svg = container.querySelector('svg')!
-    const [, , size] = svg.getAttribute('viewBox')!.split(' ').map(Number)
-    const center = size / 2
-    for (const arc of svg.querySelectorAll('path')) {
-      const [, x1, y1, r, , x2, y2] = /^M([\d.]+) ([\d.]+)A([\d.]+) ([\d.]+) 0 1 1 ([\d.]+) ([\d.]+)$/
-        .exec(arc.getAttribute('d')!)!
-        .map(Number)
-      expect(Math.hypot(x1 - center, y1 - center)).toBeCloseTo(r, 1)
-      expect(Math.hypot(x2 - center, y2 - center)).toBeCloseTo(r, 1)
+    expect(svg).toHaveAttribute('fill', 'currentColor')
+    for (const panel of svg.querySelectorAll('path')) {
+      expect(panel).not.toHaveAttribute('stroke')
     }
+    expect([...svg.querySelectorAll('path')].map((panel) => panel.getAttribute('fill-opacity'))).toEqual([
+      null,
+      '0.36',
+      '0.68',
+      null,
+    ])
   })
 
   it('becomes a labelled image when given a title', async () => {
