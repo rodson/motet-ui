@@ -98,9 +98,9 @@ export default function Page() {
 
 Motet 的基础样式放在 Tailwind 的 `components` 层里，位于名为 `components.motet-*` 的子层中。你的工具类在 `utilities` 层，排在它后面，所以总是你的工具类胜出：在 Motet 组件上写 `className="p-10"`，就能覆盖组件自带的内边距，与文件加载的先后无关。
 
-状态样式（悬停、聚焦、按下、禁用……）放在单独的一层 `motet-states`，排在 `utilities` 之后。这与 Tailwind 在同一次构建里的排序一致：变体总是胜过它的基础工具类。所以即使你的应用恰好也生成了同一个基础工具类（例如 `bg-transparent`），Button 的悬停效果和 Input 的聚焦边框依然生效。组件根据自身 props 设置的外观（例如展开的面板、选中的标签页）不是变体，仍属于基础样式。要修改某个状态，请在 `className` 里传入对应的变体（`hover:bg-…`）：Motet 用 tailwind-merge 合并类名，你的类会替换掉它自带的那个。不在任何层里的 CSS 同样胜出。你自己的层如果在 Motet 样式表加载之前就由 `@layer` 语句声明过，会排在 `motet-states` 之前；如果在它之后才第一次出现，则排在它之后。
+状态样式（悬停、聚焦、按下、禁用……）放在单独的一层 `motet-states`，排在 `utilities` 之后，所以你的应用为别的元素生成的工具类（例如 `bg-transparent`）不会让 Button 的悬停效果或 Input 的聚焦边框失效。组件根据自身 props 设置的外观（例如展开的面板、选中的标签页）仍属于基础样式。要修改某个状态，请在 `className` 里传入同一个变体（`hover:bg-…`）：Motet 用 tailwind-merge 合并类名，你的类会替换掉它自带的那个。同一属性上的另一个变体（例如用 `aria-pressed:bg-…` 对 Motet 的 `hover:bg-…`）会输；请加上 `!` 修饰符，或者写不在任何层里的 CSS。Input 的边框也要用 CSS 修改，因为它的 `className` 落在外层包裹元素上。你自己的层如果在 Motet 样式表加载之前就由 `@layer` 语句声明过，会排在 `motet-states` 之前；如果在它之后才第一次出现，则排在它之后。
 
-响应式切换（在 `40rem` 处由纵向变横向的堆叠布局、在 `64rem` 处变横向的工具栏、会变宽的搜索框、按宽度出现的提示文字、展示标题的字号）不是变体。它们来自 Motet 的 base 子层 `components.motet-base`，写成 `.motet-*` 类，所以在这类元素上，宿主的工具类（例如 `className="flex-row"`）会在所有宽度下胜出：它会固定为同一种布局，响应式切换随之失效。要改断点，请直接写 CSS。
+响应式样式和基础样式一样，排在你的工具类之下：`className="lg:grid-cols-4"` 会在 `lg` 宽度接替 Motet 的 `sm:grid-cols-2`。布局切换（在 `40rem` 处由纵向变横向的堆叠布局、在 `64rem` 处变横向的工具栏、会变宽的搜索框、按宽度出现的提示文字、展示标题的字号）来自 Motet 的 base 子层 `components.motet-base`，写成 `.motet-*` 类，而不是 `flex-col lg:flex-row` 这样的组合，否则宿主的任何 `.flex-col` 都会让它失效。在这类元素上，宿主的工具类（例如 `className="flex-row"`）依然会在所有宽度下胜出：它会固定为同一种布局，响应式切换随之失效。要改断点，请直接写 CSS。
 
 前提是浏览器读到 Motet 样式表之前，层的顺序 `theme, base, components, utilities` 已经声明过，因为 CSS 以每个层第一次出现的位置来确定顺序。`@import 'tailwindcss'` 会先声明这个顺序，Motet 的样式表也会，并在末尾加上 `motet-states`。下面两种写法都没有问题：
 

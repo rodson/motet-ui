@@ -101,7 +101,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
 - `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；接入 `useChat` 只需要一个很小的映射函数。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 - 不内置 Markdown 渲染器和语法高亮：通过 `renderText` 和 `highlight` 插槽传入你自己的方案。
-- 样式限定在 `.motet` 之内。基础样式位于比你的工具类更低的级联层，状态样式在它们之上，与 Tailwind 一致，所以 `className` 的覆盖总能生效。
+- 样式限定在 `.motet` 之内。基础样式位于比你的工具类更低的级联层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式紧挨在工具类之上，在 `className` 里写同一个变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
 - 组件带有角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
 
