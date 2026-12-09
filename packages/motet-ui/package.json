@@ -14,9 +14,23 @@
   },
   "keywords": [
     "react",
+    "react-components",
+    "component-library",
+    "design-system",
     "ui",
     "components",
-    "tailwindcss"
+    "tailwindcss",
+    "shadcn-ui",
+    "shadcn",
+    "ai",
+    "llm",
+    "chatbot",
+    "ai-chat",
+    "chat-ui",
+    "ai-sdk",
+    "developer-console",
+    "dashboard",
+    "typescript"
   ],
   "type": "module",
   "sideEffects": [

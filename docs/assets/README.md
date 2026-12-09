@@ -14,6 +14,13 @@ How it was captured, so a new one matches:
 4. Wait until the live demo's status reads "Calling a tool", plus about 700 ms, so the viewport already shows a user message and a finished reasoning panel.
 5. `page.screenshot({ fullPage: false })`. No post-processing.
 
-## Adding a demo GIF
+## demo.gif
 
-A short GIF or video of the live demo can go here later, for example `docs/assets/demo.gif`. Reference it from `README.md` and `README.zh-CN.md` with a relative path (`./docs/assets/demo.gif`).
+A nine-second recording of the live demo on the docs home page, 900×563, 70 frames at 8 fps. Both READMEs show it under `hero.png`; the launch drafts can attach it instead of a still.
+
+How it was captured, so a new one matches:
+
+1. `pnpm --filter docs build`, then serve `apps/docs/out` under the `/motet-ui` base path on a local port.
+2. Headless Chrome over the DevTools Protocol, a 1280×800 viewport at device scale factor 1, `prefers-reduced-motion: no-preference` and `prefers-color-scheme: dark`.
+3. Open `/motet-ui/en/`, wait for `document.readyState === 'complete'`, check that `<html>` has `data-mt-theme="obsidian"`, scroll `#demo-heading` near the top, and click Replay.
+4. `Page.startScreencast` (JPEG, quality 80) for the whole scripted turn; sample the frames evenly and assemble them with ffmpeg at 8 fps, an 900 px scale and a 128-colour palette, looping forever. No post-processing of individual frames.

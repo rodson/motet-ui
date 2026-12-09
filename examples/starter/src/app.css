@@ -1,0 +1,12 @@
+/* A few plain-CSS layout rules: no Tailwind config, no build step for the app. */
+html, body, #root { margin: 0; min-height: 100%; }
+.shell { min-height: 100dvh; padding: 24px 16px 48px; }
+.wrap { max-width: 860px; margin: 0 auto; }
+.header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.subtitle { margin: 4px 0 0; font-size: 13px; color: var(--mt-text-tertiary); }
+.stack { display: flex; flex-direction: column; gap: 16px; padding-top: 20px; }
+.panel { display: flex; flex-direction: column; gap: 18px; padding: 20px; border: 1px solid var(--mt-border-subtle); border-radius: 16px; background: var(--mt-bg-surface); }
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.note { margin: 0; font-size: 12px; color: var(--mt-text-tertiary); }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }

@@ -40,7 +40,7 @@ Both routes render the same DOM with the same classes. [Getting started](./getti
 
 - **Two themes, one set of tokens.** Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values. You choose a theme per Motet root and can override any token. See [Theming](./theming.mdx).
 - **Messages made of parts.** A `ChatMessage` is an ordered list of typed parts (text, reasoning, tool, sources, code, file, data), the same shape as the AI SDK's UI messages, so rendering a stream takes one small mapping function. See [AI SDK](./ai-sdk.mdx).
-- **Bring your own renderers.** Motet ships no Markdown renderer and no syntax highlighter. Text goes through a `renderText` slot and code through a `highlight` slot, so you keep the ones you already use.
+- **Bring your own renderers.** Motet ships no Markdown renderer: text goes through a `renderText` slot. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for the highlighter you already use.
 - **Styles that stay out of your way.** Every rule is scoped to the `.motet` root. Base styles sit in a cascade layer below your utilities, hover and focus styles just above them, so a utility compiled for another element cannot freeze them. Motet never restyles your page, and `className="p-10"` on a component beats its own padding.
 - **Controlled or uncontrolled.** Stateful components such as Tabs, Switch, Select and Slider accept a value with its change handler, or keep their own state.
 - **Accessible by default.** Proper roles and labels, arrow-key navigation in tab lists, menus and sliders, focus traps and Escape in dialogs, and visible focus rings.
@@ -56,4 +56,5 @@ Both routes render the same DOM with the same classes. [Getting started](./getti
   />
   <Card title="Theming" href="/en/docs/theming/" description="Obsidian and Paper, the tokens behind them, and safe overrides." />
   <Card title="AI SDK" href="/en/docs/ai-sdk/" description="Render useChat messages, streaming text and tool calls." />
+  <Card title="Why Motet" href="/en/docs/why-motet/" description="How it compares to other React UI kits, and when not to use it." />
 </Cards>

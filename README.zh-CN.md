@@ -2,17 +2,21 @@
 
 # Motet
 
-Motet 是一套黑白极简的 React 组件，面向 AI 对话界面，以及围绕它的开发者控制台。
+### 对话界面与控制台，用同一种声音说话。
+
+37 个黑白极简的 React 组件，同时覆盖 AI 对话界面**和**围绕它的开发者控制台，共用一组 `--mt-*` 设计令牌、一套字号层级和同一种动效。用户聊天的界面和开发者管理它的控制台，最终看起来像同一个产品。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![许可证](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
 
-[文档](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [更新日志](./CHANGELOG.md)
+[在线文档与演示](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](./examples/starter/) · [更新日志](./CHANGELOG.md)
 
 ![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带推理面板的实时对话演示](./docs/assets/hero.png)
 
-共 37 个组件，分为三组；两套主题，一套设计令牌。可以从 npm 安装编译好的包，也可以用 shadcn CLI 把源码复制到你的项目里。
+**九秒钟看完一轮对话**：问题被输入、推理步骤出现、工具被调用、回答带着引用和代码流式到达——每一块都是一个 Motet 组件。
+
+![文档首页的实时演示播放一轮脚本化对话：输入、推理、工具调用、引用来源和代码块](./docs/assets/demo.gif)
 
 ## 快速开始
 
@@ -46,7 +50,22 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 两种方式都需要 React 18 或 19。[快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/)会逐一介绍。
 
+想先看到一个完整的应用？[可运行的示例](./examples/starter/)在浏览器里同时演示对话界面和控制台，不需要 API key、不需要服务端，也不需要配置 Tailwind。
+
+## 为什么用 Motet
+
+- **两块界面，一套组件。** 带类型的消息片段、推理、工具调用和引用来源，与用量条、数据表格、API 密钥管理共用同一组令牌和同一套键盘规则。
+- **不侵入你的 CSS。** 所有样式都限定在 `.motet` 内。基础样式位于工具类之下，`className` 可以覆盖；悬停、聚焦样式在工具类之上，对 `className` 所在元素写同一变体即可替换。纯 CSS 或 Tailwind v4 都能用。
+- **两种拥有方式。** 安装编译好的包，只需引入一个样式表（不要求 Tailwind）；或者用 shadcn CLI 把源码复制进项目，当成自己的代码改。两种方式渲染出的 DOM 完全相同。
+- **渲染器由你决定。** 不内置 Markdown 渲染器，通过 `renderText` 传入你的方案；`CodeBlock` 自带一个常见语言的轻量分词高亮，另有 `highlight` 插槽接入 Shiki、Prism 等你已有的高亮库。
+- **可服务端渲染，键盘可用。** 所有组件渲染时不访问 `window`，每个模块都带 `'use client'`；列表支持方向键，对话框带焦点陷阱，焦点环清晰可见。
+
+[与 shadcn/ui、AI Elements、assistant-ui、prompt-kit 的对比，以及什么时候不该用 Motet →](https://rodson.github.io/motet-ui/zh/docs/why-motet/)
+
 ## 组件
+
+<details>
+<summary><strong>全部 37 个组件</strong> —— 基础 16 个、AI 11 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -94,24 +113,28 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/zh/docs/components/console/breadcrumbs/)：当前页面之上的各级页面，以链接或按钮呈现。
 - [`EmptyState`](https://rodson.github.io/motet-ui/zh/docs/components/console/empty-state/)：图标、标题、一句说明和操作按钮，用于还没有内容的列表或页面。
 
+</details>
+
 三个[区块](https://rodson.github.io/motet-ui/zh/docs/blocks/chat-page/)把它们组合起来：一个聊天页面、一个用量控制台和一个 API 密钥管理页。
 
 ## 设计思路
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
 - `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；接入 `useChat` 只需要一个很小的映射函数。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
-- 不内置 Markdown 渲染器和语法高亮：通过 `renderText` 和 `highlight` 插槽传入你自己的方案。
+- 不内置 Markdown 渲染器：通过 `renderText` 插槽传入你的方案；`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
 - 样式限定在 `.motet` 之内。基础样式位于比工具类更低的层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式在工具类之上，对 `className` 所在元素写同一变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
 - 组件带有角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
 
 ## 文档
 
-文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。
+文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了取舍与同类项目对比。
 
 ## 参与贡献
 
-欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
+欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset；[路线图](./ROADMAP.md)列出计划做的事和明确不做的事。安全问题请按 [SECURITY.md](./SECURITY.md) 私下报告。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
+
+用 Motet 做了东西？开个 issue 贴个链接，我们会收进展示区。
 
 ## 许可证
 
