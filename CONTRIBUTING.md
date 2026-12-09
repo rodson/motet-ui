@@ -26,6 +26,12 @@ pnpm --filter docs build
 
 `pnpm build` runs every package's build in one command and works on a fresh clone.
 
+## Where to start
+
+Issues labelled `good first issue` are scoped to be small. Typos, doc fixes, a new preview, a recipe or an example under `examples/` are all useful pull requests: they need no changeset (see below), though CI still runs the full check list. For a docs-only change, `pnpm lint` and `pnpm --filter docs build` catch most problems locally before you push.
+
+If you want to propose a component or a prop, the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml) asks what you were trying to build and what got in the way — that's more useful than an API sketch on its own. The [roadmap](ROADMAP.md) also lists what is deliberately out of scope, so you don't spend time on something that won't be merged.
+
 ## Changesets
 
 User-facing changes need a changeset, which becomes the changelog entry and drives the version bump:

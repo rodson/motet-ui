@@ -2,6 +2,7 @@
   "pages": [
     "---指南---",
     "index",
+    "why-motet",
     "getting-started",
     "theming",
     "ai-sdk",

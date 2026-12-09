@@ -1,0 +1,55 @@
+---
+title: 为什么用 Motet
+description: Motet 解决什么问题、与同类 React UI 库的对比，以及什么时候不该用它。
+---
+
+多数 AI 产品最后会有两个前端：用户与之对话的聊天界面，以及开发者管理密钥、用量和日志的控制台。它们常常在不同时间、用不同的组件库搭出来，最后看上去像两个产品。Motet 用 37 个黑白极简的 React 组件同时覆盖**这两半**，共用一组 `--mt-*` 令牌。
+
+这一页讲的是定位和取舍。片段、属性和实时预览请看[组件分组](./index.mdx#whats-included)和 [AI SDK 指南](./ai-sdk.mdx)。
+
+## 它解决什么问题 [#problem]
+
+一轮对话早就不只是一段文字：它是带类型的片段序列——推理、工具调用及结果、文本、代码、来源、文件。Motet 直接按这个结构建模：`ChatMessage` 接收 `parts`，每类片段对应一个组件（`ThinkingAccordion`、`ToolCallCard`、`SourceCitations`、`CodeBlock`）。这个形状与 AI SDK 的 UI 消息足够接近，[一个很小的映射函数](./ai-sdk.mdx#mapper)就能接上 `useChat`，不需要适配包。
+
+另一半覆盖 AI 产品同样需要的页面：`UsageQuotaBar`、`MetricCard`、`DataTable`、`ApiKeyInput`、`Modal`、`SlideOverDrawer`。三个[区块](./blocks/chat-page.mdx)展示了用它们搭出的完整页面。
+
+所以卖点不是「组件更多」或「基础组件更好」，而是两半共用令牌、字号层级、动效、键盘规则和主题切换，读起来像同一个产品。
+
+## 与同类项目对比 [#compare]
+
+以下按 Motet 0.1.0 时各项目公开文档中的定位整理。它们互不替代，各自优化的目标不同。
+
+| 项目 | 主要方向 | 交付方式 | 与 Motet 的重叠 |
+| --- | --- | --- | --- |
+| [shadcn/ui](https://ui.shadcn.com/) | 通用 React 基础组件 | 用 shadcn CLI 复制源码；基于 Tailwind | 安装方式：Motet 也提供 [shadcn registry](./getting-started.mdx)。Motet 的基础组件更窄，而 shadcn/ui 没有对应的 AI / 控制台组件。 |
+| [AI Elements](https://ai-sdk.dev/elements/overview) | 构建在 AI SDK 之上的聊天 UI，以 shadcn registry 项目分发 | 用 shadcn CLI 复制源码 | AI 这一半：消息、推理、工具调用、来源。Motet 不带聊天运行时，也不依赖 AI SDK，并额外覆盖控制台。 |
+| [assistant-ui](https://www.assistant-ui.com/) | 聊天运行时加上配套的 UI，内置状态与流式处理 | npm 包 | AI 这一半。assistant-ui 承担更多聊天生命周期；Motet 只渲染你传入的数据，保持组件库的定位。 |
+| [prompt-kit](https://github.com/ibelick/prompt-kit) | 面向 AI 对话界面的复制粘贴式组件 | 复制源码 | AI 这一半，输入框与消息组件。Motet 同时提供编译好的包和 registry，并额外覆盖控制台。 |
+| Motet | AI 对话界面**与**开发者控制台，用同一种声音 | `pnpm add motet-ui` 加一个样式表，或 shadcn registry | — |
+
+有两个实际差异值得单独说明：
+
+- **npm 方式不要求 Tailwind。** 编译好的样式表限定在 `.motet` 内，纯 CSS 项目也能用；如果项目用了 Tailwind，则必须是 v4，因为 Motet 的级联层依赖 v4 输出的层。shadcn 方式确实要求 Tailwind v4。
+- **不带聊天运行时。** Motet 只渲染片段，不负责请求、流式接收或保存消息。[AI SDK 指南](./ai-sdk.mdx)给出 `useChat` 的接法，其他运行时同样可以接入。
+
+## 具体差异 [#differences]
+
+- **样式作用域与覆盖顺序有明确定义。** 所有规则都在 `.motet` 下。基础样式位于工具类之下的层，所以 `className="p-10"` 生效；状态样式（`hover:`、`focus-within:`、`disabled:`…）在工具类之上，对 `className` 所在元素写同一变体即可替换。[主题](./theming.mdx)一页解释了各层。
+- **两套主题，一组令牌。** Paper 与 Obsidian 是同一组 `--mt-*` 变量的不同取值，可按 Motet 根元素分别选择；shadcn 方式下主题跟随应用的 `.dark` 类名。
+- **渲染器由你决定。** 文本通过 `renderText` 渲染（不内置 Markdown 渲染器）。`CodeBlock` 自带常见语言的轻量分词高亮，也可用 `highlight` 插槽接入 Shiki、Prism 等已有方案。
+- **两种安装方式渲染出的 DOM 相同。** 想完全拥有源码就复制，想一个样式表搞定、无需构建配置就装包。
+- **可服务端渲染，键盘可用。** 渲染时不访问 `window`，每个模块都带 `'use client'`；列表支持方向键，对话框带焦点陷阱，焦点环清晰可见。
+
+## 什么时候不该用 [#when-not]
+
+- 你需要聊天运行时、消息持久化或 agent 状态管理——Motet 只是视图层。可以搭配 [assistant-ui](https://www.assistant-ui.com/) 或 AI SDK 的 `useChat`。
+- 你需要开箱即用的 Markdown、语法高亮、图表或虚拟滚动表格——这些通过插槽（`renderText`、`highlight`）或你自己的代码实现。`MetricCard` 只画简单柱状图；`DataTable` 在浏览器里工作，不对接服务端。
+- 品牌需要彩色。配色刻意保持黑白，令牌虽可覆盖，但组件是按接近黑、接近白的表面绘制的。
+- 你用的是 Tailwind v3、React 17 或非 React 框架。[两种安装方式都不支持 v3](./getting-started.mdx)，要求 React 18 或 19，组件仅支持 React。
+- 你想要尽可能全的基础组件集合。[shadcn/ui](https://ui.shadcn.com/) 的基础组件多得多；Motet 的基础组是为了服务 AI 组和控制台组而存在的。
+
+## 先跑起来 [#try]
+
+- [在 StackBlitz 打开示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)——浏览器里同时跑聊天界面和控制台，不需要 API key 或服务端。仓库里的 `examples/starter/` 是同一份代码。
+- 照[快速开始](./getting-started.mdx)从 npm 或用 shadcn CLI 装第一个组件。
+- 浏览[组件分组](./index.mdx#whats-included)：每个组件都有实时预览、属性表和安装命令。

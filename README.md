@@ -2,17 +2,21 @@
 
 # Motet
 
-Motet is a set of monochrome React components for AI chat surfaces and the developer console around them.
+### The chat and the console, in one voice.
+
+37 monochrome React components for AI chat surfaces **and** the developer console around them, sharing one set of `--mt-*` tokens, one type scale and one way of moving. The chat people talk to and the console developers manage it from end up looking like one product.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/rodson/motet-ui)](./LICENSE)
 
-[Documentation](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Changelog](./CHANGELOG.md)
+[Live docs & demo](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](./examples/starter/) · [Changelog](./CHANGELOG.md)
 
 ![The Motet docs home page in the Obsidian theme: the headline “The chat and the console, in one voice.”, the install command, and a live chat demo with a reasoning panel](./docs/assets/hero.png)
 
-37 components in three groups, two themes, one set of tokens. Install the compiled package from npm, or copy the source into your project with the shadcn CLI.
+**See a whole turn in nine seconds:** a question is typed, reasoning steps arrive, a tool runs, and the answer streams in with citations and code — every piece a Motet component.
+
+![The live demo on the docs home page playing a scripted chat turn: typing, reasoning, a tool call, citations and a code block](./docs/assets/demo.gif)
 
 ## Quick start
 
@@ -46,7 +50,22 @@ Needs a shadcn project (`components.json`) on Tailwind v4. The CLI writes the to
 
 Both routes need React 18 or 19. [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) walks through each one.
 
+Want to see a whole app before installing? [The starter](./examples/starter/) runs a chat surface and a console in the browser with no API key, no server and no Tailwind setup.
+
+## Why Motet
+
+- **Two halves, one kit.** Typed message parts, reasoning, tool calls and citations sit beside usage meters, data tables and API key management — on the same tokens and the same keyboard rules.
+- **Stays out of your CSS.** Every rule is scoped to `.motet`. Base styles sit below your utilities, so `className` wins; hover and focus styles give way to the same variant on the element `className` reaches. Works with plain CSS or Tailwind v4.
+- **Pick how you own it.** Install the compiled package with one stylesheet (no Tailwind required), or copy the source in with the shadcn CLI and edit it like your own code. Both render the same DOM.
+- **Your renderers, not ours.** No Markdown renderer is bundled: pass yours to `renderText`. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
+- **Server-rendered, keyboard-ready.** Every component renders without touching `window`, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
+
+[How it compares to shadcn/ui, AI Elements, assistant-ui and prompt-kit — and when Motet is the wrong choice →](https://rodson.github.io/motet-ui/en/docs/why-motet/)
+
 ## Components
+
+<details>
+<summary><strong>All 37 components</strong> — 16 foundation, 11 AI, 10 console</summary>
 
 ### Foundation
 
@@ -94,24 +113,28 @@ Both routes need React 18 or 19. [Getting started](https://rodson.github.io/mote
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/en/docs/components/console/breadcrumbs/): the pages above the current one, as links or buttons.
 - [`EmptyState`](https://rodson.github.io/motet-ui/en/docs/components/console/empty-state/): icon, title, sentence and action for a list or page with nothing in it yet.
 
+</details>
+
 Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put them together: a chat page, a usage console and API key management.
 
 ## How it is built
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
 - A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; one small mapping function connects `useChat`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
-- No Markdown renderer or syntax highlighter is bundled: pass yours through the `renderText` and `highlight` slots.
+- No Markdown renderer is bundled: pass yours through the `renderText` slot. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
 - Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.
 - Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.
 
 ## Documentation
 
-The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>.
+The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the trade-offs and the alternatives.
 
 ## Contributing
 
-Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets. This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets; the [roadmap](./ROADMAP.md) lists what is planned and what is deliberately out of scope. Security issues can be reported privately as described in [SECURITY.md](./SECURITY.md). This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Built something with Motet? Open an issue with a link and we'll add it to a showcase.
 
 ## License
 

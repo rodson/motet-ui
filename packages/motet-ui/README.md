@@ -15,6 +15,8 @@ Render the components inside `MotetProvider` or an element with `className="mote
 
 Every module is marked `'use client'`, so a Server Component can render Motet with plain props, but callback and render props (`onCopy`, `renderText`, `onChange`…) have to be passed from a client component of your own ([Server rendering](https://rodson.github.io/motet-ui/en/docs/getting-started/#ssr)).
 
+- [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/): how it compares to other React UI kits, and when not to use it.
+- [Starter app](https://github.com/rodson/motet-ui/tree/main/examples/starter): a chat and a console in the browser, no API key or server.
 - [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): install, the Motet root, and the shadcn route that copies the source instead.
 - [Components](https://rodson.github.io/motet-ui/en/docs/#whats-included): 37 in three groups, Foundation, AI and Console, also importable from `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
 - Documentation in [English](https://rodson.github.io/motet-ui/en/docs/) and [简体中文](https://rodson.github.io/motet-ui/zh/docs/).
