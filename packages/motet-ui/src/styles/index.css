@@ -20,10 +20,11 @@
  * The last one holds the library's utilities, so a component's utility class
  * still beats the defaults below it.
  *
- * `motet-states` holds the variant-prefixed utilities (`hover:`, `focus-within:`,
- * `disabled:`, `sm:` …), moved there by `scripts/scope-styles.mjs`. Ranking
- * after `utilities` keeps Tailwind's own rule across the host boundary: a
- * variant beats its base utility, even when the host compiled that base.
+ * `motet-states` holds the state-variant utilities (`hover:`, `focus-within:`,
+ * `disabled:` …), moved there by `scripts/scope-styles.mjs`. Ranking after
+ * `utilities`, a state still applies when the host compiled the same base
+ * utility for another element. Purely responsive or environment variants
+ * (`sm:`, `dark:` …) stay in `components.motet`, below host utilities.
  *
  * Consumers import `motet-ui/styles.css` once and put `className="motet"` (or
  * `<MotetProvider>`) on the root element.

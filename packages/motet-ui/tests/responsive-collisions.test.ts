@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 // A host's `utilities` layer beats Motet's `components.motet` layer, so a Motet
 // element carrying a base utility AND a responsive variant of the same property
-// lost the variant whenever the host emitted that base utility. Such switches
+// loses the variant whenever the host emits that base utility. Such switches
 // belong in namespaced `.motet-*` classes in `src/styles/base.css` (Ruling 78).
-// The npm build now also lifts every variant into `motet-states`, above
-// `utilities` (Ruling 83); this guard keeps the switches in one place.
+// Only state variants move above `utilities` into `motet-states`; responsive
+// ones stay in `components.motet` (Ruling 92), so this guard still matters.
 
 const root = join(process.cwd(), 'src/components')
 const VARIANT = /^(?:sm|md|lg|xl|2xl):(.+)$/

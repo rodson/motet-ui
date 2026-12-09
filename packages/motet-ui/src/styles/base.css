@@ -138,13 +138,12 @@
 }
 
 /* Responsive switches live here, not in `flex-col sm:flex-row`-style utility
- * pairs (Ruling 78). When they moved, a host's `utilities` layer beat every
- * Motet utility, so a host `.flex-col` won at every width; the npm build now
- * lifts variants into `motet-states` above `utilities` (Ruling 83), and these
- * classes stay as the one place for the switches. The host never emits
- * `.motet-*`. A host utility of the same property (`flex-row`) still beats
- * these at every width, so do not combine one with the class; it drops the
- * switch. */
+ * pairs (Ruling 78): a host's `utilities` layer beats Motet's `components.motet`
+ * layer, where responsive variants stay (only state variants move up to
+ * `motet-states`, Ruling 92), so a host `.flex-col` would win at every width.
+ * The host never emits `.motet-*`. A host utility of the same property
+ * (`flex-row`) still beats these at every width, so do not combine one with
+ * the class; it drops the switch. */
 .motet-stack-row {
   flex-direction: column;
 }

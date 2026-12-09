@@ -301,16 +301,38 @@ function classTokens(selector: string): string[] {
   return names
 }
 
-/** A variant prefix is a `:` outside `[...]` and `(...)`: `hover:x`, not `text-[color:x]`. */
-function isVariantClass(name: string): boolean {
+/**
+ * The variants of a class name: `sm:hover:x` -> `['sm', 'hover']`. A `:` only
+ * separates variants outside `[...]`, `(...)` and quotes: `text-[color:x]` and
+ * `content-[']:']` have none.
+ */
+function variantsOf(name: string): string[] {
+  const parts: string[] = []
   let depth = 0
-  for (const char of name) {
-    if (char === '[' || char === '(') depth++
+  let quote: string | null = null
+  let start = 0
+  for (let i = 0; i < name.length; i++) {
+    const char = name[i]
+    if (quote) {
+      if (char === '\\') i++
+      else if (char === quote) quote = null
+    } else if (depth > 0 && (char === "'" || char === '"')) quote = char
+    else if (char === '[' || char === '(') depth++
     else if (char === ']' || char === ')') depth--
-    else if (char === ':' && depth === 0) return true
+    else if (char === ':' && depth === 0) {
+      parts.push(name.slice(start, i))
+      start = i + 1
+    }
   }
-  return false
+  return parts
 }
+
+/** Media and environment variants (Ruling 92); every other variant is a state. */
+const ENVIRONMENT =
+  /^(?:sm|md|lg|xl|2xl|(?:min|max)-.+|@.*|dark|motion-safe|motion-reduce|print|portrait|landscape|forced-colors|noscript|contrast-.+|(?:any-)?pointer-.+|supports-.+)$/
+
+/** A class that belongs in `motet-states`: some variant in its chain is a state. */
+const isStateClass = (name: string) => variantsOf(name).some((variant) => !ENVIRONMENT.test(variant))
 
 /** The non-layer at-rules around a rule, outermost first: `['media (hover: hover)']`. */
 function wrappersOf(rule: Rule): string[] {
@@ -334,13 +356,14 @@ function placementsOf(root: postcss.Root, className: string) {
   return found
 }
 
-/** Variant rules of one layer in document order, keyed by wrappers, classes and declarations. */
-function variantRules(root: postcss.Root, layer: string): string[] {
+/** Rules of one layer in document order, keyed by wrappers, classes and declarations. */
+function ruleKeys(root: postcss.Root, layer: string, keep: (classes: string[]) => boolean = () => true): string[] {
   const keys: string[] = []
   root.walkRules((rule) => {
     if (layerOf(rule) !== layer) return
+    if (rule.parent?.type === 'atrule' && (rule.parent as AtRule).name === 'keyframes') return
     const classes = classTokens(rule.selector).filter((name) => name !== 'motet')
-    if (!classes.some(isVariantClass)) return
+    if (!keep(classes)) return
     const declarations: string[] = []
     rule.walkDecls((decl) => {
       declarations.push(`${decl.prop}:${decl.value}`)
@@ -350,40 +373,39 @@ function variantRules(root: postcss.Root, layer: string): string[] {
   return keys
 }
 
-describe('state variants rank above host utilities (Ruling 83)', () => {
+describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
   // A host that compiles one of Motet's base utilities (`.bg-transparent`) puts
-  // it in `utilities`, above every `components.*` sublayer. Motet's variant of
-  // the same property has to sit higher still, as it would in one Tailwind build.
+  // it in `utilities`, above every `components.*` sublayer. Motet's state
+  // variant of the same property has to sit higher still. Purely responsive or
+  // environment variants stay below host utilities with the base styles, so a
+  // host `lg:grid-cols-4` still beats Motet's `sm:grid-cols-2`.
   let shipped: Awaited<typeof shippedPromise>
 
   beforeAll(async () => {
     shipped = await shippedPromise
   })
 
-  it('leaves no variant-prefixed rule in components.motet', () => {
+  it('leaves no state-variant rule in components.motet', () => {
     const left: string[] = []
     shipped.root.walkRules((rule) => {
       if (layerOf(rule) !== 'components.motet') return
-      if (classTokens(rule.selector).some(isVariantClass)) left.push(rule.selector)
+      if (classTokens(rule.selector).some(isStateClass)) left.push(rule.selector)
     })
     expect(left).toEqual([])
   })
 
-  it('moves every variant rule, in its original order and wrappers, and nothing else', async () => {
+  it('splits Tailwind\'s utilities between the two layers, keeping order and wrappers', async () => {
     // The same entry compiled by Tailwind alone: every utility still sits in
     // `components.motet`, in Tailwind's order.
-    const unscoped = await postcss([tailwindcss()]).process(`@import './index.css';`, { from: entry })
-    const expected = variantRules(postcss.parse(unscoped.css), 'components.motet')
+    const unscoped = postcss.parse(
+      (await postcss([tailwindcss()]).process(`@import './index.css';`, { from: entry })).css,
+    )
+    const states = ruleKeys(unscoped, 'components.motet', (classes) => classes.some(isStateClass))
+    const rest = ruleKeys(unscoped, 'components.motet', (classes) => !classes.some(isStateClass))
 
-    expect(expected.length).toBeGreaterThan(40)
-    expect(variantRules(shipped.root, 'motet-states')).toEqual(expected)
-    // Only variant rules moved.
-    const plain: string[] = []
-    shipped.root.walkRules((rule) => {
-      if (layerOf(rule) !== 'motet-states') return
-      if (!classTokens(rule.selector).some(isVariantClass)) plain.push(rule.selector)
-    })
-    expect(plain).toEqual([])
+    expect(states.length).toBeGreaterThan(40)
+    expect(ruleKeys(shipped.root, 'motet-states')).toEqual(states)
+    expect(ruleKeys(shipped.root, 'components.motet')).toEqual(rest)
   })
 
   it('keeps the :where(.motet) scope on moved rules', () => {
@@ -397,7 +419,8 @@ describe('state variants rank above host utilities (Ruling 83)', () => {
     expect(placementsOf(shipped.root, 'focus-within:border-[var(--mt-text-primary)]')).toEqual([
       { layer: 'motet-states', wrappers: [] },
     ])
-    // Ghost Button: hover text, inside Tailwind's hover media query.
+    // Ghost Button: hover text, inside Tailwind's hover media query. The
+    // wrapper is a media query, but the variant is a state, so it moves.
     expect(placementsOf(shipped.root, 'hover:text-[var(--mt-text-primary)]')).toEqual([
       { layer: 'motet-states', wrappers: ['media (hover: hover)'] },
     ])
@@ -411,9 +434,13 @@ describe('state variants rank above host utilities (Ruling 83)', () => {
     ])
     // Button's disabled state.
     expect(placementsOf(shipped.root, 'disabled:opacity-45')).toEqual([{ layer: 'motet-states', wrappers: [] }])
-    // A responsive variant is a variant too.
+  })
+
+  it('keeps the purely responsive sm:grid-cols-2 in components.motet, in its media block', () => {
+    // PromptStarterGrid, SourceCitations and ToolCallCard. A host `lg:grid-cols-4`
+    // in `className` keeps both classes and must win at `lg`.
     expect(placementsOf(shipped.root, 'sm:grid-cols-2')).toEqual([
-      { layer: 'motet-states', wrappers: ['media (width >= 40rem)'] },
+      { layer: 'components.motet', wrappers: ['media (width >= 40rem)'] },
     ])
   })
 
@@ -425,13 +452,41 @@ describe('state variants rank above host utilities (Ruling 83)', () => {
 
   it('splits a merged rule and drops the wrappers it empties', async () => {
     const { css } = await postcss([motetScope()]).process(
-      `@layer components.motet { .a, .hover\\:a:hover { color: red } @media (x) { .sm\\:b { color: blue } .c { color: green } } @media (y) { .md\\:d { color: red } } }`,
+      `@layer components.motet { .a, .hover\\:a:hover { color: red } @media (x) { .sm\\:hover\\:b:hover { color: blue } .c { color: green } } @media (y) { .md\\:focus\\:d:focus { color: red } } }`,
       { from: undefined },
     )
     expect(css).toBe(
       '@layer components.motet { :where(.motet) .a { color: red } @media (x) { :where(.motet) .c { color: green } } } ' +
-        '@layer motet-states { :where(.motet) .hover\\:a:hover { color: red } @media (x) { :where(.motet) .sm\\:b { color: blue } } @media (y) { :where(.motet) .md\\:d { color: red } } }',
+        '@layer motet-states { :where(.motet) .hover\\:a:hover { color: red } @media (x) { :where(.motet) .sm\\:hover\\:b:hover { color: blue } } @media (y) { :where(.motet) .md\\:focus\\:d:focus { color: red } } }',
     )
+  })
+
+  it('moves a rule only when a variant in its chain is not a media or environment condition', async () => {
+    const cases: Record<string, 'components.motet' | 'motet-states'> = {
+      'sm:x': 'components.motet',
+      'max-[600px]:x': 'components.motet',
+      '@md:x': 'components.motet',
+      'dark:x': 'components.motet',
+      'motion-safe:x': 'components.motet',
+      'supports-[display:grid]:x': 'components.motet',
+      'md:hover:x': 'motet-states',
+      'sm:hover:x': 'motet-states',
+      'aria-pressed:x': 'motet-states',
+      '[&>svg]:x': 'motet-states',
+      'group-hover/item:x': 'motet-states',
+      // N3: a quoted `]` and `:` inside an arbitrary value are not a variant.
+      "content-[']:']": 'components.motet',
+      "hover:content-[']:']": 'motet-states',
+    }
+    const escape = (name: string) => `.${name.replace(/[^a-zA-Z0-9_-]/g, '\\$&')}`
+    const source = `@layer components.motet { ${Object.keys(cases)
+      .map((name) => `${escape(name)} { color: red }`)
+      .join(' ')} }`
+    const root = postcss.parse((await postcss([motetScope()]).process(source, { from: undefined })).css)
+    const placed = Object.fromEntries(
+      Object.keys(cases).map((name) => [name, placementsOf(root, name).map((placement) => placement.layer).join()]),
+    )
+    expect(placed).toEqual(cases)
   })
 
   it('decides by the class token: a colon inside brackets is not a variant', async () => {
@@ -444,6 +499,7 @@ describe('state variants rank above host utilities (Ruling 83)', () => {
     expect(layerOfClass('[&>svg]:shrink-0')).toEqual(['motet-states'])
     expect(layerOfClass('aria-[expanded=true]:opacity-50')).toEqual(['motet-states'])
     expect(layerOfClass('data-[state=open]:opacity-50')).toEqual(['motet-states'])
-    expect(layerOfClass('max-[600px]:hidden')).toEqual(['motet-states'])
+    // A breakpoint alone is not a state.
+    expect(layerOfClass('max-[600px]:hidden')).toEqual(['components.motet'])
   })
 })

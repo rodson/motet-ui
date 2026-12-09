@@ -31,10 +31,11 @@ import selectorParser from 'postcss-selector-parser'
  *   `animation`, `animation-name` and `--animate-*` value referencing it is
  *   rewritten to match. Motet's own keyframes already carry the prefix.
  *
- * - State and responsive variants (`hover:`, `focus-within:`, `disabled:`,
- *   `aria-[…]:`, `sm:` …) are then lifted out of `components.motet` into the
- *   top-level `motet-states` layer, which `index.css` declares after
- *   `utilities`, scope included. See `liftStateVariants` for why.
+ * - State variants (`hover:`, `focus-within:`, `disabled:`, `aria-[…]:` …)
+ *   are then lifted out of `components.motet` into the top-level
+ *   `motet-states` layer, which `index.css` declares after `utilities`, scope
+ *   included. Purely responsive or environment variants (`sm:`, `dark:`,
+ *   `motion-reduce:` …) stay. See `liftStateVariants` for why.
  *
  * `@property` registrations are left alone: they are inert outside a matching
  * rule.
@@ -58,12 +59,12 @@ motetScope.postcss = true
 
 /** Motet's own utilities. */
 const UTILITY_LAYER = 'components.motet'
-/** Where their variant-prefixed rules go; declared after `utilities` in `index.css`. */
+/** Where their state-variant rules go; declared after `utilities` in `index.css`. */
 const STATE_LAYER = 'motet-states'
 
 /**
- * Moves every rule produced by a variant-prefixed utility out of
- * `components.motet` into `@layer motet-states`.
+ * Moves every rule produced by a state-variant utility out of
+ * `components.motet` into `@layer motet-states` (Rulings 83 and 92).
  *
  * Inside one Tailwind build a variant always beats its base utility: both have
  * the same layer, and the variant is emitted later (or with more specificity).
@@ -74,9 +75,19 @@ const STATE_LAYER = 'motet-states'
  * `components.motet`, Motet's `hover:` / `focus-within:` partner of the same
  * property would never apply. In `motet-states`, after `utilities`, it does.
  *
- * Host `className` overrides still win: Motet's `cn()` runs tailwind-merge, so
- * a host `hover:bg-…` removes Motet's own `hover:bg-…` from the element and
- * nothing of Motet's is left to compete with it.
+ * Host `className` overrides with the same variant still win: Motet's `cn()`
+ * runs tailwind-merge, so a host `hover:bg-…` removes Motet's own `hover:bg-…`
+ * from the element. A host class with a different variant on the same
+ * property (`aria-pressed:bg-…` against Motet's `hover:bg-…`) stays beside
+ * Motet's and loses; the docs send that case to `!` or unlayered CSS.
+ *
+ * Rules whose variants are all media/environment conditions (`sm:`, `max-*:`,
+ * `@md:`, `dark:`, `motion-reduce:`, `supports-*:` …) stay in
+ * `components.motet`, below host utilities like Motet's base styles. A host
+ * `lg:grid-cols-4` on an element carrying Motet's `sm:grid-cols-2` keeps both
+ * classes (different variants), and must win at `lg` as it would in one build;
+ * responsive pairs that could collide with a host base utility are kept out of
+ * component class strings instead (`.motet-*` classes, Ruling 78).
  *
  * Each moved rule keeps its `:where(.motet)` scope and every wrapper it had
  * (`@media`, `@supports`, …). Rules are moved in document order and wrappers
@@ -97,7 +108,7 @@ function liftStateVariants(root, AtRule) {
     const found = []
     source.walkRules((rule) => {
       if (rule.parent?.type === 'atrule' && rule.parent.name === 'keyframes') return
-      const variant = rule.selectors.filter(isVariantSelector)
+      const variant = rule.selectors.filter(isStateSelector)
       if (variant.length > 0) found.push([rule, variant])
     })
     const moving = found.map(([rule, variant]) => {
@@ -135,30 +146,68 @@ function liftStateVariants(root, AtRule) {
 }
 
 /**
- * Whether a selector's utility class carries a variant: its class name,
- * unescaped, has a `:` outside `[...]` and `(...)`. `hover:bg-x`,
- * `aria-[expanded=true]:x`, `[&>svg]:size-4` and `sm:grid-cols-2` do;
- * `text-[color:var(--x)]` and `[mask:none]` do not. `.motet`, `.group` and
- * `.peer` never contain a colon, so every class in the selector can be checked.
+ * Whether a selector belongs in `motet-states`: one of its class tokens,
+ * unescaped, has a variant chain with at least one variant that is not a pure
+ * media/environment condition. `hover:bg-x`, `aria-[expanded=true]:x`,
+ * `[&>svg]:size-4` and `sm:hover:x` do; `sm:grid-cols-2`, `dark:x` and
+ * `text-[color:var(--x)]` do not. The decision comes from the class token, not
+ * from the wrapping at-rule: `hover:` rules sit inside `@media (hover: hover)`
+ * and still move. `.motet`, `.group` and `.peer` have no variants, so every
+ * class in the selector can be checked.
  */
-function isVariantSelector(selector) {
-  let variant = false
+function isStateSelector(selector) {
+  let state = false
   selectorParser((selectors) => {
     selectors.walkClasses((node) => {
-      if (hasTopLevelColon(node.value)) variant = true
+      if (variantsOf(node.value).some((variant) => !isEnvironmentVariant(variant))) state = true
     })
   }).processSync(selector)
-  return variant
+  return state
 }
 
-function hasTopLevelColon(name) {
+/**
+ * Variants that only test the viewport, container, media or environment.
+ * Everything else (states, structure, `aria-*`, `data-*`, `group-*`, `peer-*`,
+ * `has-*`, `not-*`, `*`, `[&…]` …) counts as a state.
+ */
+const ENVIRONMENT_VARIANTS = [
+  /^(?:sm|md|lg|xl|[2-9]xl)$/, // breakpoints
+  /^(?:min|max)-./, // `max-sm`, `min-[600px]`, `max-[600px]`
+  /^@/, // container queries: `@sm`, `@min-*`, `@max-*`, `@[…]`
+  /^(?:motion-safe|motion-reduce|print|portrait|landscape|dark|forced-colors|inverted-colors|noscript)$/,
+  /^contrast-/,
+  /^(?:any-)?pointer-/,
+  /^supports-/,
+  /^\[@(?:media|supports|container)\b/, // arbitrary at-rule variants
+]
+
+const isEnvironmentVariant = (variant) => ENVIRONMENT_VARIANTS.some((pattern) => pattern.test(variant))
+
+/**
+ * Splits a class name into its variants, dropping the utility itself:
+ * `sm:hover:bg-x` -> `['sm', 'hover']`. A `:` only separates variants outside
+ * `[...]`, `(...)` and quoted strings, so `text-[color:var(--x)]` and
+ * `content-[']:']` have none.
+ */
+function variantsOf(name) {
+  const parts = []
   let depth = 0
-  for (const char of name) {
-    if (char === '[' || char === '(') depth++
+  let quote = null
+  let start = 0
+  for (let i = 0; i < name.length; i++) {
+    const char = name[i]
+    if (quote) {
+      if (char === '\\') i++
+      else if (char === quote) quote = null
+    } else if (depth > 0 && (char === "'" || char === '"')) quote = char
+    else if (char === '[' || char === '(') depth++
     else if (char === ']' || char === ')') depth = Math.max(0, depth - 1)
-    else if (char === ':' && depth === 0) return true
+    else if (char === ':' && depth === 0) {
+      parts.push(name.slice(start, i))
+      start = i + 1
+    }
   }
-  return false
+  return parts
 }
 
 /** Renames unprefixed `@keyframes` and the animation values that use them. */
