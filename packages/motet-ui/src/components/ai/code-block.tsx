@@ -310,7 +310,10 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
         tabIndex={0}
       >
         <pre className="font-mono text-[12.5px] leading-[1.65] text-[var(--mt-text-primary)]">
-          <code>
+          {/* The line rows need an explicit table parent: anonymous table boxes
+              around `table-row` spans repaint badly while code streams in. The
+              highlight slot renders arbitrary nodes, so it keeps inline layout. */}
+          <code className={highlight ? undefined : 'table'}>
             {highlight
               ? highlight(code, language)
               : lines.map((line, i) => (
@@ -327,7 +330,6 @@ export const CodeBlock = forwardRef<HTMLDivElement, CodeBlockProps>(function Cod
                           {token.text}
                         </span>
                       ))}
-                      {'\n'}
                     </span>
                   </span>
                 ))}

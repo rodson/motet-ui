@@ -252,14 +252,19 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     >
       <div
         data-slot="avatar"
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]"
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]',
+          // The 2px nudge lines the avatar up with a text part's line box.
+          // With a modelName header the first row is the 28px header itself.
+          !modelName && 'mt-0.5',
+        )}
       >
         {avatar ?? <BrandGlyph size={15} spinning={streaming} />}
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-3">
         {modelName && (
-          <div className="flex items-center gap-2">
+          <div className="flex h-7 items-center gap-2">
             <span className="text-xs font-semibold text-[var(--mt-text-primary)]">{modelName}</span>
             {timestamp && (
               <span className="font-mono text-[11px] text-[var(--mt-text-tertiary)]">
