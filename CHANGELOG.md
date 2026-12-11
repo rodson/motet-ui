@@ -2,6 +2,20 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.2.0 — unreleased
+
+### Added
+
+- `ProcessTimeline`, a collapsible block that shows a turn's reasoning and tool steps as light rows, and a `process` part on `ChatMessage` that renders it.
+- A `renderDetail` slot on `ProcessTimeline` (and `renderStepDetail` on `ChatMessage`) to render a step's body with the host's own Markdown renderer. Returning nothing keeps the plain-text body.
+
+### Fixed
+
+- `CodeBlock`'s default line rows now use an explicit table container and drop the trailing newline inside each code cell, so long code blocks no longer repaint incorrectly while code streams in. The `highlight` slot keeps its inline layout.
+- The assistant avatar on `ChatMessage`'s `modelName` header is now centered: the header shares the avatar's 28px height.
+- The `ProcessTimeline` collapse chevron sits next to the step-count label instead of the far edge of the message column; the header button stays full width, so the whole row remains clickable.
+- `ProcessTimeline`'s header and step-row hover use a subtle text-colour change on the label and chevron instead of background fills. The full-width click targets and focus rings are unchanged.
+
 ## 0.1.0 — 2026-12-09
 
 ### Added
