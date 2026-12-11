@@ -1,0 +1,19 @@
+# motet-ui
+
+## 0.2.0
+
+### Minor Changes
+
+- [`a88c5a4`](https://github.com/rodson/motet-ui/commit/a88c5a423f4149d90d3b527e6316a9398fc749af) Thanks [@rodson](https://github.com/rodson)! - Add a `renderDetail` slot to `ProcessTimeline` (and `renderStepDetail` on `ChatMessage`) so a host can render a step's body with its own Markdown renderer. Returning nothing keeps the plain-text body.
+
+- [`641b81d`](https://github.com/rodson/motet-ui/commit/641b81ddcc995d6a774c22e292380698914c4511) Thanks [@rodson](https://github.com/rodson)! - Add `ProcessTimeline`, a collapsible block that shows a turn's reasoning and tool steps as light rows, and a `process` part on `ChatMessage` that renders it.
+
+### Patch Changes
+
+- [`03ce1e8`](https://github.com/rodson/motet-ui/commit/03ce1e8199b672243fa34816feddcb43b8db422b) Thanks [@rodson](https://github.com/rodson)! - Center the assistant avatar on the `modelName` header in `ChatMessage`. The header now shares the avatar's 28px height, so the name no longer sits 8px above it.
+
+- [`03ce1e8`](https://github.com/rodson/motet-ui/commit/03ce1e8199b672243fa34816feddcb43b8db422b) Thanks [@rodson](https://github.com/rodson)! - Give `CodeBlock`'s default line rows an explicit table container instead of relying on browser-generated anonymous table boxes, and drop the trailing newline inside each code cell. This keeps long code blocks from repainting incorrectly while code streams in; the `highlight` slot keeps its inline layout.
+
+- [`03ce1e8`](https://github.com/rodson/motet-ui/commit/03ce1e8199b672243fa34816feddcb43b8db422b) Thanks [@rodson](https://github.com/rodson)! - Keep the `ProcessTimeline` collapse chevron next to its step-count label instead of pushing it to the far edge of the message column. The header button stays full width, so the whole row remains clickable.
+
+- [`03ce1e8`](https://github.com/rodson/motet-ui/commit/03ce1e8199b672243fa34816feddcb43b8db422b) Thanks [@rodson](https://github.com/rodson)! - Replace the `ProcessTimeline` header and step-row hover backgrounds with a subtle text-colour change on the label and chevron. The full-width click targets and focus rings are unchanged.
