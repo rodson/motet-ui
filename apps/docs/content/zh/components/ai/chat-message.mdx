@@ -73,4 +73,6 @@ const parts: ChatMessagePart[] = [
 
 操作按钮的名称、来源开关（“3 sources”）以及工具卡片里的“Arguments”“Output”“Waiting for result…”都是英文且在这里不可更改。推理标签可以用 `reasoningLabels` 替换，过程块头部的标签可以用 `processLabels` 替换。`ChatMessage` 不会把 `labels` 转发给工具卡片，因此要本地化工具卡片，请自行渲染：发送一个 `data` 分段，并在 `renderData` 中返回 `<ToolCallCard labels={…} />`。
 
+`renderStepDetail` 会转发给过程块的 `renderDetail`，让思考步骤的主体复用 `renderText` 的 Markdown 渲染器；返回空值时保留纯文本主体。
+
 没有 `steps` 的 `reasoning` 分段会把它的 `text` 显示为一个步骤。没有 `durationSeconds` 的推理分段会被视为耗时未知，标签显示为“Thought”。

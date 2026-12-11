@@ -73,4 +73,6 @@ While `streaming` is true the last text part gets a cursor, the avatar glyph spi
 
 The action labels, the sources toggle ("3 sources") and the tool card's "Arguments", "Output" and "Waiting for result…" text are English and fixed here. The reasoning label can be replaced with `reasoningLabels`, and the process header's labels with `processLabels`. `ChatMessage` does not forward `labels` to the tool card, so to localize a tool card render it yourself: send a `data` part and return `<ToolCallCard labels={…} />` from `renderData`.
 
+`renderStepDetail` is forwarded to the process block's `renderDetail`, so thinking-step bodies can use the same Markdown renderer as `renderText`; returning nothing keeps the plain-text body.
+
 A `reasoning` part with no `steps` shows its `text` as a single step. A reasoning part without `durationSeconds` is treated as unknown duration and its label reads "Thought".

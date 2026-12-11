@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -431,6 +431,26 @@ describe('ChatMessage', () => {
     it('shows a process part while streaming', () => {
       render(<ChatMessage id="m" role="assistant" streaming parts={[{ ...process, status: 'running' }]} />)
       expect(screen.getByRole('button', { name: /Working/ })).toBeInTheDocument()
+    })
+
+    it('forwards renderStepDetail to the process block', () => {
+      const withDetail: ChatMessagePart[] = [
+        {
+          type: 'process',
+          status: 'done',
+          durationSeconds: 1,
+          steps: [{ id: 'a', kind: 'thinking', label: 'Thought: x', detail: 'Two\nlines' }],
+        },
+      ]
+      const { rerender } = render(
+        <ChatMessage id="m" role="assistant" parts={withDetail} renderStepDetail={() => <em>rendered</em>} />,
+      )
+      fireEvent.click(screen.getByRole('button', { name: /Worked for 1s/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Thought: x/ }))
+      expect(screen.getByText('rendered')).toBeInTheDocument()
+      rerender(<ChatMessage id="m" role="assistant" parts={withDetail} />)
+      expect(screen.getByText(/Two\s+lines/)).toBeInTheDocument()
+      expect(screen.queryByText('rendered')).toBeNull()
     })
   })
 })

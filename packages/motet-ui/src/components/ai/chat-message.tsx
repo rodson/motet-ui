@@ -77,6 +77,8 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
     running?: ReactNode
     formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
   }
+  /** Forwarded to every process part's timeline, to render step bodies. */
+  renderStepDetail?: (step: ProcessStep) => ReactNode
   onRegenerate?: () => void
   onSpeak?: () => void
   speaking?: boolean
@@ -104,6 +106,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopyError,
     reasoningLabels,
     processLabels,
+    renderStepDetail,
     onRegenerate,
     onSpeak,
     speaking = false,
@@ -216,6 +219,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             steps={part.steps}
             runningLabel={processLabels?.running}
             formatDoneLabel={processLabels?.formatDone}
+            renderDetail={renderStepDetail}
           />
         )
       case 'code':
