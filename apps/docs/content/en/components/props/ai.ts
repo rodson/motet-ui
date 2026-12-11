@@ -11,7 +11,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: 'Identifies the message. Rendered as `data-message-id` on the root.' },
     { name: 'role', type: "'user' | 'assistant'", required: true, description: 'A user message is a right-aligned bubble that shows only its text and file parts. An assistant message shows every part, with an avatar and actions.' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: 'The message body: `text`, `reasoning`, `tool`, `sources`, `code`, `file` and `data` parts, rendered in order.' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: 'The message body: `text`, `reasoning`, `tool`, `process`, `sources`, `code`, `file` and `data` parts, rendered in order.' },
     { name: 'content', type: 'string', description: 'Shorthand for a single text part. Ignored when `parts` is given.' },
     { name: 'modelName', type: 'string', description: 'Name shown above an assistant message. `timestamp` is only shown together with it.' },
     { name: 'timestamp', type: 'string', description: 'Small monospace text next to `modelName`.' },
@@ -24,6 +24,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopy', type: '() => void', description: 'Called after each successful copy.' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: 'Called when the clipboard is unavailable or the write is rejected.' },
     { name: 'reasoningLabels', type: '{ thinking?: ReactNode formatDone?: (seconds: number | null) => ReactNode }', description: 'Overrides the labels of every reasoning part. Omitted keys keep the English defaults.' },
+    { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: 'Overrides the labels of every process part. Omitted keys keep the English defaults.' },
     { name: 'onRegenerate', type: '() => void', description: 'Renders a Regenerate button and calls this on click.' },
     { name: 'onSpeak', type: '() => void', description: 'Renders a read-aloud button and calls this on click.' },
     { name: 'speaking', type: 'boolean', default: 'false', description: 'Marks the read-aloud button as pressed and relabels it "Stop reading".' },
@@ -55,6 +56,16 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onChange', type: '(id: string) => void', description: 'Called with the id of the chosen model.' },
     { name: 'align', type: "'left' | 'right'", default: "'left'", description: 'Which edge of the button the menu lines up with.' },
     { name: 'compact', type: 'boolean', default: 'false', description: 'A smaller button that leaves out the tag.' },
+  ],
+  ProcessTimeline: [
+    { name: 'status', type: "'running' | 'done'", required: true, description: '`running` shows a shimmering label and keeps the block open; `done` shows the finished label and closes the block, unless the reader toggled it.' },
+    { name: 'durationSeconds', type: 'number | null', required: true, description: 'Seconds the turn took, for the done label. `null` means unknown, and the label carries no time.' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: 'The steps, each `{ id, kind, label, detail?, status? }`. `kind` is `thinking`, `search`, `open`, `command`, `tool` or `note`; `status` is `running`, `done` or `error`.' },
+    { name: 'open', type: 'boolean', description: 'Whether the steps are shown, for controlled use.' },
+    { name: 'defaultOpen', type: 'boolean', description: 'Initial state when uncontrolled. Open while `status` is `running`, closed when it is `done`.' },
+    { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when the header is clicked.' },
+    { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: 'Replaces the label shown while `status` is `running`.' },
+    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: 'Replaces the done label. Receives the seconds, or `null` when unknown, and the step count. The default gives "5 steps" or "Worked for 47s · 5 steps".' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: 'The text in the field. The composer is always controlled.' },

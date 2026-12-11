@@ -4,7 +4,7 @@
 
 ### 对话界面与控制台，用同一种声音说话。
 
-37 个黑白极简的 React 组件，同时覆盖 AI 对话界面**和**围绕它的开发者控制台，共用一组 `--mt-*` 设计令牌、一套字号层级和同一种动效。用户聊天的界面和开发者管理它的控制台，最终看起来像同一个产品。
+38 个黑白极简的 React 组件，同时覆盖 AI 对话界面**和**围绕它的开发者控制台，共用一组 `--mt-*` 设计令牌、一套字号层级和同一种动效。用户聊天的界面和开发者管理它的控制台，最终看起来像同一个产品。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -65,7 +65,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 37 个组件</strong> —— 基础 16 个、AI 11 个、控制台 10 个</summary>
+<summary><strong>全部 38 个组件</strong> —— 基础 16 个、AI 12 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -92,6 +92,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，带模式标签、附件，以及发送、停止和语音按钮。
 - [`ThinkingAccordion`](https://rodson.github.io/motet-ui/zh/docs/components/ai/thinking-accordion/)：模型的推理步骤，有思考中和已完成两种状态。
 - [`ToolCallCard`](https://rodson.github.io/motet-ui/zh/docs/components/ai/tool-call-card/)：一次工具调用的状态、耗时、参数和结果。
+- [`ProcessTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/ai/process-timeline/)：把一轮对话的推理与工具步骤收进一个可折叠的过程块，运行中展开，结束后收起。
 - [`SourceCitations`](https://rodson.github.io/motet-ui/zh/docs/components/ai/source-citations/)：回答所依据的来源，另有指向某个来源的行内编号标记。
 - [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：正在流式输出的文本，保留换行，可在末尾显示光标。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。

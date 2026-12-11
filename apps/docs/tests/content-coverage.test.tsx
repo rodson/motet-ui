@@ -53,6 +53,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'CodeBlock',
     'CommandPalette',
     'ModelSelector',
+    'ProcessTimeline',
     'PromptComposer',
     'PromptStarterGrid',
     'SourceCitations',
@@ -127,7 +128,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(37)
+    expect(COMPONENT_PAGES).toHaveLength(38)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 

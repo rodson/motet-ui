@@ -376,5 +376,62 @@ describe('ChatMessage', () => {
       expect(screen.getByText('Thinking and verifying steps…')).toBeInTheDocument()
     })
   })
+
+  describe('process part', () => {
+    const process: ChatMessagePart = {
+      type: 'process',
+      status: 'done',
+      durationSeconds: 47,
+      steps: [{ id: 'a', kind: 'search', label: 'Searched the web: motet-ui' }],
+    }
+
+    it('renders a process part in order, between the other parts', () => {
+      render(
+        <ChatMessage
+          id="m"
+          role="assistant"
+          parts={[{ type: 'text', text: 'Before' }, process, { type: 'text', text: 'After' }]}
+        />,
+      )
+      const header = screen.getByRole('button', { name: /Worked for 47s/ })
+      expect(before(screen.getByText('Before'), header)).toBe(true)
+      expect(before(header, screen.getByText('After'))).toBe(true)
+    })
+
+    it('reaches processLabels, and keeps the default for a key left out', () => {
+      const formatDone = vi.fn(() => '完成')
+      const { rerender } = render(
+        <ChatMessage id="m" role="assistant" processLabels={{ formatDone }} parts={[{ ...process, status: 'running' }]} />,
+      )
+      expect(screen.getByText('Working…')).toBeInTheDocument()
+      rerender(<ChatMessage id="m" role="assistant" processLabels={{ formatDone }} parts={[process]} />)
+      expect(formatDone).toHaveBeenCalledWith({ durationSeconds: 47, stepCount: 1 })
+      expect(screen.getByText('完成')).toBeInTheDocument()
+    })
+
+    it('keeps the block mounted when the answer text arrives', () => {
+      const running: ChatMessagePart = { type: 'process', status: 'running', steps: process.steps }
+      const { rerender } = render(<ChatMessage id="m" role="assistant" parts={[running]} />)
+      const header = screen.getByRole('button', { name: /Working/ })
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+      rerender(<ChatMessage id="m" role="assistant" parts={[running, { type: 'text', text: 'Answer' }]} />)
+      expect(screen.getByRole('button', { name: /Working/ })).toBe(header)
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+    })
+
+    it('copies the text parts only', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+      render(<ChatMessage id="m" role="assistant" parts={[process, { type: 'text', text: 'Only this' }]} />)
+      await user.click(screen.getByRole('button', { name: 'Copy' }))
+      expect(writeText).toHaveBeenCalledWith('Only this')
+    })
+
+    it('shows a process part while streaming', () => {
+      render(<ChatMessage id="m" role="assistant" streaming parts={[{ ...process, status: 'running' }]} />)
+      expect(screen.getByRole('button', { name: /Working/ })).toBeInTheDocument()
+    })
+  })
 })
 
