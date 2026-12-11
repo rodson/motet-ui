@@ -12,6 +12,7 @@ const isComponent = (name: string, value: unknown): value is React.ElementType =
 // Components whose props have no safe empty default get the minimum to render.
 const requiredProps: Record<string, object> = {
   ThinkingAccordion: { status: 'done', durationSeconds: 1, steps: [] },
+  ProcessTimeline: { status: 'done', durationSeconds: 1, steps: [{ id: 'a', kind: 'search', label: 'Searched the web: motet-ui' }] },
   ToolCallCard: { tool: { id: 't', name: 'tool', status: 'running' } },
   CodeBlock: { code: '' },
   SourceCitations: { sources: [] },

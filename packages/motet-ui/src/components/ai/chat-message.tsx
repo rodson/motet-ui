@@ -16,6 +16,7 @@ import { CodeBlock } from './code-block'
 import { StreamingCursor } from './streaming-text'
 import { SourceCitations, type CitationSource } from './source-citations'
 import { ThinkingAccordion, type ThinkingStep } from './thinking-accordion'
+import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { ToolCallCard, type ToolCallData } from './tool-call-card'
 
 export type ChatMessagePart =
@@ -29,6 +30,12 @@ export type ChatMessagePart =
       text?: string
     }
   | { type: 'tool'; tool: ToolCallData }
+  | {
+      type: 'process'
+      status: 'running' | 'done'
+      durationSeconds?: number | null
+      steps: ProcessStep[]
+    }
   | { type: 'sources'; sources: CitationSource[] }
   | { type: 'code'; code: string; language: string; filename?: string; runnable?: boolean }
   | { type: 'file'; name: string; size?: string }
@@ -65,6 +72,11 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
     thinking?: ReactNode
     formatDone?: (seconds: number | null) => ReactNode
   }
+  /** Overrides the labels of every process part. Omitted keys keep the English defaults. */
+  processLabels?: {
+    running?: ReactNode
+    formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+  }
   onRegenerate?: () => void
   onSpeak?: () => void
   speaking?: boolean
@@ -91,6 +103,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopy,
     onCopyError,
     reasoningLabels,
+    processLabels,
     onRegenerate,
     onSpeak,
     speaking = false,
@@ -194,6 +207,17 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         )
       case 'tool':
         return <ToolCallCard key={index} tool={part.tool} />
+      case 'process':
+        return (
+          <ProcessTimeline
+            key={index}
+            status={part.status}
+            durationSeconds={part.durationSeconds ?? null}
+            steps={part.steps}
+            runningLabel={processLabels?.running}
+            formatDoneLabel={processLabels?.formatDone}
+          />
+        )
       case 'code':
         return streaming ? null : (
           <CodeBlock

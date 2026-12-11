@@ -25,6 +25,7 @@ import {
   ModelSelector,
   PromptComposer,
   PromptStarterGrid,
+  ProcessTimeline,
   SegmentedControl,
   SourceCitations,
   StreamingCursor,
@@ -42,6 +43,7 @@ import {
   type ComposerAttachment,
   type ComposerModes,
   type PromptStarter,
+  type ProcessStep,
   type ToolCallData,
   type VoiceState,
 } from 'motet-ui'
@@ -655,6 +657,57 @@ export function ThinkingAccordionDemo() {
       <div>
         <Button size="sm" variant="outline" onClick={() => setStatus(status === 'thinking' ? 'done' : 'thinking')}>
           {status === 'thinking' ? t.finish : t.again}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* ProcessTimeline                                                           */
+/* ------------------------------------------------------------------------ */
+
+const zhProcessDone = ({ durationSeconds, stepCount }: { durationSeconds: number | null; stepCount: number }) =>
+  durationSeconds === null ? `${stepCount} 步` : `用时 ${durationSeconds} 秒 · ${stepCount} 步`
+
+export function ProcessTimelineDemo() {
+  const lang = useDocsLang()
+  const t = useText<{ steps: ProcessStep[]; finish: string; again: string }>({
+    en: {
+      steps: [
+        { id: '1', kind: 'thinking', label: 'Thought: read the two schemas', detail: 'Both define a user with an id and an email.' },
+        { id: '2', kind: 'search', label: 'Searched the web: postgres unique index' },
+        { id: '3', kind: 'open', label: 'Opened a page: https://www.postgresql.org/docs/current/indexes-unique.html' },
+        { id: '4', kind: 'note', label: 'Checking the migration next.' },
+      ],
+      finish: 'Finish',
+      again: 'Run again',
+    },
+    zh: {
+      steps: [
+        { id: '1', kind: 'thinking', label: '思考：阅读两份模式', detail: '两者都定义了带 id 和 email 的用户。' },
+        { id: '2', kind: 'search', label: '已搜索网页：postgres 唯一索引' },
+        { id: '3', kind: 'open', label: '已打开网页：https://www.postgresql.org/docs/current/indexes-unique.html' },
+        { id: '4', kind: 'note', label: '接下来检查迁移方案。' },
+      ],
+      finish: '完成',
+      again: '重新运行',
+    },
+  })
+  const [status, setStatus] = useState<'running' | 'done'>('running')
+  const zh = lang === 'zh'
+  return (
+    <div className={col}>
+      <ProcessTimeline
+        status={status}
+        durationSeconds={47}
+        steps={t.steps}
+        runningLabel={zh ? '处理中…' : undefined}
+        formatDoneLabel={zh ? zhProcessDone : undefined}
+      />
+      <div>
+        <Button size="sm" variant="outline" onClick={() => setStatus(status === 'running' ? 'done' : 'running')}>
+          {status === 'running' ? t.finish : t.again}
         </Button>
       </div>
     </div>

@@ -1,0 +1,82 @@
+---
+title: ProcessTimeline
+description: A collapsible block that shows a whole turn's reasoning and tool steps as light rows, open while the turn runs and closed once it finishes.
+---
+
+import { ProcessTimelineDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ProcessTimeline` shows what a model did before it answered: one row per step, under a header that says how long the turn worked. While `status` is `running` the block is open and its header shimmers; once the turn finishes it closes itself, unless the reader has toggled it. Inside `ChatMessage`, a `process` part renders one of these.
+
+## Preview [#preview]
+
+Press Finish to end the turn, then open the header and a step.
+
+<Preview title="Running, then done">
+  <ProcessTimelineDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ProcessTimeline } from 'motet-ui/ai'
+
+<ProcessTimeline
+  status={done ? 'done' : 'running'}
+  durationSeconds={done ? 47 : null}
+  steps={[
+    { id: '1', kind: 'thinking', label: 'Thought: read the two schemas', detail: 'Both define a user with an id and an email.' },
+    { id: '2', kind: 'search', label: 'Searched the web: postgres unique index' },
+    { id: '3', kind: 'open', label: 'Opened a page: https://www.postgresql.org/docs/current/indexes-unique.html' },
+    { id: '4', kind: 'command', label: 'psql -c "\d users"' },
+    { id: '5', kind: 'note', label: 'Checking the migration next.' },
+  ]}
+/>
+```
+
+Each step is `{ id, kind, label, detail?, status? }`:
+
+- `kind` picks the icon: `thinking`, `search`, `open`, `command` or `tool`. `note` is plain text between steps, with no icon and no guide line.
+- `label` is one line, cut with an ellipsis when it is too long. A `note` wraps instead.
+- `detail` makes the row a disclosure button whose body opens under the label. A row without it is not clickable.
+- `status` is `running`, `done` (the default) or `error`. A running row shows a spinner in place of its icon and is marked `aria-busy`; an error row's icon is red.
+
+`durationSeconds` is required but may be `null`. With a number the done label reads "Worked for 47s · 5 steps" (one decimal for non-integers: "4.6s"); with `null` it reads "5 steps", because an unknown duration should not be shown as a time.
+
+To change the wording, for example in another language, pass `runningLabel` and `formatDoneLabel`. `formatDoneLabel` receives `{ durationSeconds, stepCount }`:
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={47}
+  steps={steps}
+  runningLabel="处理中…"
+  formatDoneLabel={({ durationSeconds, stepCount }) =>
+    durationSeconds === null ? `${stepCount} 步` : `用时 ${durationSeconds} 秒 · ${stepCount} 步`
+  }
+/>
+```
+
+## Install [#install]
+
+<InstallTabs component="ProcessTimeline" />
+
+## Props [#props]
+
+`ProcessTimeline` accepts the attributes of a `<div>` except `children` and `defaultValue`, forwards its ref and merges `className` onto the root. It is controlled with `open` and `onOpenChange`, or uncontrolled with `defaultOpen`.
+
+<PropsTable props={PROPS.ProcessTimeline} id="props" />
+
+## Accessibility [#accessibility]
+
+- The header is a native `<button>` with `aria-expanded` and `aria-controls`, so Enter and Space toggle it.
+- The open body is a `role="region"` labelled by the header button. The steps are an ordered list.
+- A step with a `detail` is a `<button>` with `aria-expanded` and `aria-controls`, and its body is a `role="region"` labelled by it. Steps without one are plain text.
+- The icons are `aria-hidden`. A running step is marked `aria-busy`, and the running header says so in text. The shimmer on the running label is decoration only.
+- There is no live region: when `status` changes from `running` to `done` the new label is not announced.
+
+## Notes [#notes]
+
+- Uncontrolled, the block starts open when it mounts with `status: 'running'` and closed when it mounts `done`. When `status` flips from `running` to `done` it closes itself, unless the reader has toggled it. Controlled with `open`, it never changes by itself.
+- The steps are mounted only while the block is open.
+- With no steps it renders nothing.

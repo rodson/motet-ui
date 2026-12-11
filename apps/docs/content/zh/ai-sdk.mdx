@@ -20,6 +20,7 @@ import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previe
 | `text`                                | `{ type: 'text' }`                   | `renderText`，默认渲染为纯文本   |
 | `reasoning`                           | `{ type: 'reasoning' }`              | `ThinkingAccordion`              |
 | `tool-<name>`、`dynamic-tool`         | `{ type: 'tool' }`                   | `ToolCallCard`                   |
+| `reasoning` 与 `tool-<name>`、`dynamic-tool` | 合并为一个 `{ type: 'process' }` | `ProcessTimeline`                |
 | 全部 `source-url`                     | 合并为一个 `{ type: 'sources' }`     | `SourceCitations`                |
 | `file`                                | `{ type: 'file' }`                   | 文件标签                         |
 | `data-<name>`                         | `{ type: 'data' }`，需自行映射       | 你的 `renderData`                |
@@ -331,3 +332,22 @@ export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPa
 ```
 
 把 `useChat` 返回的 `addToolApprovalResponse` 作为 `respond` 传入。
+
+## 过程块 [#process]
+
+一轮对话里如果多次思考、多次调用工具，最后会叠出一长串卡片。想把它显示成一个可折叠的过程块，就把整轮映射成单个 `process` 分段，并放在回答之前：
+
+```ts title="lib/to-motet-parts.ts"
+parts.unshift({
+  type: 'process',
+  status: streaming ? 'running' : 'done',
+  durationSeconds: message.metadata?.thoughtFor ?? null,
+  steps,
+})
+```
+
+- 每个 `reasoning` 片段变成一个 `thinking` 步骤，每个工具片段变成一个或多个步骤，顺序与流中一致。模型在回答之前写下的文本变成 `note` 步骤。没有推理或工具步骤的一轮不产生 `process` 分段。
+- `status` 跟随消息的流式状态，而不是步骤：两个流片段之间所有步骤都可能是完成状态，由步骤驱动的过程块会在一轮中途收起。
+- `durationSeconds` 来自消息 metadata。没有它时只显示步骤数。
+
+`ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。

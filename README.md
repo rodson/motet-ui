@@ -4,7 +4,7 @@
 
 ### The chat and the console, in one voice.
 
-37 monochrome React components for AI chat surfaces **and** the developer console around them, sharing one set of `--mt-*` tokens, one type scale and one way of moving. The chat people talk to and the console developers manage it from end up looking like one product.
+38 monochrome React components for AI chat surfaces **and** the developer console around them, sharing one set of `--mt-*` tokens, one type scale and one way of moving. The chat people talk to and the console developers manage it from end up looking like one product.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -65,7 +65,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 37 components</strong> — 16 foundation, 11 AI, 10 console</summary>
+<summary><strong>All 38 components</strong> — 16 foundation, 12 AI, 10 console</summary>
 
 ### Foundation
 
@@ -92,6 +92,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`PromptComposer`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-composer/): auto-growing chat input with mode chips, attachments, and Send, Stop and Voice buttons.
 - [`ThinkingAccordion`](https://rodson.github.io/motet-ui/en/docs/components/ai/thinking-accordion/): a model's reasoning steps, with a thinking state and a done state.
 - [`ToolCallCard`](https://rodson.github.io/motet-ui/en/docs/components/ai/tool-call-card/): one tool call with its status, duration, arguments and result.
+- [`ProcessTimeline`](https://rodson.github.io/motet-ui/en/docs/components/ai/process-timeline/): a whole turn's reasoning and tool steps in one collapsible block, open while it runs and closed when it finishes.
 - [`SourceCitations`](https://rodson.github.io/motet-ui/en/docs/components/ai/source-citations/): the sources behind an answer, plus the inline numbered chip that points at one.
 - [`StreamingText`](https://rodson.github.io/motet-ui/en/docs/components/ai/streaming-text/): text that is still arriving, with line breaks kept and an optional trailing cursor.
 - [`CodeBlock`](https://rodson.github.io/motet-ui/en/docs/components/ai/code-block/): code panel with a language header, line numbers, Copy, and an optional Run button with output.

@@ -314,6 +314,28 @@ describe('ai previews', () => {
     })
   })
 
+  describe('ProcessTimeline', () => {
+    it('opens while running, collapses when it finishes, and expands a row', () => {
+      render(<previews.ProcessTimelineDemo />)
+      const header = screen.getByRole('button', { name: /Working/ })
+      expect(header).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(screen.getByRole('button', { name: 'Finish' }))
+      const done = screen.getByRole('button', { name: /Worked for 47s/ })
+      expect(done).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(done)
+      fireEvent.click(screen.getByRole('button', { name: /Thought:/ }))
+      expect(screen.getByRole('region', { name: /Thought:/ })).toBeInTheDocument()
+    })
+
+    it('uses the Chinese labels under zh', () => {
+      render(<Zh><previews.ProcessTimelineDemo /></Zh>)
+      expect(screen.getByRole('button', { name: /处理中/ })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '完成' }))
+      expect(screen.getByRole('button', { name: /用时 47 秒/ })).toBeInTheDocument()
+      expect(screen.queryByText(/Worked for/)).toBeNull()
+    })
+  })
+
   describe('ToolCallCard', () => {
     it('expands a card and cycles a call through its states', () => {
       render(<previews.ToolCallCardDemo />)

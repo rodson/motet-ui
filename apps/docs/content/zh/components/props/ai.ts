@@ -11,7 +11,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: '消息的标识，会作为 `data-message-id` 渲染在根元素上。' },
     { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示文本与文件分段；助手消息显示全部分段，并带头像和操作按钮。' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：`text`、`reasoning`、`tool`、`sources`、`code`、`file`、`data` 分段，按顺序渲染。' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：`text`、`reasoning`、`tool`、`process`、`sources`、`code`、`file`、`data` 分段，按顺序渲染。' },
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
@@ -24,6 +24,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopy', type: '() => void', description: '每次复制成功后调用。' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: '剪贴板不可用或写入被拒绝时调用。' },
     { name: 'reasoningLabels', type: '{ thinking?: ReactNode formatDone?: (seconds: number | null) => ReactNode }', description: '覆盖每个推理分段的标签。省略的键保留英文默认值。' },
+    { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: '覆盖每个过程分段的标签。省略的键保留英文默认值。' },
     { name: 'onRegenerate', type: '() => void', description: '渲染“Regenerate”按钮，点击时调用。' },
     { name: 'onSpeak', type: '() => void', description: '渲染朗读按钮，点击时调用。' },
     { name: 'speaking', type: 'boolean', default: 'false', description: '把朗读按钮标为按下状态，并将其名称改为“Stop reading”。' },
@@ -55,6 +56,16 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onChange', type: '(id: string) => void', description: '以所选模型的 id 调用。' },
     { name: 'align', type: "'left' | 'right'", default: "'left'", description: '菜单与按钮的哪一侧边缘对齐。' },
     { name: 'compact', type: 'boolean', default: 'false', description: '更小的按钮，不显示标签。' },
+  ],
+  ProcessTimeline: [
+    { name: 'status', type: "'running' | 'done'", required: true, description: '`running` 显示闪动的标签并保持展开；`done` 显示完成后的标签并收起过程块，读者手动切换过则保持原样。' },
+    { name: 'durationSeconds', type: 'number | null', required: true, description: '完成标签使用的耗时（秒）。`null` 表示未知，此时标签不带时间。' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label, detail?, status? }`。`kind` 取 `thinking`、`search`、`open`、`command`、`tool` 或 `note`；`status` 取 `running`、`done` 或 `error`。' },
+    { name: 'open', type: 'boolean', description: '步骤是否展开，用于受控模式。' },
+    { name: 'defaultOpen', type: 'boolean', description: '非受控模式下的初始状态。`status` 为 `running` 时展开，为 `done` 时收起。' },
+    { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },
+    { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: '替换 `status` 为 `running` 时显示的标签。' },
+    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: '替换完成标签。接收秒数（未知时为 `null`）和步骤数。默认给出“5 steps”或“Worked for 47s · 5 steps”。' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: '输入框中的文字。输入框始终是受控的。' },
