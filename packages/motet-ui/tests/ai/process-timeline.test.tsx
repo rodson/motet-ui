@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
@@ -138,6 +138,42 @@ describe('ProcessTimeline', () => {
   it('renders nothing without steps', () => {
     const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[]} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('renders a step body through renderDetail', () => {
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={steps}
+        defaultOpen
+        renderDetail={(step) => <strong data-testid="custom-body">{step.detail}</strong>}
+      />,
+    )
+    const row = screen.getByRole('button', { name: /Thought: check the docs/ })
+    fireEvent.click(row)
+    const region = document.getElementById(row.getAttribute('aria-controls')!)
+    expect(within(region!).getByTestId('custom-body')).toHaveTextContent('The docs say to pass parts.')
+    expect(region).not.toHaveClass('whitespace-pre-line')
+    expect(row).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('keeps the plain body when renderDetail returns null', () => {
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={steps}
+        defaultOpen
+        renderDetail={(step) => (step.kind === 'thinking' ? null : <span>custom</span>)}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Thought: check the docs/ }))
+    const region = screen.getByRole('region', { name: /Thought: check the docs/ })
+    expect(region).toHaveClass('whitespace-pre-line')
+    expect(region).toHaveClass('text-[var(--mt-text-tertiary)]')
+    expect(region).toHaveTextContent('The docs say to pass parts.')
+    expect(screen.queryByText('custom')).toBeNull()
   })
 
   it('has no a11y violations', async () => {

@@ -57,6 +57,21 @@ To change the wording, for example in another language, pass `runningLabel` and 
 />
 ```
 
+## Custom step bodies [#custom-bodies]
+
+`renderDetail` replaces a step's plain-text body with whatever your renderer returns — the same one you use for the answer, if you have one:
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={47}
+  steps={steps}
+  renderDetail={(step) => <MarkdownBody text={step.detail!} />}
+/>
+```
+
+Returning `null` or `undefined` keeps the plain-text body, with its line breaks and dim colour. That is what you want for JSON, error messages and other text that is not Markdown. The row stays a disclosure button with `aria-expanded` and `aria-controls`, and the body stays a `role="region"` labelled by it.
+
 ## Install [#install]
 
 <InstallTabs component="ProcessTimeline" />
@@ -80,3 +95,4 @@ To change the wording, for example in another language, pass `runningLabel` and 
 - Uncontrolled, the block starts open when it mounts with `status: 'running'` and closed when it mounts `done`. When `status` flips from `running` to `done` it closes itself, unless the reader has toggled it. Controlled with `open`, it never changes by itself.
 - The steps are mounted only while the block is open.
 - With no steps it renders nothing.
+- `renderDetail` is called only for steps that have a `detail`; when it returns a node, the body's whitespace and colour are the renderer's to choose.

@@ -40,6 +40,8 @@ export interface ProcessTimelineProps
   runningLabel?: ReactNode
   /** Replaces the label shown once done. Receives the duration and the step count. */
   formatDoneLabel?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+  /** Renders a step's `detail` body. Returning nothing keeps the plain-text body. */
+  renderDetail?: (step: ProcessStep) => ReactNode
 }
 
 const defaultDoneLabel = ({ durationSeconds, stepCount }: { durationSeconds: number | null; stepCount: number }) => {
@@ -60,7 +62,13 @@ function KindIcon({ kind, error }: { kind: Exclude<ProcessStepKind, 'note'>; err
   return <Code2 className={cls} aria-hidden="true" />
 }
 
-function Row({ step }: { step: ProcessStep }) {
+function Row({
+  step,
+  renderDetail,
+}: {
+  step: ProcessStep
+  renderDetail?: (step: ProcessStep) => ReactNode
+}) {
   const uid = useId()
   const buttonId = `${uid}-trigger`
   const regionId = `${uid}-detail`
@@ -82,6 +90,8 @@ function Row({ step }: { step: ProcessStep }) {
   ) : (
     <KindIcon kind={step.kind} error={status === 'error'} />
   )
+  // Only steps with a detail have a body, so only those call the slot.
+  const custom = step.detail === undefined ? undefined : renderDetail?.(step)
 
   return (
     <li aria-busy={running || undefined} className="border-l border-[var(--mt-border-default)] pl-3">
@@ -115,9 +125,12 @@ function Row({ step }: { step: ProcessStep }) {
               id={regionId}
               role="region"
               aria-labelledby={buttonId}
-              className="mb-1 whitespace-pre-line pl-[22px] text-xs leading-relaxed text-[var(--mt-text-tertiary)]"
+              className={cn(
+                'mb-1 pl-[22px] text-xs leading-relaxed',
+                custom == null && 'whitespace-pre-line text-[var(--mt-text-tertiary)]',
+              )}
             >
-              {step.detail}
+              {custom ?? step.detail}
             </div>
           )}
         </>
@@ -143,6 +156,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
     onOpenChange,
     runningLabel = 'Working…',
     formatDoneLabel = defaultDoneLabel,
+    renderDetail,
     className,
     ...props
   },
@@ -206,7 +220,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
         <div id={regionId} role="region" aria-labelledby={buttonId} className="px-1.5">
           <ol className="m-0 flex list-none flex-col p-0">
             {steps.map((step) => (
-              <Row key={step.id} step={step} />
+              <Row key={step.id} step={step} renderDetail={renderDetail} />
             ))}
           </ol>
         </div>

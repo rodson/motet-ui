@@ -25,6 +25,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopyError', type: '(error: unknown) => void', description: 'Called when the clipboard is unavailable or the write is rejected.' },
     { name: 'reasoningLabels', type: '{ thinking?: ReactNode formatDone?: (seconds: number | null) => ReactNode }', description: 'Overrides the labels of every reasoning part. Omitted keys keep the English defaults.' },
     { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: 'Overrides the labels of every process part. Omitted keys keep the English defaults.' },
+    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: 'Forwarded to every process part\'s timeline as its `renderDetail`. Without it, step bodies are plain text.' },
     { name: 'onRegenerate', type: '() => void', description: 'Renders a Regenerate button and calls this on click.' },
     { name: 'onSpeak', type: '() => void', description: 'Renders a read-aloud button and calls this on click.' },
     { name: 'speaking', type: 'boolean', default: 'false', description: 'Marks the read-aloud button as pressed and relabels it "Stop reading".' },
@@ -66,6 +67,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when the header is clicked.' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: 'Replaces the label shown while `status` is `running`.' },
     { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: 'Replaces the done label. Receives the seconds, or `null` when unknown, and the step count. The default gives "5 steps" or "Worked for 47s · 5 steps".' },
+    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: 'Renders a step\'s `detail` body. Returning nothing keeps the plain-text body, with its line breaks and colour — useful for JSON or error text.' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: 'The text in the field. The composer is always controlled.' },

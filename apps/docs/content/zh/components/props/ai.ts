@@ -25,6 +25,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopyError', type: '(error: unknown) => void', description: '剪贴板不可用或写入被拒绝时调用。' },
     { name: 'reasoningLabels', type: '{ thinking?: ReactNode formatDone?: (seconds: number | null) => ReactNode }', description: '覆盖每个推理分段的标签。省略的键保留英文默认值。' },
     { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: '覆盖每个过程分段的标签。省略的键保留英文默认值。' },
+    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: '转发给每个过程分段时间线的 `renderDetail`。不设置时步骤主体为纯文本。' },
     { name: 'onRegenerate', type: '() => void', description: '渲染“Regenerate”按钮，点击时调用。' },
     { name: 'onSpeak', type: '() => void', description: '渲染朗读按钮，点击时调用。' },
     { name: 'speaking', type: 'boolean', default: 'false', description: '把朗读按钮标为按下状态，并将其名称改为“Stop reading”。' },
@@ -66,6 +67,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: '替换 `status` 为 `running` 时显示的标签。' },
     { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: '替换完成标签。接收秒数（未知时为 `null`）和步骤数。默认给出“5 steps”或“Worked for 47s · 5 steps”。' },
+    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: '渲染步骤的 `detail` 主体。返回空值时保留纯文本主体，包括换行与颜色，适合 JSON 或错误文本。' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: '输入框中的文字。输入框始终是受控的。' },

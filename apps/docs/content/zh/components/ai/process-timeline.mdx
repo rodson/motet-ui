@@ -57,6 +57,21 @@ import { ProcessTimeline } from 'motet-ui/ai'
 />
 ```
 
+## 自定义步骤主体 [#custom-bodies]
+
+`renderDetail` 会用你的渲染器替换步骤的纯文本主体——如果回答已经有 Markdown 渲染器，可以直接复用：
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={47}
+  steps={steps}
+  renderDetail={(step) => <MarkdownBody text={step.detail!} />}
+/>
+```
+
+返回 `null` 或 `undefined` 时保留纯文本主体，包括换行和较暗的颜色。JSON、错误文本这类不是 Markdown 的内容适合这样做。步骤仍是带 `aria-expanded` 和 `aria-controls` 的展开按钮，主体仍是由它命名的 `role="region"`。
+
 ## 安装 [#install]
 
 <InstallTabs component="ProcessTimeline" />
@@ -80,3 +95,4 @@ import { ProcessTimeline } from 'motet-ui/ai'
 - 非受控时，以 `status: 'running'` 挂载则默认展开，以 `done` 挂载则默认收起。`status` 从 `running` 变为 `done` 时它会自行收起，除非读者已经手动切换过。用 `open` 受控时，它不会自行改变。
 - 步骤只在过程块展开时挂载。
 - 没有步骤时它什么也不渲染。
+- `renderDetail` 只对带有 `detail` 的步骤调用；返回节点后，主体的空白与颜色由渲染器决定。
