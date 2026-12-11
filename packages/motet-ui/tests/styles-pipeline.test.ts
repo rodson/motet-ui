@@ -186,6 +186,27 @@ describe('shipped stylesheet', () => {
     expect(theme).toContain('--animate-ping:motet-ping 1s')
   })
 
+  it('fades overlays with translate, never transform', () => {
+    // `usePosition` places portalled overlays with an inline `transform`. A CSS
+    // animation on `transform` outranks inline styles and, with `forwards`,
+    // leaves the overlay at (0, 0) permanently. `translate` composes with it.
+    const steps: Record<string, Record<string, string>> = {}
+    shipped.root.walkAtRules('keyframes', (atRule) => {
+      if (atRule.params.trim() !== 'motet-fade-slide-in') return
+      atRule.walkRules((rule) => {
+        const declarations: Record<string, string> = {}
+        rule.walkDecls((decl) => {
+          declarations[decl.prop] = decl.value
+        })
+        steps[rule.selector] = declarations
+      })
+    })
+    expect(steps).toEqual({
+      from: { opacity: '0', translate: '0 4px' },
+      to: { opacity: '1', translate: '0 0' },
+    })
+  })
+
   it('keeps the portal wrapper out of layout and paint', () => {
     // Checked on the compiled CSS so the assertion is about what ships; the
     // jsdom side is covered by `tests/styles-freshness.test.tsx`, which pins
