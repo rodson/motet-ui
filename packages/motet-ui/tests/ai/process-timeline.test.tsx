@@ -32,6 +32,60 @@ describe('ProcessTimeline', () => {
     expect(screen.getByText('Working…')).toHaveClass('motet-text-shimmer')
   })
 
+  it('keeps the collapse chevron next to the label', () => {
+    render(
+      <div className="motet">
+        <ProcessTimeline status="done" durationSeconds={null} steps={steps} />
+      </div>,
+    )
+    const header = screen.getByRole('button')
+    const label = screen.getByText('3 steps')
+    const chevron = header.querySelector('svg')
+
+    // jsdom has no layout, so assert the two things that decide the gap:
+    // no space-between push, and the chevron shares the label's flex group.
+    expect(getComputedStyle(header).justifyContent).not.toBe('space-between')
+    expect(chevron).not.toBeNull()
+    expect(chevron!.parentElement).toBe(label.parentElement)
+  })
+
+  it('hovers with a text colour instead of a background on the header', () => {
+    render(
+      <div className="motet">
+        <ProcessTimeline status="done" durationSeconds={null} steps={steps} />
+      </div>,
+    )
+    const header = screen.getByRole('button')
+    const label = screen.getByText('3 steps')
+    const chevron = header.querySelector('svg')
+
+    // jsdom does not apply :hover, so assert the class pair that decides which
+    // rule fires: no background hover, and a group-hover colour on both cues.
+    expect(header.className).not.toMatch(/hover:bg-/)
+    expect(header).toHaveClass('group')
+    expect(label).toHaveClass('group-hover:text-[var(--mt-text-primary)]')
+    expect(chevron).toHaveClass('group-hover:text-[var(--mt-text-primary)]')
+  })
+
+  it('hovers step rows with a text colour instead of a background', () => {
+    render(
+      <div className="motet">
+        <ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />
+      </div>,
+    )
+    const row = screen.getByRole('button', { name: /Thought: check the docs/ })
+    const icons = row.querySelectorAll('svg')
+
+    // jsdom does not apply :hover, so assert the class pair that decides which
+    // rule fires: no background hover, and a group-hover colour on both cues.
+    expect(row.className).not.toMatch(/hover:bg-/)
+    expect(row).toHaveClass('group')
+    expect(within(row).getByText('Thought: check the docs')).toHaveClass(
+      'group-hover:text-[var(--mt-text-primary)]',
+    )
+    expect(icons[icons.length - 1]).toHaveClass('group-hover:text-[var(--mt-text-primary)]')
+  })
+
   it('supports custom labels', () => {
     const formatDoneLabel = vi.fn(
       ({ stepCount }: { durationSeconds: number | null; stepCount: number }) => `${stepCount} 步`,

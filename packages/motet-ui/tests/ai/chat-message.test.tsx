@@ -153,6 +153,30 @@ describe('ChatMessage', () => {
     expect(screen.getByText('10:42')).toBeInTheDocument()
   })
 
+  it('centers the model-name row on the avatar', () => {
+    const { container } = render(
+      <div className="motet">
+        <ChatMessage id="m" role="assistant" content="x" modelName="Balanced" />
+      </div>,
+    )
+    const avatar = container.querySelector<HTMLElement>('[data-slot="avatar"]')!
+    const label = screen.getByText('Balanced')
+    const row = label.parentElement!
+
+    // jsdom has no layout, so derive the two vertical centres from the
+    // compiled stylesheet: the avatar's margin + half its fixed height, and
+    // half the header's height (an auto-height flex row centres its line box).
+    const avatarStyle = getComputedStyle(avatar)
+    const avatarCenter =
+      parseFloat(avatarStyle.marginTop || '0') + parseFloat(avatarStyle.height) / 2
+    const rowStyle = getComputedStyle(row)
+    const rowHeight = Number.isFinite(parseFloat(rowStyle.height))
+      ? parseFloat(rowStyle.height)
+      : parseFloat(getComputedStyle(label).lineHeight)
+
+    expect(avatarCenter).toBe(rowHeight / 2)
+  })
+
   it('shows a streaming cursor and hides actions while streaming', () => {
     const { container } = render(
       <ChatMessage id="m" role="assistant" content="partial" streaming />,

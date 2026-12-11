@@ -52,6 +52,32 @@ describe('CodeBlock', () => {
     expect(screen.getByText('2')).toBeInTheDocument()
   })
 
+  it('gives the default line rows an explicit table container', () => {
+    render(
+      <div className="motet">
+        <CodeBlock code={'a\nb'} language="ts" />
+      </div>,
+    )
+    // Anonymous table boxes around per-line `table-row` spans are fragile when
+    // the code changes on every streamed token; the container must be explicit.
+    expect(getComputedStyle(document.querySelector('pre > code')!).display).toBe('table')
+  })
+
+  it('keeps the highlight slot out of the table layout', () => {
+    render(
+      <div className="motet">
+        <CodeBlock code="a" highlight={(code) => <span>{code}</span>} />
+      </div>,
+    )
+    expect(getComputedStyle(document.querySelector('pre > code')!).display).not.toBe('table')
+  })
+
+  it('does not put a trailing newline inside each code cell', () => {
+    const { container } = render(<CodeBlock code={'a\nb'} language="ts" />)
+    const cells = container.querySelectorAll('.table-row > .table-cell:last-child')
+    expect(Array.from(cells, (cell) => cell.textContent)).toEqual(['a', 'b'])
+  })
+
   it('lets the highlight slot replace default output', () => {
     const highlight = vi.fn((code: string, lang: string) => (
       <span data-testid="hl">{lang}:{code}</span>

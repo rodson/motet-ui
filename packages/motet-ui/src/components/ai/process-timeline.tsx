@@ -108,13 +108,13 @@ function Row({
             aria-expanded={open}
             aria-controls={regionId}
             onClick={() => setOpen(!open)}
-            className="flex w-full items-center gap-2 rounded-md py-1 text-left hover:bg-[var(--mt-bg-hover)]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+            className="group flex w-full items-center gap-2 rounded-md py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
           >
             {icon}
-            <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)]">{step.label}</span>
+            <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)] transition-colors group-hover:text-[var(--mt-text-primary)]">{step.label}</span>
             <ChevronRight
               className={cn(
-                'ml-auto h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-transform duration-200',
+                'ml-auto h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-200 group-hover:text-[var(--mt-text-primary)]',
                 open && 'rotate-90',
               )}
               aria-hidden="true"
@@ -194,26 +194,29 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
           touched.current = true
           setOpen(!open)
         }}
-        className="flex w-full items-center justify-between gap-3 rounded-lg px-1.5 py-1 text-left hover:bg-[var(--mt-bg-hover)]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+        className="group flex w-full items-center rounded-lg px-1.5 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
       >
+        {/* The whole button stays clickable, but the chevron follows the label
+            instead of sitting at the far edge of the content column. Hover
+            darkens the two cues rather than painting a background on the row. */}
         <span className="flex min-w-0 items-center gap-2">
           {isRunning && <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />}
           <span
             className={cn(
-              'truncate text-[13px]',
+              'truncate text-[13px] transition-colors group-hover:text-[var(--mt-text-primary)]',
               isRunning ? 'motet-text-shimmer' : 'text-[var(--mt-text-secondary)]',
             )}
           >
             {isRunning ? runningLabel : formatDoneLabel({ durationSeconds, stepCount: steps.length })}
           </span>
+          <ChevronDown
+            className={cn(
+              'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-150 group-hover:text-[var(--mt-text-primary)]',
+              open && 'rotate-180',
+            )}
+            aria-hidden="true"
+          />
         </span>
-        <ChevronDown
-          className={cn(
-            'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-transform duration-150',
-            open && 'rotate-180',
-          )}
-          aria-hidden="true"
-        />
       </button>
 
       {open && (
