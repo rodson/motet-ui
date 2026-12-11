@@ -20,6 +20,7 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 | `text`                                      | `{ type: 'text' }`               | `renderText`, plain text by default  |
 | `reasoning`                                 | `{ type: 'reasoning' }`          | `ThinkingAccordion`                  |
 | `tool-<name>`, `dynamic-tool`               | `{ type: 'tool' }`               | `ToolCallCard`                       |
+| `reasoning` and `tool-<name>`, `dynamic-tool` | one `{ type: 'process' }`        | `ProcessTimeline`                    |
 | `source-url`, all of them                   | one `{ type: 'sources' }`        | `SourceCitations`                    |
 | `file`                                      | `{ type: 'file' }`               | A file chip                          |
 | `data-<name>`                               | `{ type: 'data' }`, if you map it | Your `renderData`                    |
@@ -331,3 +332,22 @@ export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPa
 ```
 
 Pass `addToolApprovalResponse` from `useChat` as `respond`.
+
+## Process timeline [#process]
+
+A turn that thinks and calls tools several times ends up with a long stack of cards. To show it as one collapsible block instead, map the whole turn to a single `process` part and send it first, before the answer:
+
+```ts title="lib/to-motet-parts.ts"
+parts.unshift({
+  type: 'process',
+  status: streaming ? 'running' : 'done',
+  durationSeconds: message.metadata?.thoughtFor ?? null,
+  steps,
+})
+```
+
+- Every `reasoning` part becomes a `thinking` step and every tool part one or more steps, in stream order. Text the model wrote before the answer becomes a `note` step. A turn with no reasoning or tool step gets no `process` part.
+- `status` follows the message's streaming flag, not the steps: between two stream chunks every step can be done, and a block driven by the steps would close mid-turn.
+- `durationSeconds` comes from the message metadata. A turn without it shows the step count alone.
+
+`ProcessTimeline` is open while `status` is `running` and closes itself when the turn finishes.

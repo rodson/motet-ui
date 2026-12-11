@@ -16,6 +16,7 @@ import { CodeBlock } from './code-block'
 import { StreamingCursor } from './streaming-text'
 import { SourceCitations, type CitationSource } from './source-citations'
 import { ThinkingAccordion, type ThinkingStep } from './thinking-accordion'
+import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { ToolCallCard, type ToolCallData } from './tool-call-card'
 
 export type ChatMessagePart =
@@ -29,6 +30,12 @@ export type ChatMessagePart =
       text?: string
     }
   | { type: 'tool'; tool: ToolCallData }
+  | {
+      type: 'process'
+      status: 'running' | 'done'
+      durationSeconds?: number | null
+      steps: ProcessStep[]
+    }
   | { type: 'sources'; sources: CitationSource[] }
   | { type: 'code'; code: string; language: string; filename?: string; runnable?: boolean }
   | { type: 'file'; name: string; size?: string }
@@ -65,6 +72,13 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
     thinking?: ReactNode
     formatDone?: (seconds: number | null) => ReactNode
   }
+  /** Overrides the labels of every process part. Omitted keys keep the English defaults. */
+  processLabels?: {
+    running?: ReactNode
+    formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+  }
+  /** Forwarded to every process part's timeline, to render step bodies. */
+  renderStepDetail?: (step: ProcessStep) => ReactNode
   onRegenerate?: () => void
   onSpeak?: () => void
   speaking?: boolean
@@ -91,6 +105,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopy,
     onCopyError,
     reasoningLabels,
+    processLabels,
+    renderStepDetail,
     onRegenerate,
     onSpeak,
     speaking = false,
@@ -194,6 +210,18 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         )
       case 'tool':
         return <ToolCallCard key={index} tool={part.tool} />
+      case 'process':
+        return (
+          <ProcessTimeline
+            key={index}
+            status={part.status}
+            durationSeconds={part.durationSeconds ?? null}
+            steps={part.steps}
+            runningLabel={processLabels?.running}
+            formatDoneLabel={processLabels?.formatDone}
+            renderDetail={renderStepDetail}
+          />
+        )
       case 'code':
         return streaming ? null : (
           <CodeBlock
@@ -224,14 +252,19 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     >
       <div
         data-slot="avatar"
-        className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]"
+        className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]',
+          // The 2px nudge lines the avatar up with a text part's line box.
+          // With a modelName header the first row is the 28px header itself.
+          !modelName && 'mt-0.5',
+        )}
       >
         {avatar ?? <BrandGlyph size={15} spinning={streaming} />}
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-3">
         {modelName && (
-          <div className="flex items-center gap-2">
+          <div className="flex h-7 items-center gap-2">
             <span className="text-xs font-semibold text-[var(--mt-text-primary)]">{modelName}</span>
             {timestamp && (
               <span className="font-mono text-[11px] text-[var(--mt-text-tertiary)]">

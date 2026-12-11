@@ -63,6 +63,7 @@ export const COMPONENT_PAGES = [
   page('CodeBlock', 'ai'),
   page('CommandPalette', 'ai'),
   page('ModelSelector', 'ai'),
+  page('ProcessTimeline', 'ai'),
   page('PromptComposer', 'ai'),
   page('PromptStarterGrid', 'ai'),
   page('SourceCitations', 'ai'),
