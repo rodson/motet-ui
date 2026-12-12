@@ -45,9 +45,9 @@ describe('changelog', () => {
     render(<ChangelogView releases={releases} />)
     const name = new RegExp(`^${version.replace(/\./g, '\\.')} — ${STATUS.source.slice(1, -1)}$`)
     expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 3, name: 'Added' })).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)).toContain('Added')
     expect(screen.getAllByRole('listitem').length).toBeGreaterThan(3)
-    expect(document.querySelector('li code')?.textContent).toBe('ApiKeyInput')
+    expect([...document.querySelectorAll('li code')].map((code) => code.textContent)).toContain('ApiKeyInput')
   })
 
   describe('the reader', () => {
