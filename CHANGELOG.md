@@ -2,7 +2,7 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-12
 
 ### Added
 
