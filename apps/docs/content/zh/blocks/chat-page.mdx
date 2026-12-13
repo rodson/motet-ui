@@ -7,7 +7,7 @@ full: true
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-这是大多数 AI 产品最先做的界面，只用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有推理、工具调用、文本、代码和来源；标题栏里有 `ModelSelector`；底部是 `PromptComposer`。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
+这是大多数 AI 产品最先做的界面，只用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有推理、工具调用、文本、代码和来源；`PromptComposer` 的工具栏里放着 `ModelSelector`；底部是输入框。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
 
 ## 预览 [#preview]
 
@@ -22,7 +22,7 @@ import { BlockSource } from '@/components/docs/block-source'
 - 一条由 `parts` 组成的助手回答：`reasoning`、`tool`、`text`、`code` 和 `sources`，顺序与真实模型输出的一致。
 - 流式输出：文本到达期间，回复是设置了 `streaming` 的 `ChatMessage`；操作按钮、代码和来源在输出结束前保持隐藏，结束后再把完整文本写入对话。
 - 作为受控输入的 `PromptComposer`，按 Enter 发送，流式输出期间有“停止”按钮。
-- 采用 `compact` 模式、靠右对齐的 `ModelSelector`，以及每条回复上显示的所选模型名称。
+- 放在 `PromptComposer` 的 `toolbar` 插槽里、采用 `itemLayout="name-only"` 的 `ModelSelector`，以及每条回复上显示的所选模型名称。
 - 布局由你决定：侧边栏、标题栏、可滚动的对话和固定在底部的输入框，都只是组件周围的普通元素。驱动流式输出的计时器在 effect 中创建，并在清理函数中清除。
 
 ## 代码 [#code]

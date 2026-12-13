@@ -77,6 +77,19 @@ describe('blocks', () => {
       fireEvent.click(screen.getByRole('option', { name: /Atlas Fast/ }))
       expect(screen.getByRole('button', { name: /Atlas Fast/ })).toBeInTheDocument()
     })
+
+    it('puts a name-only model picker in the composer toolbar', () => {
+      render(<ChatPageBlock />)
+      const picker = screen.getByRole('button', { name: /Atlas/ })
+      const chips = screen.getByRole('button', { name: 'Deep search' }).parentElement
+      expect(chips).toContainElement(picker)
+
+      fireEvent.click(picker)
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(3)
+      expect(options[0]).toHaveTextContent('Atlas Deep')
+      expect(screen.queryByText('256K')).toBeNull()
+    })
   })
 
   describe('console', () => {

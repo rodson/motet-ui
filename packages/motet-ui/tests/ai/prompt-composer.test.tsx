@@ -92,6 +92,39 @@ describe('PromptComposer', () => {
     expect(onModesChange).toHaveBeenLastCalledWith({ deepSearch: false, think: false, web: false })
   })
 
+  it('disables individual mode chips without toggling them', async () => {
+    const user = userEvent.setup()
+    const onModesChange = vi.fn()
+    render(
+      <Harness
+        modes={{ ...modes, think: true }}
+        onModesChange={onModesChange}
+        disabledModes={{ web: true }}
+      />,
+    )
+    const search = screen.getByRole('button', { name: 'Search' })
+    expect(search).toBeDisabled()
+    expect(search).toHaveAttribute('aria-pressed', 'false')
+    await user.click(search)
+    expect(onModesChange).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Think' }))
+    expect(onModesChange).toHaveBeenLastCalledWith({ deepSearch: false, think: false, web: false })
+  })
+
+  it('omits chips the host hides, keeping the other chips and the toolbar', () => {
+    render(
+      <Harness
+        visibleModes={{ deepSearch: false }}
+        toolbar={<button type="button">Pick model</button>}
+      />,
+    )
+
+    expect(screen.queryByRole('button', { name: 'Deep search' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Think' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Pick model' })).toBeInTheDocument()
+  })
+
   it('shows a send button only with text and sends on click', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()
@@ -157,6 +190,22 @@ describe('PromptComposer', () => {
       expect(screen.getByRole('button', { name: action }).parentElement).toHaveClass('ml-auto')
       unmount()
     }
+  })
+
+  it('renders a toolbar slot beside the mode chips', () => {
+    const { container } = render(<Harness toolbar={<button type="button">Pick model</button>} />)
+
+    const chips = screen.getByRole('button', { name: 'Deep search' }).parentElement
+    expect(chips).toContainElement(screen.getByRole('button', { name: 'Pick model' }))
+    expect(container.querySelector('[aria-haspopup]')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
+  })
+
+  it('no longer shows the Enter-to-send hint', () => {
+    render(<Harness value="hello" />)
+
+    expect(screen.queryByText('↵ Send')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
   })
 
   it('has no a11y violations', async () => {

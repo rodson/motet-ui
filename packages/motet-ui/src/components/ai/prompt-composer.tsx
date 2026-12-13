@@ -45,9 +45,15 @@ export interface PromptComposerProps
   placeholder?: string
   modes: ComposerModes
   onModesChange: (next: ComposerModes) => void
+  /** Chips the host cannot enable right now; they stay visible but disabled. */
+  disabledModes?: Partial<Record<keyof ComposerModes, boolean>>
+  /** Chips the host does not offer; they are not rendered at all. */
+  visibleModes?: Partial<Record<keyof ComposerModes, boolean>>
   attachments?: ComposerAttachment[]
   onAddAttachment?: () => void
   onRemoveAttachment?: (id: string) => void
+  /** Renders in the bottom toolbar beside the mode chips. */
+  toolbar?: ReactNode
   /** Shows the voice button while the input is empty. */
   onVoiceTrigger?: () => void
   compact?: boolean
@@ -69,9 +75,12 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       placeholder = 'Ask anything, or type / for commands…',
       modes,
       onModesChange,
+      disabledModes,
+      visibleModes,
       attachments = [],
       onAddAttachment,
       onRemoveAttachment,
+      toolbar,
       onVoiceTrigger,
       compact = false,
       className,
@@ -100,7 +109,10 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       if (!isStreaming && canSend) onSubmit()
     }
 
-    const toggleMode = (key: keyof ComposerModes) => onModesChange({ ...modes, [key]: !modes[key] })
+    const toggleMode = (key: keyof ComposerModes) => {
+      if (visibleModes?.[key] === false || disabledModes?.[key]) return
+      onModesChange({ ...modes, [key]: !modes[key] })
+    }
 
     return (
       <div
@@ -175,34 +187,37 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 <Paperclip className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
-            <ModeChip
-              active={modes.deepSearch}
-              onClick={() => toggleMode('deepSearch')}
-              icon={<Radar className="h-3.5 w-3.5" aria-hidden="true" />}
-              label="Deep search"
-            />
-            <ModeChip
-              active={modes.think}
-              onClick={() => toggleMode('think')}
-              icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
-              label="Think"
-            />
-            <ModeChip
-              active={modes.web}
-              onClick={() => toggleMode('web')}
-              icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
-              label="Search"
-            />
+            {visibleModes?.deepSearch !== false && (
+              <ModeChip
+                active={modes.deepSearch}
+                disabled={disabledModes?.deepSearch}
+                onClick={() => toggleMode('deepSearch')}
+                icon={<Radar className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="Deep search"
+              />
+            )}
+            {visibleModes?.think !== false && (
+              <ModeChip
+                active={modes.think}
+                disabled={disabledModes?.think}
+                onClick={() => toggleMode('think')}
+                icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="Think"
+              />
+            )}
+            {visibleModes?.web !== false && (
+              <ModeChip
+                active={modes.web}
+                disabled={disabledModes?.web}
+                onClick={() => toggleMode('web')}
+                icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
+                label="Search"
+              />
+            )}
+            {toolbar}
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <span
-              aria-hidden="true"
-              className="motet-reveal-inline font-mono text-[11px] text-[var(--mt-text-tertiary)]"
-            >
-              {isStreaming ? 'Generating' : '↵ Send'}
-            </span>
-
             {isStreaming ? (
               <button
                 type="button"
@@ -245,19 +260,23 @@ function ModeChip({
   onClick,
   icon,
   label,
+  disabled = false,
 }: {
   active: boolean
   onClick: () => void
   icon: ReactNode
   label: string
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-pressed={active}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-150 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
+        'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-all duration-150 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
+        disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer',
         active
           ? 'bg-[var(--mt-accent-solid)] text-[var(--mt-accent-solid-fg)] border-transparent shadow-xs'
           : 'bg-transparent text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',

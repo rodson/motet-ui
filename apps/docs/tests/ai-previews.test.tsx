@@ -139,6 +139,24 @@ describe('ai previews', () => {
       expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
     })
 
+    it('hosts a model picker in the toolbar and lets the host hide a chip', () => {
+      render(<previews.PromptComposerDemo />)
+      expect(screen.getByRole('button', { name: /Fast/ })).toHaveAttribute('aria-haspopup', 'listbox')
+      expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Hide search' }))
+      expect(screen.queryByRole('button', { name: 'Search' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Show search' }))
+      expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    })
+
+    it('disables the Search chip while a reply streams', () => {
+      render(<previews.PromptComposerDemo />)
+      fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'hello' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }))
+      expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    })
+
     it('submits on Enter, not on Shift+Enter, and finishes by itself', () => {
       render(<previews.PromptComposerDemo />)
       const box = screen.getByRole('textbox', { name: 'Message' })
@@ -236,9 +254,20 @@ describe('ai previews', () => {
     it('variants render compact and right-aligned triggers that open', () => {
       render(<previews.ModelSelectorVariants />)
       const triggers = screen.getAllByRole('button')
-      expect(triggers.length).toBe(3)
+      expect(triggers.length).toBe(4)
       fireEvent.click(triggers[2])
       expect(screen.getByRole('listbox')).toBeInTheDocument()
+    })
+
+    it('variants include a name-only list with a disabled option', () => {
+      render(<previews.ModelSelectorVariants />)
+      fireEvent.click(screen.getAllByRole('button')[3])
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(4)
+      expect(options[0]).toHaveTextContent('Deep Reasoning')
+      expect(options[0]).not.toHaveTextContent('Multi-step planning')
+      expect(options[2]).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.getByText('3 available')).toBeInTheDocument()
     })
   })
 

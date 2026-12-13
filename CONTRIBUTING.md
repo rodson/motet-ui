@@ -30,7 +30,7 @@ pnpm --filter docs build
 
 Issues labelled `good first issue` are scoped to be small. Typos, doc fixes, a new preview, a recipe or an example under `examples/` are all useful pull requests: they need no changeset (see below), though CI still runs the full check list. For a docs-only change, `pnpm lint` and `pnpm --filter docs build` catch most problems locally before you push.
 
-If you want to propose a component or a prop, the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml) asks what you were trying to build and what got in the way — that's more useful than an API sketch on its own. The [roadmap](ROADMAP.md) also lists what is deliberately out of scope, so you don't spend time on something that won't be merged.
+If you want to propose a component or a prop, the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml) asks what you were trying to build and what got in the way — that's more useful than an API sketch on its own; [Why Motet](apps/docs/content/en/why-motet.mdx) covers what the library deliberately leaves to its host.
 
 ## Changesets
 
@@ -44,9 +44,9 @@ Pick `motet-ui`, choose the bump, and describe the change from a consumer's poin
 
 ## Releasing
 
-Every future release needs its own changeset (`pnpm changeset`); the first release, 0.1.0, is published directly from the version in `package.json`.
+Every release is driven by a changeset (`pnpm changeset`), which opens the version PR; the first release, 0.1.0, was published directly from the version in `package.json`.
 
-The docs site renders the root `CHANGELOG.md`, but changesets writes its entries to `packages/motet-ui/CHANGELOG.md`. A version PR therefore also adds its section to the root file, headed `## <version> — <YYYY-MM-DD>`, before it is merged. The 0.1.0 heading reads `unreleased` until 0.1.0 is published; give it its publish date (`## 0.1.0 — YYYY-MM-DD`) then.
+The docs site renders the root `CHANGELOG.md`, but changesets writes its entries to `packages/motet-ui/CHANGELOG.md`. A version PR therefore also adds its section to the root file, headed `## <version> — <YYYY-MM-DD>`, before it is merged. If the publish date is not known yet, the heading may read `## <version> — unreleased`; replace `unreleased` with the date when the release goes out, and correct the date if it slipped.
 
 ## Commits and pull requests
 

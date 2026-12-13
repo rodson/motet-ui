@@ -12,11 +12,11 @@
 
 [Live docs & demo](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](./examples/starter/) · [Changelog](./CHANGELOG.md)
 
-![The Motet docs home page in the Obsidian theme: the headline “The chat and the console, in one voice.”, the install command, and a live chat demo with a reasoning panel](./docs/assets/hero.png)
+![The Motet docs home page in the Obsidian theme: the headline “The chat and the console, in one voice.”, the install command, and a live chat demo with a process timeline](./docs/assets/hero.png)
 
-**See a whole turn in nine seconds:** a question is typed, reasoning steps arrive, a tool runs, and the answer streams in with citations and code — every piece a Motet component.
+**See a whole turn in nine seconds:** a question is typed, thought and search steps land in one timeline, and the answer streams in with citations and code — every piece a Motet component.
 
-![The live demo on the docs home page playing a scripted chat turn: typing, reasoning, a tool call, citations and a code block](./docs/assets/demo.gif)
+![The live demo on the docs home page playing a scripted chat turn: typing, process steps, citations and a code block](./docs/assets/demo.gif)
 
 ## Quick start
 
@@ -96,7 +96,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`SourceCitations`](https://rodson.github.io/motet-ui/en/docs/components/ai/source-citations/): the sources behind an answer, plus the inline numbered chip that points at one.
 - [`StreamingText`](https://rodson.github.io/motet-ui/en/docs/components/ai/streaming-text/): text that is still arriving, with line breaks kept and an optional trailing cursor.
 - [`CodeBlock`](https://rodson.github.io/motet-ui/en/docs/components/ai/code-block/): code panel with a language header, line numbers, Copy, and an optional Run button with output.
-- [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): button that opens a list of models, each with a description, tag, context window and latency.
+- [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): button that opens a detailed list of models — with description, tag, context window and latency — or a compact name-only one.
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-starter-grid/): suggested prompts for an empty chat, as cards or pills.
 - [`CommandPalette`](https://rodson.github.io/motet-ui/en/docs/components/ai/command-palette/): search-and-run dialog for grouped commands, with filtering and keyboard navigation.
 - [`VoiceWave`](https://rodson.github.io/motet-ui/en/docs/components/ai/voice-wave/): voice-mode bar with a waveform, a state label, and mute and end buttons.
@@ -133,7 +133,7 @@ The docs site, in English and Chinese, has a live preview, the props and the ins
 
 ## Contributing
 
-Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets; the [roadmap](./ROADMAP.md) lists what is planned and what is deliberately out of scope. Security issues can be reported privately as described in [SECURITY.md](./SECURITY.md). This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
+Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets. Security issues can be reported privately as described in [SECURITY.md](./SECURITY.md). This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 Built something with Motet? Open an issue with a link and we'll add it to a showcase.
 

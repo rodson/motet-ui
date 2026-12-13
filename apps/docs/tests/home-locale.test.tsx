@@ -47,12 +47,12 @@ describe('demo script per locale', () => {
   it('has a Chinese script of the same shape', () => {
     expect(DEMO_SCRIPT_ZH.reply.startsWith(ZH_FIRST_SENTENCE)).toBe(true)
     expect(DEMO_SCRIPT.reply.startsWith(EN_FIRST_SENTENCE)).toBe(true)
-    expect(DEMO_SCRIPT_ZH.reasoning.steps.map((s) => s.id)).toEqual(
-      DEMO_SCRIPT.reasoning.steps.map((s) => s.id),
+    expect(DEMO_SCRIPT_ZH.process.steps.map((s) => s.id)).toEqual(
+      DEMO_SCRIPT.process.steps.map((s) => s.id),
     )
     expect(DEMO_SCRIPT_ZH.sources.map((s) => s.id)).toEqual(DEMO_SCRIPT.sources.map((s) => s.id))
+    expect(DEMO_SCRIPT_ZH.modelName).toBe(DEMO_SCRIPT.modelName)
     // Code is code: identifiers and the code block stay as they are.
-    expect(DEMO_SCRIPT_ZH.tool?.name).toBe(DEMO_SCRIPT.tool?.name)
     expect(DEMO_SCRIPT_ZH.code).toEqual(DEMO_SCRIPT.code)
   })
 

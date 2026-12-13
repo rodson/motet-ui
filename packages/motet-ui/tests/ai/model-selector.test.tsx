@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { axe } from 'vitest-axe'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_MODELS, ModelSelector, type AIModelOption } from '@/components/ai/model-selector'
 
 const models: AIModelOption[] = [
@@ -10,6 +10,11 @@ const models: AIModelOption[] = [
   { id: 'b', name: 'Beta', description: 'Second', icon: 'reasoning' },
   { id: 'c', name: 'Gamma', description: 'Third' },
 ]
+
+// jsdom has no layout and no scrollIntoView; stub it for the long-list test.
+afterEach(() => {
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+})
 
 describe('ModelSelector', () => {
   it('shows the selected model on a listbox-popup button', () => {
@@ -145,13 +150,101 @@ describe('ModelSelector', () => {
     )
   })
 
-  it('has no a11y violations (closed and open)', async () => {
+  it('ignores disabled options by click and keyboard', async () => {
     const user = userEvent.setup()
-    const { container, baseElement } = render(<ModelSelector models={models} />)
+    const onChange = vi.fn()
+    const gated: AIModelOption[] = [{ ...models[0]!, disabled: true }, models[1]!, models[2]!]
+    render(<ModelSelector models={gated} onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveAttribute('aria-disabled', 'true')
+    await user.click(options[0]!)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    // Active starts on the first enabled option and arrows skip disabled ones.
+    const list = screen.getByRole('listbox')
+    expect(list).toHaveAttribute('aria-activedescendant', options[1]!.id)
+    await user.keyboard('{ArrowDown}')
+    expect(list).toHaveAttribute('aria-activedescendant', options[2]!.id)
+    await user.keyboard('{ArrowDown}')
+    expect(list).toHaveAttribute('aria-activedescendant', options[1]!.id)
+    await user.keyboard('{Home}{ArrowUp}')
+    expect(list).toHaveAttribute('aria-activedescendant', options[2]!.id)
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledWith('c')
+  })
+
+  it('counts only enabled models as available', async () => {
+    const user = userEvent.setup()
+    const gated: AIModelOption[] = [models[0]!, { ...models[1]!, disabled: true }, models[2]!]
+    render(<ModelSelector models={gated} />)
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    expect(screen.getByText('2 available')).toBeInTheDocument()
+  })
+
+  it('keeps a long list scrollable and scrolls the active option into view', async () => {
+    const user = userEvent.setup()
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    const many: AIModelOption[] = Array.from({ length: 8 }, (_, n) => ({ id: `m${n}`, name: `Model ${n}` }))
+    render(<ModelSelector models={many} />)
+    await user.click(screen.getByRole('button', { name: /Model 0/ }))
+    const list = await screen.findByRole('listbox')
+    expect(list).toHaveClass('overflow-y-auto')
+    await user.keyboard('{End}')
+    const options = screen.getAllByRole('option')
+    expect(list).toHaveAttribute('aria-activedescendant', options[7]!.id)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  it('renders only names in the name-only layout, keeping the count and check', async () => {
+    const user = userEvent.setup()
+    render(<ModelSelector models={models} defaultValue="b" itemLayout="name-only" />)
+    await user.click(screen.getByRole('button', { name: /Beta/ }))
+    const options = screen.getAllByRole('option')
+
+    expect(screen.getByText('3 available')).toBeInTheDocument()
+    expect(options).toHaveLength(3)
+    expect(options[0]).toHaveTextContent('Alpha')
+    expect(options[1]).toHaveTextContent('Beta')
+    expect(options[1]).toHaveAttribute('aria-selected', 'true')
+    expect(screen.queryByText('First')).toBeNull()
+    expect(screen.queryByText('Fast')).toBeNull()
+    expect(options[0]!.querySelector('svg')).toBeNull()
+  })
+
+  it('keeps disabled and keyboard behavior in the name-only layout', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const gated: AIModelOption[] = [{ ...models[0]!, disabled: true }, models[1]!, models[2]!]
+    render(<ModelSelector models={gated} itemLayout="name-only" onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveAttribute('aria-disabled', 'true')
+    await user.click(options[0]!)
+    expect(onChange).not.toHaveBeenCalled()
+    await user.keyboard('{End}{Enter}')
+    expect(onChange).toHaveBeenCalledWith('c')
+  })
+
+  it('scrolls the selected option into view when the menu opens', async () => {
+    const user = userEvent.setup()
+    const scrollIntoView = vi.fn()
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    const many: AIModelOption[] = Array.from({ length: 8 }, (_, n) => ({ id: `m${n}`, name: `Model ${n}` }))
+    render(<ModelSelector models={many} defaultValue="m7" />)
+    await user.click(screen.getByRole('button', { name: /Model 7/ }))
+    await screen.findByRole('listbox')
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+  })
+
+  it('has no a11y violations with disabled options', async () => {
+    const user = userEvent.setup()
+    const gated: AIModelOption[] = [models[0]!, { ...models[1]!, disabled: true }, models[2]!]
+    const { container, baseElement } = render(<ModelSelector models={gated} />)
     expect(await axe(container)).toHaveNoViolations()
     await user.click(screen.getByRole('button', { name: /Alpha/ }))
     await screen.findByRole('listbox')
-    // `region` is a page-level rule; a floating menu is not page content.
     expect(await axe(baseElement, { rules: { region: { enabled: false } } })).toHaveNoViolations()
   })
 })
