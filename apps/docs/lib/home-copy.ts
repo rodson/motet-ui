@@ -84,7 +84,7 @@ const CONSOLE = [
 ]
 
 const en: HomeCopy = {
-  eyebrow: 'v0.2 · MIT · React 18 and 19',
+  eyebrow: 'v0.3 · MIT · React 18 and 19',
   title: 'The chat and the console, in one voice.',
   lede: 'Monochrome React components for AI chat surfaces and the developer console around them.',
   detail:
@@ -153,7 +153,7 @@ const en: HomeCopy = {
 }
 
 const zh: HomeCopy = {
-  eyebrow: 'v0.2 · MIT · React 18 / 19',
+  eyebrow: 'v0.3 · MIT · React 18 / 19',
   title: '对话与控制台，同一种声音。',
   lede: '面向 AI 对话界面及其开发者控制台的黑白极简 React 组件库。',
   detail: 'Obsidian 与 Paper 双主题，类型完整，支持 SSR。可以通过 npm 安装，也可以用 shadcn 直接复制源码。',

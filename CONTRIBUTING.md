@@ -48,6 +48,13 @@ Every release is driven by a changeset (`pnpm changeset`), which opens the versi
 
 The docs site renders the root `CHANGELOG.md`, but changesets writes its entries to `packages/motet-ui/CHANGELOG.md`. A version PR therefore also adds its section to the root file, headed `## <version> — <YYYY-MM-DD>`, before it is merged. If the publish date is not known yet, the heading may read `## <version> — unreleased`; replace `unreleased` with the date when the release goes out, and correct the date if it slipped.
 
+The version PR runs the same CI checks, and `apps/docs/tests/changelog.test.tsx` fails if the root changelog or the two changelog pages disagree with `package.json`. Do not merge a red version PR; sync the new version everywhere first:
+
+1. Add the new section to the root `CHANGELOG.md`, following the wording and `Added` / `Fixed` sections of the changesets-generated `packages/motet-ui/CHANGELOG.md`.
+2. Update `**<version>**` in `apps/docs/content/en/changelog.mdx` and `apps/docs/content/zh/changelog.mdx`, and the `v0.x` eyebrow in `apps/docs/lib/home-copy.ts`.
+3. Update the supported version in `SECURITY.md`, the dependency in `examples/starter/package.json` and the placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
+4. If the eyebrow changed, recapture `docs/assets/hero.png` and `apps/docs/public/og.png` (see `docs/assets/README.md`). Steps 3 and 4 have no test guarding them.
+
 ## Commits and pull requests
 
 - Use [Conventional Commits](https://www.conventionalcommits.org) (`feat(ui): ...`, `fix(docs): ...`).

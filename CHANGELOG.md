@@ -2,6 +2,19 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.3.0 — 2026-12-13
+
+### Added
+
+- `disabledModes`, `visibleModes` and `toolbar` on `PromptComposer`, so a host can disable a mode chip, leave a chip out of the DOM entirely, or put a control of its own beside the chips without styling the library's internal DOM.
+- `itemLayout="name-only"` on `ModelSelector` for compact name-only rows; the menu is 240px wide in that layout instead of 316px.
+- `disabled` on `AIModelOption`: the option stays in the list with `aria-disabled`, but cannot be chosen, is skipped by keyboard navigation and is left out of the "N available" count.
+- Long `ModelSelector` lists scroll, keeping the highlighted option in view.
+
+### Removed
+
+- The "↵ Send" / "Generating" hint on `PromptComposer`.
+
 ## 0.2.0 — 2026-12-12
 
 ### Added
