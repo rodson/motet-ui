@@ -7,7 +7,7 @@ full: true
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-This is the screen most AI products start with, built only from the AI components: a thread of `ChatMessage`s where one answer carries reasoning, a tool call, text, code and sources; a `ModelSelector` in the header; and a `PromptComposer` at the bottom. Sending a message streams a canned reply, the way your own streaming hook would feed it.
+This is the screen most AI products start with, built only from the AI components: a thread of `ChatMessage`s where one answer carries reasoning, a tool call, text, code and sources; a `ModelSelector` in the composer's toolbar; and a `PromptComposer` at the bottom. Sending a message streams a canned reply, the way your own streaming hook would feed it.
 
 ## Preview [#preview]
 
@@ -22,7 +22,7 @@ Read the first answer: open the reasoning, the tool call and the sources. Then s
 - One assistant answer made of `parts`: `reasoning`, `tool`, `text`, `code` and `sources`, in the order a real model emits them.
 - Streaming: the reply is a `ChatMessage` with `streaming` set while text arrives; actions, code and sources stay hidden until it settles, then the finished text is committed to the thread.
 - `PromptComposer` as a controlled input with Enter to send and a Stop button while streaming.
-- `ModelSelector` in `compact` mode, aligned right, and the chosen model's name on each reply.
+- `ModelSelector` in `itemLayout="name-only"` inside `PromptComposer`'s `toolbar` slot, and the chosen model's name on each reply.
 - Layout that is yours: a sidebar, a header, a scrolling thread and a pinned composer are ordinary elements around the components. The timer that drives the streaming is created in an effect and cleared in its cleanup.
 
 ## Code [#code]

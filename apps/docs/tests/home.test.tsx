@@ -14,7 +14,8 @@ const FIRST_SENTENCE = 'Render once per frame, not once per token.'
 
 const EMPTY_SCRIPT: DemoScript = {
   prompt: '',
-  reasoning: { steps: [], durationSeconds: 0 },
+  modelName: 'DeepSeek V4 Pro',
+  process: { steps: [], durationSeconds: 0 },
   sources: [],
   reply: '',
 }
@@ -122,34 +123,34 @@ describe('useSimulatedTurn', () => {
     expect([...byPhase.get('done')!]).toEqual(['ready'])
   })
 
-  it('builds the reply as reasoning, tool call, text, sources and code, in that order', () => {
+  it('builds the reply as process steps, text, sources and code, in that order', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     walk(result)
-    expect(result.current.parts.map((p) => p.type)).toEqual([
-      'reasoning',
-      'tool',
-      'text',
-      'sources',
-      'code',
-    ])
-    const [reasoning, tool, text] = result.current.parts
-    expect(reasoning).toMatchObject({ type: 'reasoning', status: 'done' })
-    expect(tool).toMatchObject({ type: 'tool', tool: { status: 'success' } })
+    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text', 'sources', 'code'])
+    const [process, text] = result.current.parts
+    expect(process).toMatchObject({ type: 'process', status: 'done', durationSeconds: 9 })
+    expect(process?.type === 'process' && process.steps).toHaveLength(5)
     expect(text).toMatchObject({ type: 'text', text: DEMO_SCRIPT.reply })
   })
 
-  it('runs the tool before it succeeds', () => {
+  it('streams process steps into one running timeline, then marks it done', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     const statuses: string[] = []
+    const counts: number[] = []
     until(
       () => result.current.phase === 'citations',
       () => result.current.advance(),
       () => {
-        const tool = result.current.parts.find((p) => p.type === 'tool')
-        if (tool?.type === 'tool') statuses.push(tool.tool.status)
+        const process = result.current.parts.find((p) => p.type === 'process')
+        if (process?.type === 'process') {
+          statuses.push(process.status)
+          counts.push(process.steps.length)
+        }
       },
     )
-    expect(collapse(statuses)).toEqual(['running', 'success'])
+    expect(collapse(statuses)).toEqual(['running', 'done'])
+    expect(counts[0]).toBe(1)
+    expect(Math.max(...counts)).toBe(5)
   })
 
   it('reset() mid-stream goes back to an empty idle turn', () => {
@@ -251,10 +252,11 @@ describe('home page chat demo', () => {
 
     step('thinking')
     expect(screen.getByText(DEMO_SCRIPT.prompt)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Thinking and verifying steps/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Working/ })).toBeInTheDocument()
+    expect(screen.getAllByText('DeepSeek V4 Pro').length).toBeGreaterThan(0)
 
     step('tool')
-    expect(screen.getByText(DEMO_SCRIPT.tool!.name)).toBeInTheDocument()
+    expect(screen.getByText(/Searched the web/)).toBeInTheDocument()
 
     step('citations')
     act(() => turn.current.advance())
@@ -262,9 +264,22 @@ describe('home page chat demo', () => {
 
     step('done')
     expect(container.textContent).toContain(FIRST_SENTENCE)
+    expect(screen.getByRole('button', { name: /Worked for 9s · 5 steps/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /3 sources/ })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: DEMO_SCRIPT.code!.filename! })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Source \d$/ })).toHaveLength(3)
+  })
+
+  it('shows a host model picker in the toolbar and hides unsupported chips', () => {
+    const { turn } = renderDemo()
+    expect(screen.getByRole('button', { name: 'DeepSeek V4 Pro' })).toHaveAttribute(
+      'aria-haspopup',
+      'listbox',
+    )
+    expect(screen.queryByRole('button', { name: 'Deep search' })).toBeNull()
+
+    stepTo(turn, 'thinking')
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
   })
 
   it('renders nothing in the thread for an empty script', () => {

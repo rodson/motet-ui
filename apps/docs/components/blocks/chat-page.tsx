@@ -147,7 +147,6 @@ export function ChatPageBlock() {
       <section className="flex min-w-0 flex-1 flex-col" aria-label="Chat">
         <header className="flex items-center justify-between gap-3 border-b border-[var(--mt-border-subtle)] px-4 py-2.5">
           <h2 className="truncate text-sm font-semibold">{THREADS[thread]}</h2>
-          <ModelSelector models={MODELS} value={model} onChange={setModel} align="right" compact />
         </header>
 
         <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6">
@@ -188,6 +187,15 @@ export function ChatPageBlock() {
             isStreaming={streaming}
             modes={modes}
             onModesChange={setModes}
+            toolbar={
+              <ModelSelector
+                models={MODELS}
+                value={model}
+                onChange={setModel}
+                itemLayout="name-only"
+                compact
+              />
+            }
           />
         </div>
       </section>

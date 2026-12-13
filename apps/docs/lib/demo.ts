@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { ChatMessagePart, ToolCallData } from 'motet-ui'
+import type { ChatMessagePart } from 'motet-ui'
 import { DEMO_SCRIPT, type DemoScript } from './demo-script'
 
 // The scripts live in a hook-free module so the (server) home page can import
@@ -106,40 +106,38 @@ export function buildFrames(script: DemoScript): Frame[] {
   }
 
   const prompt = script.prompt || null
-  const { steps, durationSeconds } = script.reasoning
-  const reasoningDone: ChatMessagePart[] = steps.length
-    ? [{ type: 'reasoning', status: 'done', durationSeconds, steps }]
+  const { steps, durationSeconds } = script.process
+  // One `process` part holds the whole turn, the way ChatMessage maps an AI
+  // SDK turn's reasoning and tool parts (see ProcessTimeline).
+  const processDone: ChatMessagePart[] = steps.length
+    ? [{ type: 'process', status: 'done', durationSeconds, steps }]
     : []
+  const processRunning = (count: number): ChatMessagePart[] => [
+    { type: 'process', status: 'running', durationSeconds: null, steps: steps.slice(0, count) },
+  ]
 
-  // thinking: one step at a time.
-  for (let i = 1; i <= steps.length; i++) {
+  // thinking: the thought steps land one at a time.
+  for (let i = 1; i <= Math.min(3, steps.length); i++) {
     frames.push({
       phase: 'thinking',
       input: '',
       prompt,
-      parts: [{ type: 'reasoning', status: 'thinking', steps: steps.slice(0, i) }],
+      parts: processRunning(i),
       hold: 760,
     })
   }
 
-  // tool: running, then done.
-  const toolDone: ChatMessagePart[] = script.tool ? [{ type: 'tool', tool: script.tool }] : []
-  if (script.tool) {
-    const running: ToolCallData = {
-      ...script.tool,
-      status: 'running',
-      durationMs: undefined,
-      output: undefined,
-    }
+  // tool: the search and page steps land in two beats.
+  if (steps.length > 3) {
     frames.push(
       {
         phase: 'tool',
         input: '',
         prompt,
-        parts: [...reasoningDone, { type: 'tool', tool: running }],
+        parts: processRunning(Math.min(4, steps.length)),
         hold: 1000,
       },
-      { phase: 'tool', input: '', prompt, parts: [...reasoningDone, ...toolDone], hold: 420 },
+      { phase: 'tool', input: '', prompt, parts: processRunning(steps.length), hold: 420 },
     )
   }
 
@@ -155,7 +153,7 @@ export function buildFrames(script: DemoScript): Frame[] {
       phase: 'citations',
       input: '',
       prompt,
-      parts: [...reasoningDone, ...toolDone, { type: 'text', text }, ...sources],
+      parts: [...processDone, { type: 'text', text }, ...sources],
       hold: /\n/.test(word) ? 260 : 38,
     })
   }
@@ -163,7 +161,7 @@ export function buildFrames(script: DemoScript): Frame[] {
   // done: the code block, sources and actions settle in.
   const reply: ChatMessagePart[] = script.reply ? [{ type: 'text', text: script.reply }] : []
   const code: ChatMessagePart[] = script.code ? [{ type: 'code', ...script.code }] : []
-  const parts = [...reasoningDone, ...toolDone, ...reply, ...sources, ...code]
+  const parts = [...processDone, ...reply, ...sources, ...code]
   frames.push({
     phase: 'done',
     input: '',

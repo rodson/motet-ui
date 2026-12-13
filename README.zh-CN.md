@@ -12,11 +12,11 @@
 
 [在线文档与演示](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](./examples/starter/) · [更新日志](./CHANGELOG.md)
 
-![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带推理面板的实时对话演示](./docs/assets/hero.png)
+![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带过程时间线的实时对话演示](./docs/assets/hero.png)
 
-**九秒钟看完一轮对话**：问题被输入、推理步骤出现、工具被调用、回答带着引用和代码流式到达——每一块都是一个 Motet 组件。
+**九秒钟看完一轮对话**：问题被输入、思考与搜索步骤进入同一个过程块、回答带着引用和代码流式到达——每一块都是一个 Motet 组件。
 
-![文档首页的实时演示播放一轮脚本化对话：输入、推理、工具调用、引用来源和代码块](./docs/assets/demo.gif)
+![文档首页的实时演示播放一轮脚本化对话：输入、过程步骤、引用来源和代码块](./docs/assets/demo.gif)
 
 ## 快速开始
 
@@ -96,7 +96,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`SourceCitations`](https://rodson.github.io/motet-ui/zh/docs/components/ai/source-citations/)：回答所依据的来源，另有指向某个来源的行内编号标记。
 - [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：正在流式输出的文本，保留换行，可在末尾显示光标。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
-- [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：点开后列出模型的按钮，每项带说明、标签、上下文窗口和延迟。
+- [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：点开后列出模型的按钮，可显示说明、标签、上下文窗口和延迟，也可使用只显示名称的紧凑列表。
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
 - [`CommandPalette`](https://rodson.github.io/motet-ui/zh/docs/components/ai/command-palette/)：搜索并执行分组命令的对话框，支持过滤与键盘导航。
 - [`VoiceWave`](https://rodson.github.io/motet-ui/zh/docs/components/ai/voice-wave/)：语音模式的状态条，含波形、状态文字、静音和结束按钮。
@@ -133,7 +133,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 参与贡献
 
-欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset；[路线图](./ROADMAP.md)列出计划做的事和明确不做的事。安全问题请按 [SECURITY.md](./SECURITY.md) 私下报告。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
+欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset。安全问题请按 [SECURITY.md](./SECURITY.md) 私下报告。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
 
 用 Motet 做了东西？开个 issue 贴个链接，我们会收进展示区。
 

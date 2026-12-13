@@ -34,6 +34,7 @@ export interface HomeCopy {
     replay: string
     theme: string
     empty: string
+    modelName: string
     placeholder: string
     caption: string
     status: Record<DemoPhase, string>
@@ -83,7 +84,7 @@ const CONSOLE = [
 ]
 
 const en: HomeCopy = {
-  eyebrow: 'v0.1 · MIT · React 18 and 19',
+  eyebrow: 'v0.2 · MIT · React 18 and 19',
   title: 'The chat and the console, in one voice.',
   lede: 'Monochrome React components for AI chat surfaces and the developer console around them.',
   detail:
@@ -99,6 +100,7 @@ const en: HomeCopy = {
     replay: 'Replay',
     theme: 'Theme',
     empty: 'A scripted turn, rendered with Motet components.',
+    modelName: 'DeepSeek V4 Pro',
     placeholder: 'Ask about streaming, tools or citations…',
     caption: 'Scripted demo. Nothing leaves your browser.',
     status: {
@@ -112,8 +114,8 @@ const en: HomeCopy = {
     scoreTitle: 'What you are watching',
     score: [
       { phase: 'typing', components: 'PromptComposer', text: 'The question is typed and sent.' },
-      { phase: 'thinking', components: 'ThinkingAccordion', text: 'Reasoning steps stream in.' },
-      { phase: 'tool', components: 'ToolCallCard', text: 'A tool runs, with its arguments and result.' },
+      { phase: 'thinking', components: 'ProcessTimeline', text: 'Reasoning and tool steps stream into one block.' },
+      { phase: 'tool', components: 'ProcessStep', text: 'A step expands to show its detail.' },
       {
         phase: 'citations',
         components: 'ChatMessage · InlineCitation',
@@ -151,7 +153,7 @@ const en: HomeCopy = {
 }
 
 const zh: HomeCopy = {
-  eyebrow: 'v0.1 · MIT · React 18 / 19',
+  eyebrow: 'v0.2 · MIT · React 18 / 19',
   title: '对话与控制台，同一种声音。',
   lede: '面向 AI 对话界面及其开发者控制台的黑白极简 React 组件库。',
   detail: 'Obsidian 与 Paper 双主题，类型完整，支持 SSR。可以通过 npm 安装，也可以用 shadcn 直接复制源码。',
@@ -166,6 +168,7 @@ const zh: HomeCopy = {
     replay: '重播',
     theme: '主题',
     empty: '一段预先编排的对话，由 Motet 组件渲染。',
+    modelName: 'DeepSeek V4 Pro',
     placeholder: '问问流式输出、工具调用或引用…',
     caption: '脚本演示，数据不会离开你的浏览器。',
     status: {
@@ -179,8 +182,8 @@ const zh: HomeCopy = {
     scoreTitle: '你正在看到的',
     score: [
       { phase: 'typing', components: 'PromptComposer', text: '输入并发送问题。' },
-      { phase: 'thinking', components: 'ThinkingAccordion', text: '推理步骤逐条出现。' },
-      { phase: 'tool', components: 'ToolCallCard', text: '调用工具，展示参数与结果。' },
+      { phase: 'thinking', components: 'ProcessTimeline', text: '推理与工具步骤逐条进入同一个过程块。' },
+      { phase: 'tool', components: 'ProcessStep', text: '展开某一步可看到详细说明。' },
       { phase: 'citations', components: 'ChatMessage · InlineCitation', text: '回答流式输出，并随文标注引用。' },
       { phase: 'done', components: 'SourceCitations · CodeBlock', text: '引用来源与代码块最后呈现。' },
     ],

@@ -405,11 +405,17 @@ export function ModelSelectorVariants() {
     { id: 'small', name: 'Small', tag: 'Cheap', icon: 'fast' },
     { id: 'large', name: 'Large', tag: 'Accurate', icon: 'reasoning' },
   ]
+  // The name-only layout also shows a disabled option: it stays in the list,
+  // is skipped by the keyboard and is left out of the "available" count.
+  const gated: AIModelOption[] = models.map((model, index) =>
+    index === 2 ? { ...model, disabled: true } : model,
+  )
   return (
     <div className="flex flex-wrap items-center justify-center gap-3">
       <ModelSelector models={models} defaultValue="fast" compact />
       <ModelSelector models={models} defaultValue="balanced" align="right" />
       <ModelSelector models={custom} />
+      <ModelSelector models={gated} defaultValue="fast" itemLayout="name-only" />
     </div>
   )
 }
@@ -418,16 +424,25 @@ export function ModelSelectorVariants() {
 /* PromptComposer                                                            */
 /* ------------------------------------------------------------------------ */
 
+/** A host-owned picker for the composer's `toolbar` slot. */
+const COMPOSER_MODELS: AIModelOption[] = [
+  { id: 'fast', name: 'Fast' },
+  { id: 'balanced', name: 'Balanced' },
+  { id: 'deep', name: 'Deep' },
+]
+
 export function PromptComposerDemo() {
   const t = useText({
-    en: { placeholder: 'Ask anything, or type / for commands…', sent: 'Sent', none: 'Nothing sent yet.' },
-    zh: { placeholder: '随便问点什么，或输入 / 查看命令…', sent: '已发送', none: '尚未发送任何内容。' },
+    en: { placeholder: 'Ask anything, or type / for commands…', sent: 'Sent', none: 'Nothing sent yet.', hide: 'Hide search', show: 'Show search' },
+    zh: { placeholder: '随便问点什么，或输入 / 查看命令…', sent: '已发送', none: '尚未发送任何内容。', hide: '隐藏搜索', show: '显示搜索' },
   })
   const [value, setValue] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: false, web: false })
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
   const [streaming, setStreaming] = useState(false)
   const [sent, setSent] = useState<string[]>([])
+  const [hideSearch, setHideSearch] = useState(false)
+  const [model, setModel] = useState('fast')
   const counter = useRef(0)
 
   // The scripted reply finishes by itself; Stop cuts it short. The timer
@@ -453,6 +468,27 @@ export function PromptComposerDemo() {
         }}
         onRemoveAttachment={(id) => setAttachments((a) => a.filter((x) => x.id !== id))}
         isStreaming={streaming}
+        disabledModes={{ web: streaming }}
+        visibleModes={hideSearch ? { web: false } : undefined}
+        toolbar={
+          <>
+            <ModelSelector
+              models={COMPOSER_MODELS}
+              value={model}
+              onChange={setModel}
+              itemLayout="name-only"
+              compact
+            />
+            <button
+              type="button"
+              aria-pressed={hideSearch}
+              onClick={() => setHideSearch((v) => !v)}
+              className="inline-flex h-8 items-center rounded-full border border-[var(--mt-border-default)] px-3 text-xs text-[var(--mt-text-secondary)] transition-colors hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+            >
+              {hideSearch ? t.show : t.hide}
+            </button>
+          </>
+        }
         onSubmit={() => {
           setSent((s) => [...s, value.trim()])
           setValue('')

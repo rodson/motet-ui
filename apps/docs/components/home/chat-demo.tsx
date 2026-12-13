@@ -5,10 +5,12 @@ import {
   Button,
   ChatMessage,
   InlineCitation,
+  ModelSelector,
   MotetMark,
   PromptComposer,
   SegmentedControl,
   cn,
+  type AIModelOption,
   type ChatMessagePart,
   type CitationSource,
   type ComposerModes,
@@ -28,6 +30,13 @@ import { getHomeCopy } from '@/lib/home-copy'
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
 
 const NO_SOURCES: CitationSource[] = []
+
+/** Neutral example models for the host-owned picker in the composer's toolbar. */
+const DEMO_MODELS: AIModelOption[] = [
+  { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro' },
+  { id: 'atlas', name: 'Atlas' },
+  { id: 'fast', name: 'Fast' },
+]
 
 /** Turns `[n]` markers into inline citation chips for `sources[n - 1]`. */
 function renderCited(text: string, sources: CitationSource[]): ReactNode[] {
@@ -157,6 +166,7 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
                 role="assistant"
                 parts={turn.parts}
                 streaming={streaming}
+                modelName={copy.modelName}
                 renderText={(part: TextPart) => (
                   <span className="whitespace-pre-line">{renderCited(part.text, sources)}</span>
                 )}
@@ -181,6 +191,16 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
             isStreaming={streaming}
             modes={modes}
             onModesChange={setModes}
+            visibleModes={{ deepSearch: false }}
+            disabledModes={{ web: streaming }}
+            toolbar={
+              <ModelSelector
+                models={DEMO_MODELS}
+                defaultValue="deepseek-v4-pro"
+                itemLayout="name-only"
+                compact
+              />
+            }
             placeholder={copy.placeholder}
           />
           <p className="mt-2 text-center text-[11px] text-[var(--mt-text-tertiary)]">{copy.caption}</p>

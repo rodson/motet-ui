@@ -1,4 +1,4 @@
-import type { CitationSource, ThinkingStep, ToolCallData } from 'motet-ui'
+import type { CitationSource, ProcessStep } from 'motet-ui'
 
 /**
  * The home page's scripted chat turn, in both locales. Played by
@@ -12,9 +12,10 @@ import type { CitationSource, ThinkingStep, ToolCallData } from 'motet-ui'
 export interface DemoScript {
   /** Typed into the composer, then sent as the user message. */
   prompt: string
-  reasoning: { steps: ThinkingStep[]; durationSeconds: number }
-  /** The finished call; it is shown as `running` first. */
-  tool?: ToolCallData
+  /** Shown on the assistant's header and in the composer's model picker. */
+  modelName: string
+  /** The turn's reasoning and tool steps, as one `process` part. */
+  process: { steps: ProcessStep[]; durationSeconds: number }
   sources: CitationSource[]
   /**
    * Streams a word at a time (two characters at a time for CJK text). `[n]`
@@ -26,35 +27,30 @@ export interface DemoScript {
 
 export const DEMO_SCRIPT: DemoScript = {
   prompt: 'Our assistant’s replies stutter when tokens stream in fast. How do we smooth that out?',
-  reasoning: {
-    durationSeconds: 2.4,
+  modelName: 'DeepSeek V4 Pro',
+  process: {
+    durationSeconds: 9,
     steps: [
       {
-        id: 'renders',
-        label: 'Count the renders',
-        detail: 'Each streamed chunk sets state, so React renders on every token.',
+        id: 'plan',
+        kind: 'thinking',
+        label: 'Thought: The user asks why fast tokens make replies stutter.',
+        detail: 'I need to check how React batches streamed state updates and find a reliable source.',
       },
-      {
-        id: 'budget',
-        label: 'Compare with the frame budget',
-        detail: 'The screen paints at most once per frame; renders beyond that are wasted.',
-      },
+      { id: 'search', kind: 'search', label: 'Searched the web: batch streamed text per animation frame' },
       {
         id: 'batch',
-        label: 'Batch chunks per animation frame',
-        detail: 'Buffer the text and flush it in one update before each paint.',
+        kind: 'thinking',
+        label: 'Thought: Updates in one event are batched, but streamed chunks arrive one at a time.',
+        detail: 'The docs suggest buffering chunks and flushing once before each repaint.',
       },
+      {
+        id: 'open',
+        kind: 'open',
+        label: 'Opened a page: https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame',
+      },
+      { id: 'answer', kind: 'note', label: 'Render once per frame, not once per token.' },
     ],
-  },
-  tool: {
-    id: 'search',
-    name: 'search_docs',
-    kind: 'search',
-    description: 'frame-aligned rendering',
-    status: 'success',
-    durationMs: 412,
-    input: '{\n  "query": "batch streamed text per animation frame",\n  "limit": 3\n}',
-    output: '3 results\ndeveloper.mozilla.org\nreact.dev\nhtml.spec.whatwg.org',
   },
   sources: [
     {
@@ -102,42 +98,36 @@ for await (const chunk of stream) push(chunk)`,
 
 /**
  * The same turn in Simplified Chinese, for the zh home page (Ruling 67). The
- * shape and ids match `DEMO_SCRIPT`; identifiers (the tool name) and the code
- * block stay as they are, because code is code. Citations point at the
- * official Chinese editions where they exist (MDN, react.dev); the HTML
- * Standard has none.
+ * shape and ids match `DEMO_SCRIPT`; identifiers (URLs, the model name) and the
+ * code block stay as they are. Citations point at the official Chinese
+ * editions where they exist (MDN, react.dev); the HTML Standard has none.
  */
 export const DEMO_SCRIPT_ZH: DemoScript = {
   prompt: '我们的助手在 token 快速涌入时，回复会一卡一卡的。怎样让它顺滑起来？',
-  reasoning: {
-    durationSeconds: 2.4,
+  modelName: 'DeepSeek V4 Pro',
+  process: {
+    durationSeconds: 9,
     steps: [
       {
-        id: 'renders',
-        label: '统计渲染次数',
-        detail: '每个流入的分片都会更新一次 state，于是每个 token 都触发一次 React 渲染。',
+        id: 'plan',
+        kind: 'thinking',
+        label: 'Thought：用户问为什么 token 太快时回复会卡顿。',
+        detail: '我需要确认 React 如何合并流式的 state 更新，并找出可靠的资料。',
       },
-      {
-        id: 'budget',
-        label: '对照帧预算',
-        detail: '屏幕每帧最多绘制一次，超出的渲染都是白费。',
-      },
+      { id: 'search', kind: 'search', label: 'Searched the web：按动画帧批量提交流式文本' },
       {
         id: 'batch',
-        label: '按动画帧合并分片',
-        detail: '先把文本缓冲起来，在每次绘制之前用一次更新统一提交。',
+        kind: 'thinking',
+        label: 'Thought：同一事件内的更新会合并，但流式分片是一个接一个到达的。',
+        detail: '文档建议先缓冲分片，在每次重绘前统一提交一次。',
       },
+      {
+        id: 'open',
+        kind: 'open',
+        label: 'Opened a page：https://developer.mozilla.org/zh-CN/docs/Web/API/Window/requestAnimationFrame',
+      },
+      { id: 'answer', kind: 'note', label: '按帧渲染，而不是按 token 渲染。' },
     ],
-  },
-  tool: {
-    id: 'search',
-    name: 'search_docs',
-    kind: 'search',
-    description: '按帧对齐的渲染',
-    status: 'success',
-    durationMs: 412,
-    input: '{\n  "query": "按动画帧批量提交流式文本",\n  "limit": 3\n}',
-    output: '3 条结果\ndeveloper.mozilla.org\nzh-hans.react.dev\nhtml.spec.whatwg.org',
   },
   sources: [
     {
