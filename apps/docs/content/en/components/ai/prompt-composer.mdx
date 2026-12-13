@@ -6,13 +6,13 @@ description: "The chat input: an auto-growing field with mode chips, attachments
 import { PromptComposerDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`PromptComposer` is the input at the bottom of a chat. It holds no state of its own: the text, the three mode chips, the attachment list and the streaming flag are all yours. While a reply is streaming it turns Send into Stop.
+`PromptComposer` is the input at the bottom of a chat. It holds no state of its own: the text, the mode chips, the attachment list and the streaming flag are all yours. While a reply is streaming it turns Send into Stop.
 
 ## Preview [#preview]
 
 Type a message, toggle a mode, attach a file and press Enter or Send. The scripted reply takes a couple of seconds; press Stop to cut it short.
 
-<Preview title="Type, send, stop">
+<Preview title="Type, send, stop and host controls">
   <PromptComposerDemo />
 </Preview>
 
@@ -40,7 +40,7 @@ const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: fa
 
 The component does not clear the field on submit; do it in `onSubmit`. The field grows with its content up to 180px and then scrolls; it refits whenever `value` changes, including when you set it, for example from a starter.
 
-Which buttons show depends on the props: Attach file needs `onAddAttachment`, the remove buttons need `onRemoveAttachment`, and Voice needs `onVoiceTrigger` and replaces Send while the field is blank. The Send button is disabled while the text is blank.
+Which buttons show depends on the props: Attach file needs `onAddAttachment`, the remove buttons need `onRemoveAttachment`, and Voice needs `onVoiceTrigger` and replaces Send while the field is blank. The Send button is disabled while the text is blank. `disabledModes` keeps a chip visible but unclickable, `visibleModes` removes a chip entirely, and `toolbar` puts a control of your own beside the chips.
 
 ## Install [#install]
 
@@ -58,9 +58,9 @@ Which buttons show depends on the props: Attach file needs `onAddAttachment`, th
 - Enter submits and Shift+Enter inserts a line break. Enter is ignored during input-method composition, while `isStreaming` is true, and when the text is blank.
 - The mode chips are native buttons with visible text that set `aria-pressed`.
 - The icon-only buttons carry `aria-label`: "Attach file", "Remove `name`", "Send message", "Stop generating" and "Start voice mode". Send is `disabled` while blank, which takes it out of the tab order.
-- The hint text ("↵ Send", "Generating") is `aria-hidden`. Nothing announces that a reply started or stopped; use your own live region for that.
+- There is no send hint, and nothing announces that a reply started or stopped; use your own live region for that.
 - All of these labels are English and fixed; only `placeholder` is localizable.
 
 ## Notes [#notes]
 
-The mode names are `deepSearch`, `think` and `web`, shown as "Deep search", "Think" and "Search". The component only reports them, so what they mean is up to your request code.
+The mode names are `deepSearch`, `think` and `web`, shown as "Deep search", "Think" and "Search". The component only reports them, so what they mean is up to your request code. A chip in `disabledModes` stays visible but disabled: it keeps the `aria-pressed` state from `modes` and never calls `onModesChange`. A key set to `false` in `visibleModes` leaves that chip out of the DOM and the tab order, which is how a host drops a capability it does not support; `toolbar` is rendered after the remaining chips in the same row.

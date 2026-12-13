@@ -57,7 +57,7 @@ describe('responsive switches use namespaced classes', () => {
     expectNamespaced(container.querySelector('.motet-reveal-inline-flex'), 'motet-reveal-inline-flex')
   })
 
-  it('PromptComposer send hint', () => {
+  it('PromptComposer has no send hint', () => {
     const { container } = render(
       <PromptComposer
         value=""
@@ -67,7 +67,7 @@ describe('responsive switches use namespaced classes', () => {
         onModesChange={() => {}}
       />,
     )
-    expectNamespaced(container.querySelector('.motet-reveal-inline'), 'motet-reveal-inline')
+    expect(container.querySelector('.motet-reveal-inline')).toBeNull()
   })
 
   it('Typography display carries the type scale and line-height in one class', () => {

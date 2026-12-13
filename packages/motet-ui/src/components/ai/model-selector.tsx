@@ -4,6 +4,7 @@ import { Brain, Check, ChevronDown, Cpu, Sparkles, Zap } from 'lucide-react'
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import {
   type KeyboardEvent,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { scrollOptionIntoView } from '../../lib/scroll-into-view'
 import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { useControllableState } from '../../lib/use-controllable-state'
@@ -28,6 +30,8 @@ export interface AIModelOption {
   contextWindow?: string
   latency?: string
   icon?: 'reasoning' | 'fast' | 'flagship' | 'compute'
+  /** Shown but not selectable; keyboard navigation skips it. */
+  disabled?: boolean
 }
 
 /** Neutral example data; replace with your own models. */
@@ -93,6 +97,8 @@ export interface ModelSelectorProps
   /** Which edge of the button the menu lines up with. */
   align?: 'left' | 'right'
   compact?: boolean
+  /** Option rows: full details (default) or just the model name. */
+  itemLayout?: 'detailed' | 'name-only'
 }
 
 export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
@@ -104,6 +110,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
       onChange,
       align = 'left',
       compact = false,
+      itemLayout = 'detailed',
       className,
       onKeyDown,
       onClick,
@@ -123,7 +130,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     const uid = useId()
     const listId = `${uid}-list`
     const labelId = `${uid}-label`
-    const optionId = (index: number) => `${uid}-option-${index}`
+    const optionId = useCallback((index: number) => `${uid}-option-${index}`, [uid])
 
     const setTriggerRef = useCallback(
       (node: HTMLButtonElement | null) => {
@@ -136,9 +143,11 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
 
     // The listbox takes focus as soon as it mounts (the portal mounts it a
     // render after `open` flips), so `aria-activedescendant` is on the focused node.
+    // Scroll on mount too: the open effect runs before the portal's children exist.
     const focusListbox = useCallback((node: HTMLDivElement | null) => {
       node?.focus({ preventScroll: true })
-    }, [])
+      if (node) scrollOptionIntoView(optionId(activeIndex))
+    }, [activeIndex, optionId])
 
     const { floatingStyles } = usePosition(triggerRef, menuRef, {
       placement: align === 'right' ? 'bottom-end' : 'bottom-start',
@@ -147,8 +156,19 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
 
     const selectedIndex = models.findIndex((m) => m.id === value)
     const selected = models[selectedIndex >= 0 ? selectedIndex : 0]
+    const enabledIndexes = models.map((_, index) => index).filter((index) => !models[index]!.disabled)
+    const firstEnabled = enabledIndexes[0] ?? 0
+    const lastEnabled = enabledIndexes[enabledIndexes.length - 1] ?? 0
+    const defaultActive = selected && !selected.disabled ? Math.max(selectedIndex, 0) : firstEnabled
+    const nextEnabledIndex = (from: number, direction: 1 | -1) => {
+      for (let step = 1; step <= models.length; step++) {
+        const index = ((from + direction * step) % models.length + models.length) % models.length
+        if (!models[index]!.disabled) return index
+      }
+      return from
+    }
 
-    const openMenu = (index = Math.max(selectedIndex, 0)) => {
+    const openMenu = (index = defaultActive) => {
       setActiveIndex(index)
       setOpen(true)
     }
@@ -158,13 +178,17 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     }
     const choose = (index: number) => {
       const model = models[index]
-      if (model) setValue(model.id)
+      if (model && !model.disabled) setValue(model.id)
+      else return
       closeMenu()
     }
 
     useEscape(open, () => closeMenu())
     const zIndex = usePaintLayer(open)
     useOutsideClick([triggerRef, menuRef], () => closeMenu(false), open)
+    useEffect(() => {
+      if (open) scrollOptionIntoView(optionId(activeIndex))
+    }, [open, activeIndex, optionId])
 
     const handleTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
       onKeyDown?.(event)
@@ -176,23 +200,22 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     }
 
     const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-      const last = models.length - 1
       switch (event.key) {
         case 'ArrowDown':
           event.preventDefault()
-          setActiveIndex((i) => (i >= last ? 0 : i + 1))
+          setActiveIndex((i) => nextEnabledIndex(i, 1))
           break
         case 'ArrowUp':
           event.preventDefault()
-          setActiveIndex((i) => (i <= 0 ? last : i - 1))
+          setActiveIndex((i) => nextEnabledIndex(i, -1))
           break
         case 'Home':
           event.preventDefault()
-          setActiveIndex(0)
+          setActiveIndex(firstEnabled)
           break
         case 'End':
           event.preventDefault()
-          setActiveIndex(last)
+          setActiveIndex(lastEnabled)
           break
         case 'Enter':
         case ' ':
@@ -254,7 +277,10 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
             <div
               ref={menuRef}
               style={{ ...floatingStyles, zIndex, boxShadow: 'var(--mt-shadow-popover)' }}
-              className="w-[316px] rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in"
+              className={cn(
+                'rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in',
+                itemLayout === 'name-only' ? 'w-[240px]' : 'w-[316px]',
+              )}
             >
               <div className="px-2.5 py-1.5 flex items-center justify-between">
                 <span
@@ -264,7 +290,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
                   Select model
                 </span>
                 <span className="font-mono text-[10px] text-[var(--mt-text-tertiary)]">
-                  {models.length} available
+                  {models.filter((model) => !model.disabled).length} available
                 </span>
               </div>
               <div
@@ -275,25 +301,44 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
                 aria-labelledby={labelId}
                 aria-activedescendant={optionId(activeIndex)}
                 onKeyDown={handleListKeyDown}
-                className="flex flex-col gap-0.5 focus-visible:outline-none"
+                className="flex flex-col gap-0.5 max-h-[min(70vh,420px)] overflow-y-auto focus-visible:outline-none"
               >
                 {models.map((model, index) => {
-                  const isSelected = model.id === selected?.id
+                  const isSelected = !model.disabled && model.id === selected?.id
+                  const isActive = !model.disabled && index === activeIndex
                   return (
                     <div
                       key={model.id}
                       id={optionId(index)}
                       role="option"
                       aria-selected={isSelected}
+                      aria-disabled={model.disabled ? true : undefined}
                       onClick={() => choose(index)}
-                      onMouseMove={() => index !== activeIndex && setActiveIndex(index)}
+                      onMouseMove={() => !model.disabled && index !== activeIndex && setActiveIndex(index)}
                       className={cn(
-                        'flex items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors cursor-pointer',
-                        isSelected
+                        itemLayout === 'name-only'
+                          ? 'flex items-center gap-2 rounded-lg px-2.5 py-2 text-left transition-colors'
+                          : 'flex items-start gap-3 rounded-xl px-2.5 py-2.5 text-left transition-colors',
+                        model.disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+                        !model.disabled && (isSelected
                           ? 'bg-[var(--mt-bg-hover)]'
-                          : index === activeIndex && 'bg-[var(--mt-bg-elevated)]',
+                          : isActive && 'bg-[var(--mt-bg-elevated)]'),
                       )}
                     >
+                      {itemLayout === 'name-only' ? (
+                        <>
+                          <span className="flex-1 min-w-0 truncate text-[13px] font-semibold text-[var(--mt-text-primary)]">
+                            {model.name}
+                          </span>
+                          {isSelected && (
+                            <Check
+                              className="h-3.5 w-3.5 text-[var(--mt-text-primary)] shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </>
+                      ) : (
+                        <>
                       <div
                         className={cn(
                           'mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border',
@@ -332,6 +377,8 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
                           </div>
                         )}
                       </div>
+                        </>
+                      )}
                     </div>
                   )
                 })}
