@@ -1,0 +1,70 @@
+/* A handful of plain-CSS layout rules; the library's tokens do the rest. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  background: var(--mt-bg-canvas);
+  color: var(--mt-text-primary);
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.header {
+  padding: 20px 24px 0;
+  border-bottom: 1px solid var(--mt-border-subtle);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.header p {
+  margin: 4px 0 16px;
+  font-size: 13px;
+  color: var(--mt-text-secondary);
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+.hint {
+  margin: auto 0;
+  text-align: center;
+  color: var(--mt-text-tertiary);
+  font-size: 13px;
+}
+
+.error {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--mt-border-default);
+  border-radius: 8px;
+  color: #f87171;
+  font-size: 13px;
+}
+
+.composer {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px 24px;
+  box-sizing: border-box;
+}

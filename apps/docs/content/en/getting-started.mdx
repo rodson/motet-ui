@@ -150,7 +150,33 @@ Import the component from your project:
 import { ChatMessage } from '@/components/motet/chat-message'
 ```
 
-You need no stylesheet import and no `motet` class: your Tailwind compiles the classes, and the tokens are global. The theme follows your app's `.dark` class like the rest of shadcn, so `data-mt-theme` and `MotetProvider`'s `theme` do nothing here. Always use the full URL; a bare name such as `button` installs shadcn's own component.
+This way needs no stylesheet import and no `motet` class: your Tailwind compiles the classes, and the tokens are global. The theme follows your app's `.dark` class like the rest of shadcn, so `data-mt-theme` and `MotetProvider`'s `theme` do nothing here. Without a namespace, use the full URL; a bare name such as `button` installs shadcn's own component.
+
+## Registry namespace [#registry-namespace]
+
+If you install from this registry often, give it a name in `components.json`:
+
+```json title="components.json"
+{
+  "registries": {
+    "@motet": "https://rodson.github.io/motet-ui/r/{name}.json"
+  }
+}
+```
+
+The CLI substitutes the item name for `{name}`, so a short name is enough:
+
+```bash
+npx shadcn@latest add @motet/chat-message
+```
+
+The absolute URL still works, whether or not the namespace is configured:
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 50 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
 
 ## Server rendering [#ssr]
 

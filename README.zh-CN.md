@@ -4,7 +4,9 @@
 
 ### 对话界面与控制台，用同一种声音说话。
 
-38 个黑白极简的 React 组件，同时覆盖 AI 对话界面**和**围绕它的开发者控制台，共用一组 `--mt-*` 设计令牌、一套字号层级和同一种动效。用户聊天的界面和开发者管理它的控制台，最终看起来像同一个产品。
+一个 AI 产品往往有两套前端：用户对话的界面，以及管理密钥、用量和日志的开发者控制台。Motet 用 38 个黑白极简的 React 组件，让这两套前端共用同一套组件库。
+
+两半来自同一个依赖，共用一组 `--mt-*` 令牌和一套键盘规则。它只做视图层——没有聊天运行时、不发网络请求、不依赖任何 AI SDK，也不需要适配包；接 `useChat` 只要[一个很小的映射函数](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。样式全部限定在 `.motet` 内，覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -26,12 +28,20 @@
 pnpm add motet-ui
 ```
 
-```tsx
+```tsx title="app/page.tsx"
 import 'motet-ui/styles.css'
 import { ChatMessage, MotetProvider } from 'motet-ui'
+
+export default function Page() {
+  return (
+    <MotetProvider style={{ padding: 24 }}>
+      <ChatMessage id="q1" role="user" content="What does Motet cover?" />
+    </MotetProvider>
+  )
+}
 ```
 
-组件需渲染在 `MotetProvider` 或带 `className="motet"` 的元素之内。不需要 Tailwind；如果应用用了 Tailwind，须为 v4。
+也可以把 `MotetProvider` 换成带 `className="motet"` 的元素。不需要 Tailwind；如果应用用了 Tailwind，须为 v4。
 
 每个模块都带有 `'use client'`，所以服务端组件可以直接用普通 props 渲染 Motet；但回调和渲染函数类的 props（`onCopy`、`renderText`、`onChange`……）必须从你自己的客户端组件传入（见[服务端渲染](https://rodson.github.io/motet-ui/zh/docs/getting-started/#ssr)）。
 
@@ -54,13 +64,13 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 为什么用 Motet
 
-- **两块界面，一套组件。** 带类型的消息片段、推理、工具调用和引用来源，与用量条、数据表格、API 密钥管理共用同一组令牌和同一套键盘规则。
+- **两块界面，一套组件。** 带类型的消息片段、推理、工具调用和引用来源，与用量条、数据表格、API 密钥管理并列：一个依赖、一组令牌、一套键盘规则。
 - **不侵入你的 CSS。** 所有样式都限定在 `.motet` 内。基础样式位于工具类之下，`className` 可以覆盖；悬停、聚焦样式在工具类之上，对 `className` 所在元素写同一变体即可替换。纯 CSS 或 Tailwind v4 都能用。
 - **两种拥有方式。** 安装编译好的包，只需引入一个样式表（不要求 Tailwind）；或者用 shadcn CLI 把源码复制进项目，当成自己的代码改。两种方式渲染出的 DOM 完全相同。
 - **渲染器由你决定。** 不内置 Markdown 渲染器，通过 `renderText` 传入你的方案；`CodeBlock` 自带一个常见语言的轻量分词高亮，另有 `highlight` 插槽接入 Shiki、Prism 等你已有的高亮库。
 - **可服务端渲染，键盘可用。** 所有组件渲染时不访问 `window`，每个模块都带 `'use client'`；列表支持方向键，对话框带焦点陷阱，焦点环清晰可见。
 
-[与 shadcn/ui、AI Elements、assistant-ui、prompt-kit 的对比，以及什么时候不该用 Motet →](https://rodson.github.io/motet-ui/zh/docs/why-motet/)
+[边界、取舍与什么时候不该用 Motet →](https://rodson.github.io/motet-ui/zh/docs/why-motet/)
 
 ## 组件
 
@@ -129,7 +139,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 文档
 
-文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了取舍与同类项目对比。
+文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了边界、取舍与不适用场景。
 
 ## 参与贡献
 

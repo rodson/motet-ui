@@ -1,0 +1,66 @@
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
+import { useState } from 'react'
+import { toMotetParts } from './lib/to-motet-parts'
+
+// No mode chips: this example does not implement search, thinking or web modes.
+const MODES: ComposerModes = { deepSearch: false, think: false, web: false }
+const NO_MODES = { deepSearch: false, think: false, web: false }
+
+export function App() {
+  const { messages, sendMessage, status, stop, error } = useChat()
+  const [input, setInput] = useState('')
+
+  const busy = status === 'submitted' || status === 'streaming'
+  const last = messages.at(-1)
+
+  const send = () => {
+    const text = input.trim()
+    if (!text || busy) return
+    void sendMessage({ text })
+    setInput('')
+  }
+
+  return (
+    <MotetProvider theme="obsidian" className="app">
+      <header className="header">
+        <h1>motet-ui + AI SDK 7</h1>
+        <p>One real streamed turn. The key stays in <code>server/index.mjs</code>.</p>
+      </header>
+
+      <main className="messages">
+        {messages.length === 0 && (
+          <p className="hint">Ask something — the answer streams from the model, not a timer.</p>
+        )}
+        {messages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            id={message.id}
+            role={message.role === 'user' ? 'user' : 'assistant'}
+            parts={toMotetParts(message)}
+            streaming={busy && message.role === 'assistant' && message.id === last?.id}
+          />
+        ))}
+        {error && (
+          <p className="error" role="alert">
+            {error.message}
+          </p>
+        )}
+      </main>
+
+      <footer className="composer">
+        <PromptComposer
+          value={input}
+          onChange={setInput}
+          onSubmit={send}
+          onStop={() => void stop()}
+          isStreaming={busy}
+          modes={MODES}
+          onModesChange={() => {}}
+          visibleModes={NO_MODES}
+          placeholder="Ask the model anything…"
+        />
+      </footer>
+    </MotetProvider>
+  )
+}

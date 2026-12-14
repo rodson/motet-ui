@@ -150,7 +150,33 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 import { ChatMessage } from '@/components/motet/chat-message'
 ```
 
-这种方式既不需要引入样式表，也不需要 `motet` 类名：类名由你的 Tailwind 编译，设计令牌是全局的。主题和其余 shadcn 组件一样跟随应用的 `.dark` 类名，所以 `data-mt-theme` 和 `MotetProvider` 的 `theme` 在这里不起作用。请始终使用完整的 URL；只写 `button` 这样的名称，装上的会是 shadcn 自己的组件。
+这种方式既不需要引入样式表，也不需要 `motet` 类名：类名由你的 Tailwind 编译，设计令牌是全局的。主题和其余 shadcn 组件一样跟随应用的 `.dark` 类名，所以 `data-mt-theme` 和 `MotetProvider` 的 `theme` 在这里不起作用。没有配置命名空间时，请使用完整的 URL；只写 `button` 这样的名称，装上的会是 shadcn 自己的组件。
+
+## 注册表命名空间 [#registry-namespace]
+
+如果经常从这个 registry 安装组件，可以在 `components.json` 里给它指定一个名字：
+
+```json title="components.json"
+{
+  "registries": {
+    "@motet": "https://rodson.github.io/motet-ui/r/{name}.json"
+  }
+}
+```
+
+CLI 会把 `{name}` 替换成条目名，所以用短名字就够了：
+
+```bash
+npx shadcn@latest add @motet/chat-message
+```
+
+无论是否配置了命名空间，绝对 URL 依然有效：
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
+```
+
+`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 50 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
 
 ## 服务端渲染 [#ssr]
 

@@ -1,0 +1,60 @@
+# AGENTS.md
+
+## What Motet is
+
+`motet-ui` is a pnpm monorepo for a presentation-only React component library: 38 monochrome components for AI chat surfaces and the developer console around them, on one set of `--mt-*` tokens. There is no chat runtime, no network requests, no adapter package and no AI SDK / LLM dependency. A `useChat` → `ChatMessage` mapper is a documentation example in `apps/docs/content/en/ai-sdk.mdx` and its zh counterpart; it is not shipped in the package.
+
+**Hard rule, never violate it:** do not add a runtime, state manager, network layer, AI SDK / LLM dependency or adapter package to `packages/motet-ui`. Components render the props they are given; fetching, streaming, persistence and agent state belong to the host app. Do not add an install command or CLI that does not exist in the repo or in shadcn's CLI.
+
+## Repo map
+
+| Path | What lives there |
+| --- | --- |
+| `packages/motet-ui/src/` | The library: `components/{foundation,ai,console}/`, group barrels (`foundation.ts`, `ai.ts`, `console.ts`), `index.ts`, `styles.css`. |
+| `apps/docs/` | Next.js 16 + Fumadocs static export (`output: 'export'`, basePath `/motet-ui`). `content/en/` and `content/zh/` hold MDX; `components/` holds previews; `lib/install.ts` owns install commands; `tests/` is vitest; `scripts/check-export.mjs` is the postbuild check. |
+| `apps/docs/public/` | Files copied into `out/` by the export: `r/` (shadcn registry JSON), `index.html` (the `/` → `./en/` redirect), `llms.txt`. |
+| `registry/` | `build.mjs` generates 50 registry items + `r/registry.json` from library source; `apps/docs/scripts/sync-registry.mjs` copies them to `apps/docs/public/r/`. |
+| `examples/starter/` | A runnable chat + console app with no server or API key. |
+| `examples/ai-sdk-chat/` | A standalone real-model example: Vite client + tiny Node `/api/chat` server using AI SDK 7; the key stays in `OPENAI_API_KEY` on the server. |
+
+Docs are a GitHub Pages project site: `https://rodson.github.io/motet-ui/` and `https://rodson.github.io/motet-ui/r/registry.json` (the machine-readable shadcn registry index).
+
+## Commands
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm registry:build
+pnpm --filter docs build
+pnpm --filter docs test
+```
+
+`pnpm --filter docs build` runs `registry:build`, `sync-registry.mjs`, `next build` and `check-export.mjs`; run `pnpm registry:build` before touching anything in `apps/docs/public/r/`. CI runs the checks listed in `CONTRIBUTING.md` in that order.
+
+## Two install routes
+
+- **npm (no Tailwind CSS required):** `pnpm add motet-ui`, then `import 'motet-ui/styles.css'` once and render inside a `.motet` root or `MotetProvider`. Theme via `data-mt-theme` or `MotetProvider`'s `theme`. If the app does use Tailwind, it must be v4.
+- **shadcn registry (requires Tailwind CSS v4):** `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json`. The CLI writes `components/motet/`, `lib/motet/` and the `--mt-*` tokens into global CSS; the theme follows the app's `.dark` class.
+
+The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` do nothing in registry copies, and `.dark` does not switch themes in the npm package. Do not change `REGISTRY_URL` in `apps/docs/lib/install.ts`: bare names install shadcn's own components, so absolute URLs must keep working.
+
+For a shadcn namespace, add this to the consumer's `components.json`:
+
+```json
+{
+  "registries": {
+    "@motet": "https://rodson.github.io/motet-ui/r/{name}.json"
+  }
+}
+```
+
+Then `npx shadcn@latest add @motet/chat-message` works: the CLI substitutes the item name into the `{name}.json` URL template above. `https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable index for enumerating what the namespace offers; it is not what resolves an individual item.
+
+## Rules for changes
+
+- **Docs are bilingual.** Every page, heading, heading id (`[#id]`), preview and link under `content/en/` needs its translated counterpart under `content/zh/` — no copying English into zh. English pages stay English, Chinese pages stay Chinese. Component pages come in en/zh pairs with the same props documented.
+- **Registry content is generated.** Edit `packages/motet-ui/src/`, then `pnpm registry:build` and sync; never hand-edit `apps/docs/public/r/*.json`.
+- **Component copy and styles:** deliberately monochrome, driven by `--mt-*` tokens; no hardcoded brand colours, no Markdown renderer or syntax highlighter bundled (use `renderText` / `highlight` slots). Every rule is scoped to `.motet`, base styles below Tailwind's `utilities` layer, state styles in `motet-states`. Every module is `'use client'`, renders without `window`/`document`, and keeps keyboard/ARIA behaviour. User-facing strings are short and descriptive, not marketing.
+- **Public API changes** need docs for any new prop in both locales, a test, and a changeset (`pnpm changeset`) when user-facing. Docs-only and internal changes do not need a changeset.
+- **Agent-facing entrypoints** are `AGENTS.md`, `skills/motet/SKILL.md` and `apps/docs/public/llms.txt`; keep them in sync when install commands or boundaries change. `check-export.mjs` must not lose existing checks.

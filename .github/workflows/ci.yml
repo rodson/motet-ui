@@ -34,3 +34,18 @@ jobs:
       # The docs build also regenerates the registry before syncing it (so a bare
       # `pnpm build` works on a fresh clone); the explicit step above keeps the order visible.
       - run: pnpm --filter docs build
+
+      # `examples/*` are standalone projects outside pnpm-workspace.yaml. They have no
+      # lockfile, and CI=true makes pnpm default to --frozen-lockfile, so each needs its
+      # own install with --ignore-workspace --no-frozen-lockfile before its checks.
+      - name: Build examples/starter
+        working-directory: examples/starter
+        run: |
+          pnpm install --ignore-workspace --no-frozen-lockfile
+          pnpm build
+      - name: Typecheck + build examples/ai-sdk-chat
+        working-directory: examples/ai-sdk-chat
+        run: |
+          pnpm install --ignore-workspace --no-frozen-lockfile
+          pnpm typecheck
+          pnpm build

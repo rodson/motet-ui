@@ -4,7 +4,9 @@
 
 ### The chat and the console, in one voice.
 
-38 monochrome React components for AI chat surfaces **and** the developer console around them, sharing one set of `--mt-*` tokens, one type scale and one way of moving. The chat people talk to and the console developers manage it from end up looking like one product.
+38 monochrome React components shared by the two front ends of an AI product: the chat surface people talk to, and the developer console where keys, usage and logs are managed.
+
+Both halves come from one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It stops at the view layer: no chat runtime, no network requests, no AI SDK dependency and no adapter package — connecting `useChat` takes [one small mapping function](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every CSS rule is scoped to `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -26,12 +28,20 @@
 pnpm add motet-ui
 ```
 
-```tsx
+```tsx title="app/page.tsx"
 import 'motet-ui/styles.css'
 import { ChatMessage, MotetProvider } from 'motet-ui'
+
+export default function Page() {
+  return (
+    <MotetProvider style={{ padding: 24 }}>
+      <ChatMessage id="q1" role="user" content="What does Motet cover?" />
+    </MotetProvider>
+  )
+}
 ```
 
-Render the components inside `MotetProvider` or an element with `className="motet"`. Tailwind is not needed; if your app uses it, it must be v4.
+You can use an element with `className="motet"` instead of `MotetProvider`. Tailwind is not needed; if your app uses it, it must be v4.
 
 Every module is marked `'use client'`, so a Server Component can render Motet with plain props, but callback and render props (`onCopy`, `renderText`, `onChange`…) have to be passed from a client component of your own ([Server rendering](https://rodson.github.io/motet-ui/en/docs/getting-started/#ssr)).
 
@@ -54,13 +64,13 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 
 ## Why Motet
 
-- **Two halves, one kit.** Typed message parts, reasoning, tool calls and citations sit beside usage meters, data tables and API key management — on the same tokens and the same keyboard rules.
+- **Two halves, one kit.** Typed message parts, reasoning, tool calls and citations sit beside usage meters, data tables and API key management — one dependency, one token set and one set of keyboard rules.
 - **Stays out of your CSS.** Every rule is scoped to `.motet`. Base styles sit below your utilities, so `className` wins; hover and focus styles give way to the same variant on the element `className` reaches. Works with plain CSS or Tailwind v4.
 - **Pick how you own it.** Install the compiled package with one stylesheet (no Tailwind required), or copy the source in with the shadcn CLI and edit it like your own code. Both render the same DOM.
 - **Your renderers, not ours.** No Markdown renderer is bundled: pass yours to `renderText`. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
 - **Server-rendered, keyboard-ready.** Every component renders without touching `window`, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
 
-[How it compares to shadcn/ui, AI Elements, assistant-ui and prompt-kit — and when Motet is the wrong choice →](https://rodson.github.io/motet-ui/en/docs/why-motet/)
+[Scope, boundaries and when Motet is the wrong choice →](https://rodson.github.io/motet-ui/en/docs/why-motet/)
 
 ## Components
 
@@ -129,7 +139,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 
 ## Documentation
 
-The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the trade-offs and the alternatives.
+The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
 
 ## Contributing
 

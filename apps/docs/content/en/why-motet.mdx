@@ -1,9 +1,9 @@
 ---
 title: Why Motet
-description: The problem Motet solves, how it compares to other React UI kits, and when it is the wrong choice.
+description: The problem Motet solves, its boundaries and trade-offs, and when it is the wrong choice.
 ---
 
-Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet is 38 monochrome React components for **both** halves, on one set of `--mt-*` tokens.
+Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet is 38 monochrome React components shared by **both** halves: one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — no adapter package, and all CSS is scoped to `.motet`.
 
 This page is about scope and trade-offs. For the parts, props and live previews, see the [component groups](./index.mdx#whats-included) and the [AI SDK guide](./ai-sdk.mdx).
 
@@ -15,22 +15,16 @@ The console half covers the other screens an AI product needs: `UsageQuotaBar`, 
 
 The claim is not "more components" or "better primitives". It is that both halves share tokens, a type scale, motion, keyboard rules and a theme switch, so they read as one product.
 
-## How it compares [#compare]
-
-Positioning as of Motet 0.1.0, from each project's public documentation. None of these is a drop-in replacement for another; they optimise for different things.
-
-| Project | Main focus | How you get it | Where it overlaps |
-| --- | --- | --- | --- |
-| [shadcn/ui](https://ui.shadcn.com/) | General-purpose React primitives | Copy source with the shadcn CLI; Tailwind | The install route: Motet also publishes a [shadcn registry](./getting-started.mdx). Motet's primitives are narrower and its AI/console components have no shadcn/ui equivalent. |
-| [AI Elements](https://ai-sdk.dev/elements/overview) | Chat UI on top of the AI SDK, delivered as shadcn registry items | Copy source with the shadcn CLI | The AI half: messages, reasoning, tool calls, sources. Motet has no chat runtime or AI SDK dependency, and adds the console half. |
-| [assistant-ui](https://www.assistant-ui.com/) | A chat runtime plus its UI, with state and streaming built in | npm package | The AI half. assistant-ui owns more of the chat lifecycle; Motet renders what you give it and stays a component library. |
-| [prompt-kit](https://github.com/ibelick/prompt-kit) | Copy-paste components for AI chat surfaces | Copy source | The AI half, composer and message components. Motet ships a compiled package as well as a registry, and adds the console half. |
-| Motet | AI chat surfaces **and** the developer console, in one voice | `pnpm add motet-ui` + one stylesheet, or the shadcn registry | — |
-
-Two practical differences worth spelling out:
+## Boundaries [#boundaries]
 
 - **No Tailwind requirement on the npm route.** The compiled stylesheet is scoped to `.motet` and works in a plain CSS app. If your app does use Tailwind, it must be v4, because Motet's cascade layers rely on what v4 emits. The shadcn route does require Tailwind v4.
 - **No chat runtime.** Motet renders parts; it does not fetch, stream or store messages. The [AI SDK guide](./ai-sdk.mdx) shows how to wire `useChat`, and you can bring any other runtime.
+
+## Trade-offs [#trade-offs]
+
+- **One dependency** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
+- **No adapter package.** `useChat` connects through [one small mapping function](./ai-sdk.mdx#mapper); Motet makes no network requests and has no AI SDK dependency.
+- **What you give up:** no chat runtime, no Markdown renderer, no message persistence or agent state. Those come from your chat runtime, your own `renderText` slot and your own storage. See [When Motet is the wrong choice](#when-not).
 
 ## What makes it different [#differences]
 
@@ -42,11 +36,11 @@ Two practical differences worth spelling out:
 
 ## When Motet is the wrong choice [#when-not]
 
-- You need a chat runtime, message persistence or agent state — Motet is a view layer. Use [assistant-ui](https://www.assistant-ui.com/) or the AI SDK's `useChat` alongside it.
+- You need a chat runtime, message persistence or agent state — Motet is a view layer. Use a chat runtime or the AI SDK's `useChat` alongside it.
 - You need Markdown, syntax highlighting, charts or virtualised tables out of the box — these come through slots (`renderText`, `highlight`) or your own code. `MetricCard` draws a simple bar chart; `DataTable` works in the browser, not against a server.
 - Your brand needs colour. The palette is deliberately monochrome, and tokens can be overridden but the components are drawn for near-black and near-white surfaces.
 - You are on Tailwind v3, React 17, or a non-React framework. v3 is [not supported by either route](./getting-started.mdx), React 18 or 19 is required, and the components are React only.
-- You want the broadest possible primitive set. [shadcn/ui](https://ui.shadcn.com/) has far more primitives; Motet's foundation group exists to serve its AI and console groups.
+- You want the broadest possible primitive set. Motet's foundation group exists to serve its AI and console groups; it is not a general-purpose primitive library.
 
 ## Try it [#try]
 

@@ -1,0 +1,27 @@
+# Motet
+
+> A pure presentation layer: 38 monochrome React components for AI chat surfaces and the developer console around them, sharing one set of `--mt-*` tokens. There is no chat runtime, no network requests and no adapter package, and no AI SDK / LLM dependency. The one small mapping function that connects `useChat` to `ChatMessage` lives in the docs, not in the package.
+
+Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
+
+## English docs
+
+- [Introduction](https://rodson.github.io/motet-ui/en/docs/): what ships in the three component groups and the two install routes.
+- [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): npm package setup, registry setup, the `@motet` registry namespace, SSR and sub-path imports.
+- [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/): scope, boundaries, trade-offs and when Motet is the wrong choice.
+- [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the mapper from AI SDK message parts to `ChatMessage` parts, streaming text and tool calls.
+- [Theming](https://rodson.github.io/motet-ui/en/docs/theming/): Obsidian and Paper, the `--mt-*` tokens, and cascade-safe overrides.
+
+## 中文文档
+
+- [简介](https://rodson.github.io/motet-ui/zh/docs/): 三组组件与两种安装方式。
+- [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/): npm 包与 registry 配置、`@motet` 注册表命名空间、服务端渲染和子路径导入。
+- [为什么选择 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/): 定位、边界与取舍，以及不适用场景。
+- [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 从 AI SDK 消息 part 映射到 `ChatMessage` part、流式文本与工具调用。
+- [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
+
+## Registry and packages
+
+- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 50 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
+- [npm: motet-ui](https://www.npmjs.com/package/motet-ui): install with `pnpm add motet-ui`, then `import 'motet-ui/styles.css'` once and render inside a `.motet` root or `MotetProvider`.
+- [shadcn CLI](https://ui.shadcn.com/docs/cli): install with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json`, or configure the `@motet` namespace and use `npx shadcn@latest add @motet/chat-message`.

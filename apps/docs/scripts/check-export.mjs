@@ -54,6 +54,14 @@ for (const lang of ['en', 'zh']) {
 }
 for (const asset of ['favicon.svg', 'logo.svg']) read(asset)
 
+// llms.txt is the agent-facing entrypoint served at /motet-ui/llms.txt. It has
+// to ship with the export and point at the registry index, or an agent reading
+// the site cannot discover the @motet namespace.
+const REGISTRY_INDEX_URL = 'https://rodson.github.io/motet-ui/r/registry.json'
+const llms = read('llms.txt')
+if (llms && !llms.trim()) fail('llms.txt is empty')
+if (llms && !llms.includes(REGISTRY_INDEX_URL)) fail('llms.txt does not link the registry index')
+
 // Every MDX page under content/<lang>/ is exported as a page in its locale.
 const content = fileURLToPath(new URL('../content', import.meta.url))
 let docPages = 0
@@ -166,5 +174,5 @@ if (failures.length) {
   process.exit(1)
 }
 console.log(
-  `check-export: ${where}/ ok (pages en, zh; ${docPages} docs pages; ${registryFiles} registry file(s), ${advertised.size} advertised; search index; ${cssFiles.length} CSS file(s), layer order)`,
+  `check-export: ${where}/ ok (pages en, zh; ${docPages} docs pages; ${registryFiles} registry file(s), ${advertised.size} advertised; llms.txt; search index; ${cssFiles.length} CSS file(s), layer order)`,
 )

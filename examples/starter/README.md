@@ -27,15 +27,39 @@ works once the repo (including `examples/starter`) has been pushed to GitHub `ma
 
 ## Make the chat real
 
-`src/ChatView.tsx` builds a `ChatMessage` from typed `ChatMessagePart` objects
-(`reasoning`, `tool`, `text`, `sources`). To connect a model, replace `partsAt(tick)` and
-the timer with `useChat()` from `@ai-sdk/react` plus a small `toMotetParts(message)`
-mapper, and pass `streaming={status === 'streaming'}` to the last assistant message.
-The console tab needs no changes: its `MetricCard`, `UsageQuotaBar`, `ApiKeyInput`,
-`AlertBanner` and `DataTable` already use the same tokens.
+This starter is deliberately **zero-setup**: no `ai` package, no backend dependency, no
+API key, and no lockfile. That is why it installs with one command and runs on StackBlitz
+in the browser. Do not add a model key here.
 
-Full walkthrough, including the mapper, the route handler, and Markdown rendering:
-https://rodson.github.io/motet-ui/en/docs/ai-sdk/
+The runnable version is the sibling example, at `../ai-sdk-chat/` relative to this
+directory after cloning the repo:
+
+```bash
+cd ../ai-sdk-chat
+pnpm install --ignore-workspace --no-frozen-lockfile
+export OPENAI_API_KEY=sk-...   # server-side only, never a VITE_ variable
+pnpm dev
+```
+
+Then open http://localhost:5173 and send a message. It is the exact end-to-end version
+of the swap described below: `useChat()` from `@ai-sdk/react`, the `toMotetParts(message)`
+mapper, `ChatMessage` with `streaming` following `status`, `PromptComposer`, and a tiny
+Node `/api/chat` handler using `streamText()`. The key is read from the environment by
+the server only; Vite proxies `/api/chat` to it. `pnpm typecheck` and `pnpm build` there
+need no key and run in CI.
+
+To wire it into your own app instead, copy the exact pieces from the
+[AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/):
+
+1. [Map a message](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper) — `lib/to-motet-parts.ts` (`toMotetParts` / `toToolCall`).
+2. [Render the chat](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#chat) — `useChat` + `ChatMessage` + `PromptComposer`, `streaming` from `status`.
+3. [The route handler](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route) — `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`.
+
+In `src/ChatView.tsx`, replace `partsAt(tick)` and the `setTimeout` with
+`toMotetParts(message)` from `useChat()`, and pass
+`streaming={status === 'submitted' || status === 'streaming'}` to the last assistant
+message. The console tab needs no changes: its `MetricCard`, `UsageQuotaBar`,
+`ApiKeyInput`, `AlertBanner` and `DataTable` already use the same tokens.
 
 ## Where things live
 
