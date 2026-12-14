@@ -2,17 +2,37 @@
 // A deliberately tiny HTTP server: no framework, no router, one endpoint.
 // The API key is read here, on the server, and never sent to the browser.
 import { createServer } from 'node:http'
+import { createDeepSeek } from '@ai-sdk/deepseek'
 import { createOpenAI } from '@ai-sdk/openai'
 import { convertToModelMessages, streamText } from 'ai'
 
-const apiKey = process.env.OPENAI_API_KEY
-if (!apiKey) {
-  console.error('OPENAI_API_KEY is not set. Export it before running `pnpm dev`.')
+const provider = process.env.AI_PROVIDER ?? 'openai'
+if (provider !== 'openai' && provider !== 'deepseek') {
+  console.error(`AI_PROVIDER must be "openai" or "deepseek", got ${JSON.stringify(provider)}.`)
   process.exit(1)
 }
 
-const openai = createOpenAI({ apiKey })
-const model = process.env.OPENAI_MODEL ?? 'gpt-4o-mini'
+const keyEnv = provider === 'deepseek' ? 'DEEPSEEK_API_KEY' : 'OPENAI_API_KEY'
+const apiKey = process.env[keyEnv]
+if (!apiKey) {
+  console.error(`${keyEnv} is not set. Export it before running \`pnpm dev\` (or switch AI_PROVIDER).`)
+  process.exit(1)
+}
+
+// Both providers speak Chat Completions through .chat(). DeepSeek V4 reasoning
+// arrives as `reasoning` parts, which this example's mapper already renders.
+const model =
+  provider === 'deepseek'
+    ? (process.env.DEEPSEEK_MODEL ?? 'deepseek-v4-flash')
+    : (process.env.OPENAI_MODEL ?? 'gpt-4o-mini')
+const languageModel =
+  provider === 'deepseek'
+    ? createDeepSeek({
+        apiKey,
+        // Optional: point at a gateway or an OpenAI-compatible local endpoint.
+        baseURL: process.env.DEEPSEEK_BASE_URL,
+      }).chat(model)
+    : createOpenAI({ apiKey }).chat(model)
 const port = Number(process.env.PORT ?? 8787)
 
 const server = createServer(async (req, res) => {
@@ -27,8 +47,7 @@ const server = createServer(async (req, res) => {
     const { messages } = JSON.parse(body)
 
     const result = streamText({
-      // `.chat()` uses the Chat Completions API, which every `gpt-*` model supports.
-      model: openai.chat(model),
+      model: languageModel,
       messages: await convertToModelMessages(messages),
     })
 
@@ -52,5 +71,5 @@ const server = createServer(async (req, res) => {
 })
 
 server.listen(port, () => {
-  console.log(`[api] /api/chat ready on http://127.0.0.1:${port} (model: ${model})`)
+  console.log(`[api] /api/chat ready on http://127.0.0.1:${port} (${provider}: ${model})`)
 })

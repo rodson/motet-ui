@@ -25,7 +25,7 @@ export function App() {
     <MotetProvider theme="obsidian" className="app">
       <header className="header">
         <h1>motet-ui + AI SDK 7</h1>
-        <p>One real streamed turn. The key stays in <code>server/index.mjs</code>.</p>
+        <p>One real streamed turn — OpenAI or DeepSeek via <code>AI_PROVIDER</code>. The key stays in <code>server/index.mjs</code>.</p>
       </header>
 
       <main className="messages">

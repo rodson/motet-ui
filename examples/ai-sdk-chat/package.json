@@ -11,6 +11,7 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
+    "@ai-sdk/deepseek": "3.0.98",
     "@ai-sdk/openai": "4.0.134",
     "@ai-sdk/react": "4.0.201",
     "ai": "7.1.5",

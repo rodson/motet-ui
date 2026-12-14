@@ -2,7 +2,7 @@
 
 The smallest runnable example of a **real model** behind `motet-ui`: a Vite + React 19
 frontend using `useChat()` from `@ai-sdk/react`, and a tiny Node HTTP server using
-`streamText()` from `ai` with `@ai-sdk/openai`. It streams one answer, maps AI SDK message
+`streamText()` from `ai` with either `@ai-sdk/openai` (default) or `@ai-sdk/deepseek`. It streams one answer, maps AI SDK message
 parts to `ChatMessage` parts, and renders `PromptComposer`. No Markdown, no tools, no
 persistence, no Tailwind.
 
@@ -11,8 +11,8 @@ This directory is **an example, not part of the `motet-ui` library**. Like
 install it as a standalone project. The library itself still has no runtime AI SDK or
 provider dependency.
 
-The API key is read **only** from the `OPENAI_API_KEY` environment variable in
-`server/index.mjs`. The browser never sees it: it talks to the Vite dev server, and Vite
+The API key is read **only** from `OPENAI_API_KEY` (default) or `DEEPSEEK_API_KEY` in
+`server/index.mjs`, depending on `AI_PROVIDER`. The browser never sees it: it talks to the Vite dev server, and Vite
 proxies `/api/chat` to the local server on port 8787.
 
 ## Run it
@@ -26,8 +26,16 @@ export OPENAI_API_KEY=sk-...   # never commit this, never prefix it with VITE_
 pnpm dev
 ```
 
+DeepSeek instead of OpenAI:
+
+```bash
+export AI_PROVIDER=deepseek
+export DEEPSEEK_API_KEY=sk-...
+pnpm dev
+```
+
 Then open http://localhost:5173 and send a message. `pnpm dev` starts both the API server
-and Vite with `scripts/dev.mjs`; `Ctrl-C` stops both. If `OPENAI_API_KEY` is missing, the
+and Vite with `scripts/dev.mjs`; `Ctrl-C` stops both. If the provider's key is missing, the
 server exits immediately with a clear error instead of failing on the first request.
 
 `--ignore-workspace` is required because the directory sits under the monorepo root;
@@ -35,9 +43,19 @@ server exits immediately with a clear error instead of failing on the first requ
 is harmless locally, since this example has no lockfile. With npm, use `npm install` and
 `npm run dev` instead.
 
-Optional env vars: `OPENAI_MODEL` (default `gpt-4o-mini`; any Chat Completions model
-works) and `PORT` for the API server (default `8787`; changing it also means changing the
-proxy target in `vite.config.ts`).
+Optional env vars:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AI_PROVIDER` | `openai` | `openai` or `deepseek`. |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Any Chat Completions model, when `AI_PROVIDER=openai`. |
+| `DEEPSEEK_MODEL` | `deepseek-v4-flash` | `deepseek-flash`, `deepseek-v4-flash` or `deepseek-v4-pro`. |
+| `DEEPSEEK_BASE_URL` | `https://api.deepseek.com` | Point at a gateway or an OpenAI-compatible local endpoint. |
+| `PORT` | `8787` | API server port; changing it also means changing the proxy target in `vite.config.ts`. |
+
+DeepSeek retired the `deepseek-chat` / `deepseek-reasoner` aliases in July 2026. Its V4
+models stream reasoning as `reasoning` parts, which the example's `toMotetParts` mapper
+already renders in `ThinkingAccordion`.
 
 ## Verify without a key
 
@@ -52,15 +70,17 @@ Both need no API key and no network call to the model. CI runs `pnpm typecheck` 
 
 | File | Role |
 | --- | --- |
-| `server/index.mjs` | One `/api/chat` POST handler: `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
+| `server/index.mjs` | One `/api/chat` POST handler: picks the provider from `AI_PROVIDER`, then `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
 | `src/lib/to-motet-parts.ts` | Minimal `toMotetParts(message)` mapper (text + reasoning). |
 | `src/App.tsx` | `useChat()`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. |
 | `vite.config.ts` | Proxies `/api/chat` to the local server, so the key stays server-side. |
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
 
 Versions are pinned to the AI SDK 7 line that was checked against each other:
-`ai@7.1.5`, `@ai-sdk/react@4.0.201`, `@ai-sdk/openai@4.0.134` (plus `zod@^4` for their
-peer dependency). `@ai-sdk/react@4` depends on exactly `ai@7.1.5`.
+`ai@7.1.5`, `@ai-sdk/react@4.0.201`, `@ai-sdk/openai@4.0.134`,
+`@ai-sdk/deepseek@3.0.98` (plus `zod@^4` for their peer dependency).
+`@ai-sdk/react@4` depends on exactly `ai@7.1.5`, and both providers share the same
+`@ai-sdk/provider` / `@ai-sdk/provider-utils` versions.
 
 For the full mapper (tools, sources, message metadata), the route handler and Markdown
 rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
