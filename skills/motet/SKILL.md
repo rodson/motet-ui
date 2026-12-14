@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is 38 monochrome React components (`ChatMessage`, `PromptComposer`, `DataTable`, `UsageQuotaBar`…) sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, no adapter package, no AI SDK dependency. You own fetching, streaming and message state. Requires React 18 or 19.
+Motet is 38 monochrome React components (`ChatMessage`, `PromptComposer`, `DataTable`, `UsageQuotaBar`…) sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -56,7 +56,19 @@ The machine-readable index of all 50 items (`$schema`, `name`, `homepage`, depen
 
 ## AI SDK messages
 
-`ChatMessage` takes an ordered `parts` array (text, reasoning, tool, sources, code, file, data). The mapping function from AI SDK UI messages to those parts is **documentation only**, not a package export: copy it from `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). There is no adapter package to install. Markdown goes through `renderText`, syntax highlighting through `CodeBlock`'s `highlight` slot.
+`ChatMessage` takes an ordered `parts` array (text, reasoning, tool, sources, code, file, data). To render AI SDK UI messages, install `ai` (`ai@7.1` or newer, an optional peer of Motet) and import `toMotetParts` / `toToolCall` from `motet-ui/ai-sdk`:
+
+```sh
+pnpm add ai
+```
+
+```tsx
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+<ChatMessage id={message.id} role="assistant" parts={toMotetParts(message)} />
+```
+
+`toMotetParts(message, options?)` accepts `toolKinds` (a map or callback for tool icons) and `thoughtFor`; `toToolCall(part, options?)` maps one tool part. The `motet-ui/ai-sdk` entry is optional: the core entries stay free of any AI SDK dependency, so hosts can also write their own mapper. See `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). Markdown goes through `renderText`, syntax highlighting through `CodeBlock`'s `highlight` slot.
 
 ## Where to look up props
 

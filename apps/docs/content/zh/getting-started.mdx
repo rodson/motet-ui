@@ -192,10 +192,11 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | `motet-ui`            | 下面的全部内容，外加 `cn` 和 `useControllableState`               |
 | `motet-ui/foundation` | Button、Input、Tabs、Tooltip、Toast、MotetProvider 等基础组件      |
 | `motet-ui/ai`         | ChatMessage、PromptComposer、ToolCallCard、StreamingText 等 AI 组件 |
+| `motet-ui/ai-sdk`     | 可选的 AI SDK 适配入口：`toMotetParts`、`toToolCall`（需安装 `ai`） |
 | `motet-ui/console`    | DataTable、Modal、Select、MetricCard 等控制台组件                  |
 | `motet-ui/styles.css` | 样式表，所有入口共用                                              |
 
-根入口重新导出了另外三个入口，并且支持 tree-shaking：包里只把 CSS 标记为有副作用，打包工具会去掉你没有导入的部分。子路径能让开发服务器里的模块图更小，也能让边界更明确：
+根入口重新导出了各组件分组，并且支持 tree-shaking：包里只把 CSS 标记为有副作用，打包工具会去掉你没有导入的部分。子路径能让开发服务器里的模块图更小，也能让边界更明确。`motet-ui/ai-sdk` 是可选入口：`ai` 是只有它需要、且标记为 optional peer 的依赖，其他入口都不依赖它：
 
 ```tsx
 import { ChatMessage, ToolCallCard } from 'motet-ui/ai'

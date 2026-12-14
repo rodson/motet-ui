@@ -10,10 +10,19 @@ const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf
   typesVersions: Record<string, Record<string, string[]>>
   exports: Record<string, unknown>
   peerDependencies: Record<string, string>
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  dependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
   sideEffects: string[]
 }
 
-const ENTRIES = { '.': 'index', './foundation': 'foundation', './ai': 'ai', './console': 'console' }
+const ENTRIES = {
+  '.': 'index',
+  './foundation': 'foundation',
+  './ai': 'ai',
+  './ai-sdk': 'ai-sdk',
+  './console': 'console',
+}
 
 describe('package manifest', () => {
   it('gives each condition its own declarations: .d.ts for import, .d.cts for require', () => {
@@ -40,6 +49,7 @@ describe('package manifest', () => {
     expect(manifest.typesVersions).toEqual({
       '*': {
         ai: ['./dist/ai.d.ts'],
+        'ai-sdk': ['./dist/ai-sdk.d.ts'],
         console: ['./dist/console.d.ts'],
         foundation: ['./dist/foundation.d.ts'],
       },
@@ -48,6 +58,13 @@ describe('package manifest', () => {
 
   it('exports the compiled stylesheet', () => {
     expect(manifest.exports['./styles.css']).toBe('./dist/styles.css')
+  })
+
+  it('keeps the AI SDK an optional peer of the adapter entry only', () => {
+    expect(manifest.peerDependencies.ai).toBe('^7.1.5')
+    expect(manifest.peerDependenciesMeta?.ai?.optional).toBe(true)
+    expect(manifest.dependencies?.ai).toBeUndefined()
+    expect(manifest.optionalDependencies?.ai).toBeUndefined()
   })
 
   it('declares React as a peer at >=18 and keeps CSS side-effectful', () => {

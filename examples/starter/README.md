@@ -48,10 +48,11 @@ Node `/api/chat` handler using `streamText()`. The key is read from the environm
 the server only; Vite proxies `/api/chat` to it. `pnpm typecheck` and `pnpm build` there
 need no key and run in CI.
 
-To wire it into your own app instead, copy the exact pieces from the
+To wire it into your own app instead, install `ai` and import the official mapper
+from `motet-ui/ai-sdk`, then follow the
 [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/):
 
-1. [Map a message](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper) — `lib/to-motet-parts.ts` (`toMotetParts` / `toToolCall`).
+1. [Map a message](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper) — `pnpm add ai` and `import { toMotetParts, toToolCall } from 'motet-ui/ai-sdk'`.
 2. [Render the chat](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#chat) — `useChat` + `ChatMessage` + `PromptComposer`, `streaming` from `status`.
 3. [The route handler](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route) — `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`.
 

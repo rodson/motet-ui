@@ -37,7 +37,7 @@ describe('packed tarball', () => {
   ].map((path) => path.replace(/^\.\//, ''))
 
   it('declares the .d.cts files and ships them', () => {
-    for (const name of ['index', 'ai', 'console', 'foundation']) {
+    for (const name of ['index', 'ai', 'ai-sdk', 'console', 'foundation']) {
       expect(declared).toContain(`dist/${name}.d.cts`)
     }
   })

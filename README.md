@@ -4,9 +4,9 @@
 
 ### The chat and the console, in one voice.
 
-React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime or adapter package.
+React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 
-Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no network requests, no AI SDK dependency — connecting `useChat` takes [one small mapping function](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
+Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no network requests and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -131,7 +131,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 ## How it is built
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
-- A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; one small mapping function connects `useChat`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+- A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; the optional `motet-ui/ai-sdk` adapter maps `useChat` messages in one import. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
 - No Markdown renderer is bundled: pass yours through the `renderText` slot. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
 - Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.

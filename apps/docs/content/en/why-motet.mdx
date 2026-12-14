@@ -3,13 +3,13 @@ title: Why Motet
 description: The problem Motet solves, its boundaries and trade-offs, and when it is the wrong choice.
 ---
 
-Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet gives **both** halves one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — no adapter package, and all CSS is scoped to `.motet`.
+Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet gives **both** halves one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — `motet-ui/ai-sdk` is an optional adapter entry, and all CSS is scoped to `.motet`.
 
 This page is about scope and trade-offs. For the parts, props and live previews, see the [component groups](./index.mdx#whats-included) and the [AI SDK guide](./ai-sdk.mdx).
 
 ## The problem it solves [#problem]
 
-A chat turn is not a string anymore. It is an ordered list of typed parts: reasoning, a tool call and its result, text, code, sources, files. Motet models that directly — `ChatMessage` takes `parts`, and each kind has a component (`ThinkingAccordion`, `ToolCallCard`, `SourceCitations`, `CodeBlock`). The shape is close enough to the AI SDK's UI messages that [one small mapping function](./ai-sdk.mdx#mapper) connects `useChat`, with no adapter package.
+A chat turn is not a string anymore. It is an ordered list of typed parts: reasoning, a tool call and its result, text, code, sources, files. Motet models that directly — `ChatMessage` takes `parts`, and each kind has a component (`ThinkingAccordion`, `ToolCallCard`, `SourceCitations`, `CodeBlock`). The shape is close enough to the AI SDK's UI messages that the [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages in one import.
 
 The console half covers the other screens an AI product needs: `UsageQuotaBar`, `MetricCard`, `DataTable`, `ApiKeyInput`, `Modal`, `SlideOverDrawer`. Three [blocks](./blocks/chat-page.mdx) show complete pages built from them.
 
@@ -23,7 +23,7 @@ The claim is not "more components" or "better primitives". It is that both halve
 ## Trade-offs [#trade-offs]
 
 - **One dependency** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
-- **No adapter package.** `useChat` connects through [one small mapping function](./ai-sdk.mdx#mapper); Motet makes no network requests and has no AI SDK dependency.
+- **No adapter in the core.** The [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper) ships `toMotetParts` / `toToolCall`; the host installs `ai` (optional peer). Motet makes no network requests and the core entries have no AI SDK dependency.
 - **What you give up:** no chat runtime, no Markdown renderer, no message persistence or agent state. Those come from your chat runtime, your own `renderText` slot and your own storage. See [When Motet is the wrong choice](#when-not).
 
 ## What makes it different [#differences]

@@ -192,10 +192,11 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | `motet-ui`            | Everything below, plus `cn` and `useControllableState`                         |
 | `motet-ui/foundation` | Button, Input, Tabs, Tooltip, Toast, MotetProvider and the other primitives    |
 | `motet-ui/ai`         | ChatMessage, PromptComposer, ToolCallCard, StreamingText and the rest of AI    |
+| `motet-ui/ai-sdk`     | Optional AI SDK adapter: `toMotetParts`, `toToolCall` (needs `ai` installed)   |
 | `motet-ui/console`    | DataTable, Modal, Select, MetricCard and the rest of the console               |
 | `motet-ui/styles.css` | The stylesheet, shared by every entry point                                    |
 
-The root entry re-exports the other three and tree-shakes: the package marks only its CSS as having side effects, so your bundler drops what you do not import. The sub-paths keep the module graph small in a dev server, or make a boundary explicit:
+The root entry re-exports the component groups and tree-shakes: the package marks only its CSS as having side effects, so your bundler drops what you do not import. The sub-paths keep the module graph small in a dev server, or make a boundary explicit. `motet-ui/ai-sdk` is optional: `ai` is an optional peer that only the adapter entry needs, so the other entries stay free of it:
 
 ```tsx
 import { ChatMessage, ToolCallCard } from 'motet-ui/ai'

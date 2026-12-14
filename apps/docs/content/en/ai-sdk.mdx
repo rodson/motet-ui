@@ -5,7 +5,7 @@ description: Render AI SDK chats with ChatMessage. Map message parts, stream tex
 
 import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previews/guides'
 
-`ChatMessage` is built from parts, like the AI SDK's UI messages: a message is an ordered list of typed parts, and each kind of part has a component. Connecting `useChat` to Motet takes one small mapping function and no adapter package.
+`ChatMessage` is built from parts, like the AI SDK's UI messages: a message is an ordered list of typed parts, and each kind of part has a component. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter.
 
 The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/react@4`).
 
@@ -28,84 +28,33 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 
 ## Map a message [#mapper]
 
-```ts title="lib/to-motet-parts.ts"
-import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
-import type { ChatMessagePart, CitationSource, ToolCallData } from 'motet-ui'
+The optional `motet-ui/ai-sdk` entry ships the mapper. Install `ai` (`^7.1.5`, an optional peer) in your app; the core `motet-ui` entries still need nothing beyond React.
 
-/** Metadata the route handler attaches to each assistant message. */
-export type ChatUIMessage = UIMessage<{ thoughtFor?: number }>
-
-/** Turns an AI SDK message into the parts ChatMessage renders. */
-export function toMotetParts(message: ChatUIMessage): ChatMessagePart[] {
-  const parts: ChatMessagePart[] = []
-  const sources: CitationSource[] = []
-
-  for (const part of message.parts) {
-    if (isToolUIPart(part)) {
-      parts.push({ type: 'tool', tool: toToolCall(part) })
-      continue
-    }
-    switch (part.type) {
-      case 'text':
-        parts.push({ type: 'text', text: part.text })
-        break
-      case 'reasoning':
-        parts.push({
-          type: 'reasoning',
-          status: part.state === 'streaming' ? 'thinking' : 'done',
-          durationSeconds: message.metadata?.thoughtFor,
-          text: part.text,
-        })
-        break
-      case 'source-url':
-        sources.push({ id: part.sourceId, title: part.title ?? part.url, url: part.url })
-        break
-      case 'file':
-        parts.push({ type: 'file', name: part.filename ?? part.mediaType })
-        break
-      // step-start, source-document, data-* and the rest are not drawn here.
-    }
-  }
-
-  // ChatMessage shows one source list per message, after the text.
-  if (sources.length > 0) parts.push({ type: 'sources', sources })
-  return parts
-}
-
-/** Icons for your own tools; anything else gets the generic one. */
-const KINDS: Record<string, ToolCallData['kind']> = {
-  searchDocs: 'search',
-  runQuery: 'code',
-}
-
-export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
-  const name = getToolName(part)
-  return {
-    id: part.toolCallId,
-    name,
-    description: part.title,
-    kind: KINDS[name] ?? 'api',
-    status:
-      part.state === 'output-available'
-        ? 'success'
-        : part.state === 'output-error' || part.state === 'output-denied'
-          ? 'error'
-          : 'running',
-    input: part.input === undefined ? undefined : JSON.stringify(part.input, null, 2),
-    output:
-      part.state === 'output-available'
-        ? JSON.stringify(part.output, null, 2)
-        : part.state === 'output-error'
-          ? part.errorText
-          : part.state === 'output-denied'
-            ? 'Denied by the user.'
-            : undefined,
-  }
-}
+```sh
+pnpm add ai
 ```
 
-- Tool parts are checked first, with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
+```ts title="lib/motet-ai-sdk.ts"
+import { toMotetParts, toToolCall, type ChatUIMessage, type ToMotetPartsOptions } from 'motet-ui/ai-sdk'
+
+/** Icons for your own tools; anything else gets the generic one. */
+export const options: ToMotetPartsOptions = {
+  toolKinds: { searchDocs: 'search', runQuery: 'code' },
+}
+
+export { toMotetParts, toToolCall, type ChatUIMessage }
+```
+
+The entry exports `toMotetParts(message, options?)`, `toToolCall(part, options?)` and the `ChatUIMessage` alias (`UIMessage<{ thoughtFor?: number }>`) that the [route handler](#route) uses:
+
+| `options` key | What it does |
+| --- | --- |
+| `toolKinds` | A map from tool name to `kind`, or a `(name) => kind` callback; anything else falls back to `'api'` |
+| `thoughtFor` | Overrides the reasoning duration read from message metadata |
+
+- Inside the adapter, tool parts are checked first with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
 - Sources are gathered into one `sources` part at the end, which ChatMessage shows once, under the answer.
+- The adapter does not map `data-*` parts; to draw one, add `{ type: 'data' }` in your own wrapper (or post-process the result) and pass `renderData`.
 - The reasoning duration comes from message metadata, which [the route handler](#route) fills in.
 
 ## Render the chat [#chat]
@@ -116,7 +65,7 @@ export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
 import { useState } from 'react'
-import { toMotetParts, type ChatUIMessage } from '@/lib/to-motet-parts'
+import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export function Chat() {
   const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
@@ -175,7 +124,7 @@ export function Chat() {
 
 ```ts title="app/api/chat/route.ts"
 import { convertToModelMessages, streamText } from 'ai'
-import type { ChatUIMessage } from '@/lib/to-motet-parts'
+import type { ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export async function POST(req: Request) {
   const { messages }: { messages: ChatUIMessage[] } = await req.json()
@@ -281,7 +230,7 @@ export function Summary({ article }: { article: string }) {
 
 ## Tool calls [#tools]
 
-`toToolCall`, in the mapper above, turns a tool part into the `ToolCallData` that `ToolCallCard` takes. The card's status follows the part's `state`:
+`toToolCall`, from the `motet-ui/ai-sdk` entry, turns a tool part into the `ToolCallData` that `ToolCallCard` takes. The card's status follows the part's `state`:
 
 | AI SDK `state`                               | `status`  |
 | -------------------------------------------- | --------- |
@@ -295,7 +244,7 @@ export function Summary({ article }: { article: string }) {
 </Preview>
 
 - The card shows `input` and `output` as preformatted text, which is why the mapper pretty-prints JSON.
-- `kind` picks the icon: `search`, `code` or `api`.
+- `kind` picks the icon: `search`, `code` or `api`. Pass `toolKinds` (a name-to-kind map or a callback) to `toToolCall(part, { toolKinds })` / `toMotetParts(message, { toolKinds })`; unmatched tools fall back to `'api'`.
 - The card has no approve or deny buttons. When you render tool parts yourself, add them under the card while the part is `approval-requested`:
 
 ```tsx title="components/tool-call.tsx"
@@ -304,14 +253,16 @@ export function Summary({ article }: { article: string }) {
 import type { UseChatHelpers } from '@ai-sdk/react'
 import type { DynamicToolUIPart, ToolUIPart } from 'ai'
 import { Button, ToolCallCard } from 'motet-ui'
-import { toToolCall, type ChatUIMessage } from '@/lib/to-motet-parts'
+import { toToolCall, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 type Respond = UseChatHelpers<ChatUIMessage>['addToolApprovalResponse']
+
+const toolKinds = { searchDocs: 'search', runQuery: 'code' } as const
 
 export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPart; respond: Respond }) {
   return (
     <div className="flex flex-col gap-2">
-      <ToolCallCard tool={toToolCall(part)} defaultOpen={part.state === 'output-error'} />
+      <ToolCallCard tool={toToolCall(part, { toolKinds })} defaultOpen={part.state === 'output-error'} />
       {part.state === 'approval-requested' && (
         <div className="flex gap-2">
           <Button size="sm" onClick={() => void respond({ id: part.approval.id, approved: true })}>
@@ -335,9 +286,12 @@ Pass `addToolApprovalResponse` from `useChat` as `respond`.
 
 ## Process timeline [#process]
 
-A turn that thinks and calls tools several times ends up with a long stack of cards. To show it as one collapsible block instead, map the whole turn to a single `process` part and send it first, before the answer:
+A turn that thinks and calls tools several times ends up with a long stack of cards. The shipped adapter does not build `process` parts. To show it as one collapsible block instead, write your own mapper (or post-process the adapter's result) and unshift a single `process` part before the answer:
 
-```ts title="lib/to-motet-parts.ts"
+```ts title="lib/custom-mapper.ts"
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const parts = toMotetParts(message)
 parts.unshift({
   type: 'process',
   status: streaming ? 'running' : 'done',

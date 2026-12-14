@@ -32,7 +32,8 @@ describe.each(ENTRYPOINTS)('%s', (file) => {
     expect(text).toContain('@motet')
     expect(text).toContain(REGISTRY_INDEX)
     expect(text).toMatch(/no chat runtime/i)
-    expect(text).toMatch(/no adapter package|no chat runtime or adapter package/i)
+    expect(text).toMatch(/no adapter in the core/i)
+    expect(text).toContain('motet-ui/ai-sdk')
   })
 })
 
@@ -64,7 +65,8 @@ describe('AGENTS.md', () => {
   it('keeps en/zh content in sync and forbids a runtime in the library', () => {
     expect(agents()).toMatch(/en.*zh|English.*Chinese/is)
     expect(agents()).toMatch(/no chat runtime/i)
-    expect(agents()).toMatch(/no AI SDK/i)
+    expect(agents()).toMatch(/no AI SDK dependency in the core entries/i)
+    expect(agents()).toContain('motet-ui/ai-sdk')
     expect(agents()).toMatch(/never|do not|must not/i)
   })
 })
@@ -84,6 +86,7 @@ describe('skills/motet/SKILL.md', () => {
     expect(skill()).toContain(NAMESPACE_ADD)
     expect(skill()).toMatch(/theming|data-mt-theme|MotetProvider|\.dark/i)
     expect(skill()).toMatch(/mapper|ai-sdk/i)
+    expect(skill()).toContain('motet-ui/ai-sdk')
     expect(skill()).toMatch(/\/en\/docs\/components\//)
   })
 })
@@ -126,7 +129,8 @@ describe('apps/docs/public/llms.txt', () => {
     expect(llms()).toMatch(/Tailwind CSS v4/i)
     expect(llms()).toMatch(/mutually exclusive/i)
     expect(llms()).toMatch(/no chat runtime/i)
-    expect(llms()).toMatch(/no adapter package|no chat runtime or adapter package/i)
+    expect(llms()).toMatch(/no adapter in the core/i)
+    expect(llms()).toContain('motet-ui/ai-sdk')
   })
 })
 

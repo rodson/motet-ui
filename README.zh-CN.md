@@ -4,9 +4,9 @@
 
 ### 对话界面与控制台，用同一种声音说话。
 
-面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时，也不需要适配包。
+面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
 
-两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：不发网络请求、不依赖任何 AI SDK，接 `useChat` 只要[一个很小的映射函数](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
+两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：不发网络请求，核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -131,7 +131,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 设计思路
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
-- `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；接入 `useChat` 只需要一个很小的映射函数。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
+- `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；用 `motet-ui/ai-sdk` 一个导入就能接上 `useChat`。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 - 不内置 Markdown 渲染器：通过 `renderText` 插槽传入你的方案；`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
 - 样式限定在 `.motet` 之内。基础样式位于比工具类更低的层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式在工具类之上，对 `className` 所在元素写同一变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
