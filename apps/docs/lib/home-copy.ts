@@ -86,7 +86,7 @@ const CONSOLE = [
 const en: HomeCopy = {
   eyebrow: 'v0.3 · MIT · React 18 and 19',
   title: 'The chat and the console, in one voice.',
-  lede: '38 monochrome React components for the two front ends of an AI product: chat and console.',
+  lede: 'React components for AI chat surfaces and developer consoles.',
   detail:
     'One dependency, one token set, one set of keyboard rules. No chat runtime or adapter package; CSS is scoped to .motet.',
   getStarted: 'Get started',
@@ -155,7 +155,7 @@ const en: HomeCopy = {
 const zh: HomeCopy = {
   eyebrow: 'v0.3 · MIT · React 18 / 19',
   title: '对话与控制台，同一种声音。',
-  lede: '38 个黑白极简 React 组件，供一个 AI 产品的对话界面与开发者控制台共用。',
+  lede: '面向 AI 对话界面与开发者控制台的 React 组件。',
   detail: '一个依赖、一组令牌、一套键盘规则；不带聊天运行时，不需要适配包，样式限定在 .motet 内。',
   getStarted: '开始使用',
   github: 'GitHub',

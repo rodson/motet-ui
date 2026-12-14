@@ -1,6 +1,6 @@
 # motet-ui
 
-Monochrome React components for AI chat surfaces and the developer console around them.
+React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime or adapter package.
 
 ```sh
 pnpm add motet-ui

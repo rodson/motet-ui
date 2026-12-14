@@ -1,6 +1,6 @@
 # Motet
 
-> A pure presentation layer: 38 monochrome React components for AI chat surfaces and the developer console around them, sharing one set of `--mt-*` tokens. There is no chat runtime, no network requests and no adapter package, and no AI SDK / LLM dependency. The one small mapping function that connects `useChat` to `ChatMessage` lives in the docs, not in the package.
+> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime or adapter package. Motet makes no network requests and has no AI SDK / LLM dependency; the `useChat` → `ChatMessage` mapper lives in the docs, not in the package. Both halves share one set of `--mt-*` tokens.
 
 Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
 

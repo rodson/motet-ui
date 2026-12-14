@@ -4,9 +4,9 @@
 
 ### The chat and the console, in one voice.
 
-38 monochrome React components shared by the two front ends of an AI product: the chat surface people talk to, and the developer console where keys, usage and logs are managed.
+React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime or adapter package.
 
-Both halves come from one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It stops at the view layer: no chat runtime, no network requests, no AI SDK dependency and no adapter package — connecting `useChat` takes [one small mapping function](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every CSS rule is scoped to `.motet`, with a defined override order.
+Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no network requests, no AI SDK dependency — connecting `useChat` takes [one small mapping function](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)

@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     template: '%s · Motet',
   },
   description:
-    '38 monochrome React components for the two front ends of an AI product: chat and console. One dependency, one token set, no chat runtime.',
+    'React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime or adapter package.',
   icons: { icon: { url: `${basePath}/favicon.svg`, type: 'image/svg+xml' } },
   // `public/og.png` is a capture of the home page in Obsidian, 1200×630.
   openGraph: {

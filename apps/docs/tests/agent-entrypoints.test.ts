@@ -32,7 +32,7 @@ describe.each(ENTRYPOINTS)('%s', (file) => {
     expect(text).toContain('@motet')
     expect(text).toContain(REGISTRY_INDEX)
     expect(text).toMatch(/no chat runtime/i)
-    expect(text).toMatch(/no adapter package/i)
+    expect(text).toMatch(/no adapter package|no chat runtime or adapter package/i)
   })
 })
 
@@ -126,7 +126,7 @@ describe('apps/docs/public/llms.txt', () => {
     expect(llms()).toMatch(/Tailwind CSS v4/i)
     expect(llms()).toMatch(/mutually exclusive/i)
     expect(llms()).toMatch(/no chat runtime/i)
-    expect(llms()).toMatch(/no adapter package/i)
+    expect(llms()).toMatch(/no adapter package|no chat runtime or adapter package/i)
   })
 })
 

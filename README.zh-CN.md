@@ -4,9 +4,9 @@
 
 ### 对话界面与控制台，用同一种声音说话。
 
-一个 AI 产品往往有两套前端：用户对话的界面，以及管理密钥、用量和日志的开发者控制台。Motet 用 38 个黑白极简的 React 组件，让这两套前端共用同一套组件库。
+面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时，也不需要适配包。
 
-两半来自同一个依赖，共用一组 `--mt-*` 令牌和一套键盘规则。它只做视图层——没有聊天运行时、不发网络请求、不依赖任何 AI SDK，也不需要适配包；接 `useChat` 只要[一个很小的映射函数](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。样式全部限定在 `.motet` 内，覆盖顺序有明确定义。
+两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：不发网络请求、不依赖任何 AI SDK，接 `useChat` 只要[一个很小的映射函数](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
