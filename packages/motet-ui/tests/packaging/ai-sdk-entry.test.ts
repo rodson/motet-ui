@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+const dist = (name: string) => readFileSync(join(process.cwd(), 'dist', name), 'utf8')
+/** Import/require of the `ai` package itself, not ordinary words containing "ai". */
+const AI_IMPORT = /(?:\bfrom\s*['"]ai['"]|\brequire\(\s*['"]ai['"]\s*\))/
+
+describe('ai-sdk entry bundle', () => {
+  it('keeps ai external to the adapter bundle only', () => {
+    for (const format of ['ai-sdk.js', 'ai-sdk.cjs']) {
+      expect(dist(format), format).toMatch(AI_IMPORT)
+    }
+    for (const format of ['index.js', 'ai.js', 'console.js', 'foundation.js']) {
+      expect(dist(format), format).not.toMatch(AI_IMPORT)
+    }
+  })
+})
