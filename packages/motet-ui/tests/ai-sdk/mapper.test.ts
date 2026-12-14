@@ -159,6 +159,17 @@ describe('toMotetParts', () => {
     expect(parts[0]).toMatchObject({ type: 'reasoning', durationSeconds: 3 })
   })
 
+  it('maps data parts only when mapData is supplied', () => {
+    const data: Part = { type: 'data-progress', data: { percent: 20 } }
+    expect(toMotetParts(message(data))).toEqual([])
+    expect(toMotetParts(message({ type: 'text', text: 'Answer' }, data), {
+      mapData: (part) => part.data,
+    })).toEqual([
+      { type: 'text', text: 'Answer' },
+      { type: 'data', data: { percent: 20 } },
+    ])
+  })
+
   it('exports ChatUIMessage for hosts with thoughtFor metadata', () => {
     const typed: ChatUIMessage = {
       id: 'm2',

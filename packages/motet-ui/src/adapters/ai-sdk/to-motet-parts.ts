@@ -1,8 +1,11 @@
 import {
   getToolName,
+  isDataUIPart,
   isToolUIPart,
+  type DataUIPart,
   type DynamicToolUIPart,
   type ToolUIPart,
+  type UIDataTypes,
   type UIMessage,
 } from 'ai'
 import type { ChatMessagePart } from '../../components/ai/chat-message'
@@ -21,9 +24,12 @@ export interface ToolKindOptions {
 export interface ToMotetPartsOptions extends ToolKindOptions {
   /** Overrides a `thoughtFor` duration carried in the message metadata. */
   thoughtFor?: number
+  /** Turns a `data-*` part into the payload of a `{ type: 'data' }` part. Data parts are dropped when omitted. */
+  mapData?: (part: DataUIPart<UIDataTypes>) => unknown
 }
 
-/** Convenience alias for hosts that attach reasoning time to assistant messages. */
+/** Convenience alias for hosts that attach reasoning time to assistant messages;
+ * a plain `UIMessage` with any other metadata type works too — only `thoughtFor` is read. */
 export type ChatUIMessage = UIMessage<{ thoughtFor?: number }>
 
 function toolKind(name: string, options?: ToolKindOptions): ToolCallData['kind'] {
@@ -53,6 +59,10 @@ export function toMotetParts<METADATA = unknown>(
     // Tool parts carry `tool-<name>` types, so they cannot go through the switch.
     if (isToolUIPart(part)) {
       parts.push({ type: 'tool', tool: toToolCall(part, options) })
+      continue
+    }
+    if (isDataUIPart(part)) {
+      if (options.mapData) parts.push({ type: 'data', data: options.mapData(part) })
       continue
     }
     switch (part.type) {
