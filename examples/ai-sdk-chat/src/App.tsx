@@ -1,7 +1,7 @@
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
 import { useState } from 'react'
-import { toMotetParts } from './lib/to-motet-parts'
+import { toMotetParts } from 'motet-ui/ai-sdk'
 
 // No mode chips: this example does not implement search, thinking or web modes.
 const MODES: ComposerModes = { deepSearch: false, think: false, web: false }
