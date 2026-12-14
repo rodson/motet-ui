@@ -28,83 +28,31 @@ import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previe
 
 ## 映射一条消息 [#mapper]
 
-```ts title="lib/to-motet-parts.ts"
-import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
-import type { ChatMessagePart, CitationSource, ToolCallData } from 'motet-ui'
+可选的 `motet-ui/ai-sdk` 入口已经带好了映射函数。在你的应用里安装 `ai`（`^7.1.5`，Motet 的 optional peer）；核心的 `motet-ui` 入口仍然只需要 React。
 
-/** Metadata the route handler attaches to each assistant message. */
-export type ChatUIMessage = UIMessage<{ thoughtFor?: number }>
-
-/** Turns an AI SDK message into the parts ChatMessage renders. */
-export function toMotetParts(message: ChatUIMessage): ChatMessagePart[] {
-  const parts: ChatMessagePart[] = []
-  const sources: CitationSource[] = []
-
-  for (const part of message.parts) {
-    if (isToolUIPart(part)) {
-      parts.push({ type: 'tool', tool: toToolCall(part) })
-      continue
-    }
-    switch (part.type) {
-      case 'text':
-        parts.push({ type: 'text', text: part.text })
-        break
-      case 'reasoning':
-        parts.push({
-          type: 'reasoning',
-          status: part.state === 'streaming' ? 'thinking' : 'done',
-          durationSeconds: message.metadata?.thoughtFor,
-          text: part.text,
-        })
-        break
-      case 'source-url':
-        sources.push({ id: part.sourceId, title: part.title ?? part.url, url: part.url })
-        break
-      case 'file':
-        parts.push({ type: 'file', name: part.filename ?? part.mediaType })
-        break
-      // step-start, source-document, data-* and the rest are not drawn here.
-    }
-  }
-
-  // ChatMessage shows one source list per message, after the text.
-  if (sources.length > 0) parts.push({ type: 'sources', sources })
-  return parts
-}
-
-/** Icons for your own tools; anything else gets the generic one. */
-const KINDS: Record<string, ToolCallData['kind']> = {
-  searchDocs: 'search',
-  runQuery: 'code',
-}
-
-export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
-  const name = getToolName(part)
-  return {
-    id: part.toolCallId,
-    name,
-    description: part.title,
-    kind: KINDS[name] ?? 'api',
-    status:
-      part.state === 'output-available'
-        ? 'success'
-        : part.state === 'output-error' || part.state === 'output-denied'
-          ? 'error'
-          : 'running',
-    input: part.input === undefined ? undefined : JSON.stringify(part.input, null, 2),
-    output:
-      part.state === 'output-available'
-        ? JSON.stringify(part.output, null, 2)
-        : part.state === 'output-error'
-          ? part.errorText
-          : part.state === 'output-denied'
-            ? 'Denied by the user.'
-            : undefined,
-  }
-}
+```sh
+pnpm add ai
 ```
 
-- 先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
+```ts title="lib/motet-ai-sdk.ts"
+import { toMotetParts, toToolCall, type ChatUIMessage, type ToMotetPartsOptions } from 'motet-ui/ai-sdk'
+
+/** 自己工具的图标映射；未列出的工具使用通用图标。 */
+export const options: ToMotetPartsOptions = {
+  toolKinds: { searchDocs: 'search', runQuery: 'code' },
+}
+
+export { toMotetParts, toToolCall, type ChatUIMessage }
+```
+
+该入口导出 `toMotetParts(message, options?)`、`toToolCall(part, options?)`，以及[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`）：
+
+| `options` 键 | 作用 |
+| --- | --- |
+| `toolKinds` | 工具名到 `kind` 的映射，或 `(name) => kind` 回调；没有匹配时回落到 `'api'` |
+| `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
+
+- 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
 - 引用来源在末尾合并成一个 `sources` 片段，ChatMessage 只在回答下方显示一次。
 - 推理时长来自消息元数据，由下文的[路由处理函数](#route)填入。
 
@@ -116,7 +64,7 @@ export function toToolCall(part: ToolUIPart | DynamicToolUIPart): ToolCallData {
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
 import { useState } from 'react'
-import { toMotetParts, type ChatUIMessage } from '@/lib/to-motet-parts'
+import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export function Chat() {
   const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
@@ -175,7 +123,7 @@ export function Chat() {
 
 ```ts title="app/api/chat/route.ts"
 import { convertToModelMessages, streamText } from 'ai'
-import type { ChatUIMessage } from '@/lib/to-motet-parts'
+import type { ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export async function POST(req: Request) {
   const { messages }: { messages: ChatUIMessage[] } = await req.json()
@@ -281,7 +229,7 @@ export function Summary({ article }: { article: string }) {
 
 ## 工具调用 [#tools]
 
-上面映射函数里的 `toToolCall` 会把工具片段转换成 `ToolCallCard` 所需的 `ToolCallData`。卡片的状态跟随片段的 `state`：
+`motet-ui/ai-sdk` 入口的 `toToolCall` 会把工具片段转换成 `ToolCallCard` 所需的 `ToolCallData`。卡片的状态跟随片段的 `state`：
 
 | AI SDK `state`                               | `status`  |
 | -------------------------------------------- | --------- |
@@ -295,7 +243,7 @@ export function Summary({ article }: { article: string }) {
 </Preview>
 
 - 卡片把 `input` 和 `output` 作为预格式化文本显示，所以映射函数会把 JSON 格式化输出。
-- `kind` 决定图标：`search`、`code` 或 `api`。
+- `kind` 决定图标：`search`、`code` 或 `api`。给 `toToolCall(part, { toolKinds })` / `toMotetParts(message, { toolKinds })` 传入 `toolKinds`（工具名到图标的映射或回调）；未匹配的工具回落到 `'api'`。
 - 卡片本身没有批准或拒绝按钮。如果你自己渲染工具片段，可以在片段处于 `approval-requested` 时，在卡片下方加上这两个按钮：
 
 ```tsx title="components/tool-call.tsx"
@@ -304,14 +252,16 @@ export function Summary({ article }: { article: string }) {
 import type { UseChatHelpers } from '@ai-sdk/react'
 import type { DynamicToolUIPart, ToolUIPart } from 'ai'
 import { Button, ToolCallCard } from 'motet-ui'
-import { toToolCall, type ChatUIMessage } from '@/lib/to-motet-parts'
+import { toToolCall, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 type Respond = UseChatHelpers<ChatUIMessage>['addToolApprovalResponse']
+
+const toolKinds = { searchDocs: 'search', runQuery: 'code' } as const
 
 export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPart; respond: Respond }) {
   return (
     <div className="flex flex-col gap-2">
-      <ToolCallCard tool={toToolCall(part)} defaultOpen={part.state === 'output-error'} />
+      <ToolCallCard tool={toToolCall(part, { toolKinds })} defaultOpen={part.state === 'output-error'} />
       {part.state === 'approval-requested' && (
         <div className="flex gap-2">
           <Button size="sm" onClick={() => void respond({ id: part.approval.id, approved: true })}>
@@ -335,9 +285,12 @@ export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPa
 
 ## 过程块 [#process]
 
-一轮对话里如果多次思考、多次调用工具，最后会叠出一长串卡片。想把它显示成一个可折叠的过程块，就把整轮映射成单个 `process` 分段，并放在回答之前：
+一轮对话里如果多次思考、多次调用工具，最后会叠出一长串卡片。发布出来的适配器不会生成 `process` 片段。想把它显示成一个可折叠的过程块，就自己写一个映射函数（或对适配器结果做后处理），把一个 `process` 片段放到最前面：
 
-```ts title="lib/to-motet-parts.ts"
+```ts title="lib/custom-mapper.ts"
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const parts = toMotetParts(message)
 parts.unshift({
   type: 'process',
   status: streaming ? 'running' : 'done',
