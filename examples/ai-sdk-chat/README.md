@@ -3,13 +3,13 @@
 The smallest runnable example of a **real model** behind `motet-ui`: a Vite + React 19
 frontend using `useChat()` from `@ai-sdk/react`, and a tiny Node HTTP server using
 `streamText()` from `ai` with either `@ai-sdk/openai` (default) or `@ai-sdk/deepseek`. It streams one answer, maps AI SDK message
-parts to `ChatMessage` parts, and renders `PromptComposer`. No Markdown, no tools, no
+parts to `ChatMessage` parts with the `motet-ui/ai-sdk` mapper, and renders `PromptComposer`. No Markdown, no tools, no
 persistence, no Tailwind.
 
 This directory is **an example, not part of the `motet-ui` library**. Like
 `examples/starter`, it is deliberately outside `pnpm-workspace.yaml` and has no lockfile;
-install it as a standalone project. The library itself still has no runtime AI SDK or
-provider dependency.
+install it as a standalone project. The library's core entries still have no AI SDK or
+provider dependency: `motet-ui/ai-sdk` is an optional entry with `ai` as an optional peer.
 
 The API key is read **only** from `OPENAI_API_KEY` (default) or `DEEPSEEK_API_KEY` in
 `server/index.mjs`, depending on `AI_PROVIDER`. The browser never sees it: it talks to the Vite dev server, and Vite
@@ -54,8 +54,8 @@ Optional env vars:
 | `PORT` | `8787` | API server port; changing it also means changing the proxy target in `vite.config.ts`. |
 
 DeepSeek retired the `deepseek-chat` / `deepseek-reasoner` aliases in July 2026. Its V4
-models stream reasoning as `reasoning` parts, which the example's `toMotetParts` mapper
-already renders in `ThinkingAccordion`.
+models stream reasoning as `reasoning` parts, which the `motet-ui/ai-sdk` mapper renders
+in `ThinkingAccordion`.
 
 ## Verify without a key
 
@@ -71,18 +71,18 @@ Both need no API key and no network call to the model. CI runs `pnpm typecheck` 
 | File | Role |
 | --- | --- |
 | `server/index.mjs` | One `/api/chat` POST handler: picks the provider from `AI_PROVIDER`, then `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
-| `src/lib/to-motet-parts.ts` | Minimal `toMotetParts(message)` mapper (text + reasoning). |
-| `src/App.tsx` | `useChat()`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. |
+| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. |
 | `vite.config.ts` | Proxies `/api/chat` to the local server, so the key stays server-side. |
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
 
-Versions are pinned to the AI SDK 7 line that was checked against each other:
+Versions are pinned to the AI SDK 7 line that was checked against each other (plus
+`motet-ui@0.4.0`, whose `./ai-sdk` entry needs `ai@^7.1.5`):
 `ai@7.1.5`, `@ai-sdk/react@4.0.201`, `@ai-sdk/openai@4.0.134`,
 `@ai-sdk/deepseek@3.0.98` (plus `zod@^4` for their peer dependency).
 `@ai-sdk/react@4` depends on exactly `ai@7.1.5`, and both providers share the same
 `@ai-sdk/provider` / `@ai-sdk/provider-utils` versions.
 
-For the full mapper (tools, sources, message metadata), the route handler and Markdown
-rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
+For the mapper's `toolKinds` and `thoughtFor` options, tools, sources, message metadata,
+the route handler and Markdown rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
 especially [the mapper section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper)
 and [the route section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route).
