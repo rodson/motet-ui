@@ -88,7 +88,7 @@ const en: HomeCopy = {
   title: 'The chat and the console, in one voice.',
   lede: 'React components for AI chat surfaces and developer consoles.',
   detail:
-    'One dependency, one token set, one set of keyboard rules. No chat runtime or adapter package; CSS is scoped to .motet.',
+    'One dependency, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
   getStarted: 'Get started',
   github: 'GitHub',
   docs: 'Docs',
@@ -156,7 +156,7 @@ const zh: HomeCopy = {
   eyebrow: 'v0.3 · MIT · React 18 / 19',
   title: '对话与控制台，同一种声音。',
   lede: '面向 AI 对话界面与开发者控制台的 React 组件。',
-  detail: '一个依赖、一组令牌、一套键盘规则；不带聊天运行时，不需要适配包，样式限定在 .motet 内。',
+  detail: '一个依赖、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
   getStarted: '开始使用',
   github: 'GitHub',
   docs: '文档',

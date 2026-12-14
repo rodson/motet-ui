@@ -5,7 +5,7 @@ description: 用 ChatMessage 渲染 AI SDK 对话：映射消息片段、流式�
 
 import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previews/guides'
 
-`ChatMessage` 由片段（part）组成，和 AI SDK 的 UI 消息一样：一条消息是一个有序的类型化片段列表，每种片段对应一个组件。把 `useChat` 接到 Motet 上，只需要一个很小的映射函数，不需要任何适配包。
+`ChatMessage` 由片段（part）组成，和 AI SDK 的 UI 消息一样：一条消息是一个有序的类型化片段列表，每种片段对应一个组件。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入 mapper。
 
 本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
 
