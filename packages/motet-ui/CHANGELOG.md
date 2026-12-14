@@ -1,5 +1,11 @@
 # motet-ui
 
+## 0.4.0
+
+### Minor Changes
+
+- [#8](https://github.com/rodson/motet-ui/pull/8) [`e213352`](https://github.com/rodson/motet-ui/commit/e21335245ae668845fb0df6eab02fdfbefe0066f) Thanks [@rodson](https://github.com/rodson)! - Add an optional `motet-ui/ai-sdk` entry so `useChat` messages no longer need a copy-pasted mapper. It exports `toMotetParts(message, options?)`, `toToolCall(part, options?)` and the `ChatUIMessage` type, with `toolKinds` for tool icons and `thoughtFor` for reasoning duration. `ai` is an optional peer needed only by that entry: the core `motet-ui` entries keep their existing dependencies, and `ChatMessagePart` is unchanged.
+
 ## 0.3.0
 
 ### Minor Changes
