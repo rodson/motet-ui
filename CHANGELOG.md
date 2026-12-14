@@ -2,6 +2,14 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.4.0 — unreleased
+
+### Added
+
+- An optional `motet-ui/ai-sdk` entry, so `useChat` messages no longer need a copy-pasted mapper: `toMotetParts(message, options?)` and `toToolCall(part, options?)` turn AI SDK UI message parts into `ChatMessagePart` objects, and the entry also exports the `ChatUIMessage` type.
+- `toolKinds` on the adapter options picks tool icons from a name-to-kind map or a callback, and `thoughtFor` overrides the reasoning duration read from message metadata.
+- `ai` is an optional peer needed only by the `motet-ui/ai-sdk` entry; the core entries, `ChatMessagePart` and the shadcn registry keep their existing dependencies.
+
 ## 0.3.0 — 2026-12-13
 
 ### Added
