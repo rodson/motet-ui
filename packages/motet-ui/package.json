@@ -128,6 +128,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "ai": "7.1.5",
     "jsdom": "^31.0.1",
     "postcss": "^8.5.34",
     "postcss-selector-parser": "^7.2.1",
