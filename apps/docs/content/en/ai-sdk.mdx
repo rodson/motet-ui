@@ -54,6 +54,7 @@ The entry exports `toMotetParts(message, options?)`, `toToolCall(part, options?)
 
 - Inside the adapter, tool parts are checked first with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
 - Sources are gathered into one `sources` part at the end, which ChatMessage shows once, under the answer.
+- The adapter does not map `data-*` parts; to draw one, add `{ type: 'data' }` in your own wrapper (or post-process the result) and pass `renderData`.
 - The reasoning duration comes from message metadata, which [the route handler](#route) fills in.
 
 ## Render the chat [#chat]

@@ -328,3 +328,15 @@ describe('blocks, changelog and contributing', () => {
     }
   })
 })
+
+describe('AI SDK adapter guide', () => {
+  const NOTICE = {
+    en: 'The adapter does not map `data-*` parts',
+    zh: '适配器不映射 `data-*` 片段',
+  } as const
+
+  it.each(LANGS)('%s tells hosts that the adapter drops data parts', (lang) => {
+    const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
+    expect(guide, `content/${lang}/ai-sdk.mdx`).toContain(NOTICE[lang])
+  })
+})

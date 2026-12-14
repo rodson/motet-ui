@@ -54,6 +54,7 @@ export { toMotetParts, toToolCall, type ChatUIMessage }
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
 - 引用来源在末尾合并成一个 `sources` 片段，ChatMessage 只在回答下方显示一次。
+- 适配器不映射 `data-*` 片段；需要显示时，请在你自己的包装函数（或对结果做后处理）里加上 `{ type: 'data' }` 片段，并传入 `renderData`。
 - 推理时长来自消息元数据，由下文的[路由处理函数](#route)填入。
 
 ## 渲染对话 [#chat]

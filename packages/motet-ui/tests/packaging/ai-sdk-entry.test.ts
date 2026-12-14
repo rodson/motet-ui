@@ -15,4 +15,8 @@ describe('ai-sdk entry bundle', () => {
       expect(dist(format), format).not.toMatch(AI_IMPORT)
     }
   })
+
+  it('keeps the root declarations free of the adapter', () => {
+    expect(dist('index.d.ts')).not.toMatch(/ai-sdk|\b(?:from|import)\s*['"]ai['"]/)
+  })
 })

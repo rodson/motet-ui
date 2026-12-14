@@ -11,6 +11,8 @@ const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json'), 'utf
   exports: Record<string, unknown>
   peerDependencies: Record<string, string>
   peerDependenciesMeta?: Record<string, { optional?: boolean }>
+  dependencies?: Record<string, string>
+  optionalDependencies?: Record<string, string>
   sideEffects: string[]
 }
 
@@ -61,6 +63,8 @@ describe('package manifest', () => {
   it('keeps the AI SDK an optional peer of the adapter entry only', () => {
     expect(manifest.peerDependencies.ai).toBe('^7.1.5')
     expect(manifest.peerDependenciesMeta?.ai?.optional).toBe(true)
+    expect(manifest.dependencies?.ai).toBeUndefined()
+    expect(manifest.optionalDependencies?.ai).toBeUndefined()
   })
 
   it('declares React as a peer at >=18 and keeps CSS side-effectful', () => {
