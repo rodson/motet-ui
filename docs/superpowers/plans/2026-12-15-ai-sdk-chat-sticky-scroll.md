@@ -99,3 +99,12 @@ Expected: 无输出。
 
 Run: `grep -n -i "useStickyScroll\|48px" examples/ai-sdk-chat/README.md; cd examples/ai-sdk-chat && pnpm typecheck && pnpm build`
 Expected: README 命中新说明；typecheck 与 build 再次通过。
+
+## 实现差异（提交后补记）
+
+本文档是执行前的计划，保留原步骤作为历史记录。实现完成并复查后，用户把滚动容器改为全宽 wrapper：
+
+- `App.tsx` 最终使用 `useStickyScroll<HTMLDivElement>()`，`ref={thread}` 挂在 `<div className="thread">`，后者包住 `<main className="messages">`。
+- `app.css` 新增 `.thread` 作为唯一滚动容器并调整 `.messages`；Global Constraints 中「容器是 `<main>`」「不改 `src/app.css`」、Task 1 Step 4 / Step 6 的 `<main>` 与 `HTMLElement` 断言、Review Focus 第 4 条均属实现前状态，按现状重跑这些断言会失败。
+- effect 依赖 `[messages, status, error, follow]` 与 `send()` 中的 `follow(true)` 与计划一致，未变。
+- 示例 README 后续已按最新代码同步（`.thread` / `src/app.css` 行、48px 边界、CI 两项检查、`#sticky-scroll` 链接、内置 Markdown 说明）。

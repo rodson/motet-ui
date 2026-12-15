@@ -3,8 +3,8 @@
 The smallest runnable example of a **real model** behind `motet-ui`: a Vite + React 19
 frontend using `useChat()` from `@ai-sdk/react`, and a tiny Node HTTP server using
 `streamText()` from `ai` with either `@ai-sdk/openai` (default) or `@ai-sdk/deepseek`. It streams one answer, maps AI SDK message
-parts to `ChatMessage` parts with the `motet-ui/ai-sdk` mapper, and renders `PromptComposer`. No Markdown, no tools, no
-persistence, no Tailwind.
+parts to `ChatMessage` parts with the `motet-ui/ai-sdk` mapper, and renders `PromptComposer`. Assistant text uses
+the library's built-in Markdown renderer; no tools, no persistence, no Tailwind.
 
 This directory is **an example, not part of the `motet-ui` library**. Like
 `examples/starter`, it is deliberately outside `pnpm-workspace.yaml` and has no lockfile;
@@ -70,14 +70,15 @@ pnpm typecheck   # tsc --noEmit, including the server via checkJs
 pnpm build       # typecheck + vite build
 ```
 
-Both need no API key and no network call to the model. CI runs `pnpm typecheck` here.
+Both need no API key and no network call to the model. CI runs `pnpm typecheck` and `pnpm build` here.
 
 ## How the pieces fit
 
 | File | Role |
 | --- | --- |
 | `server/index.mjs` | One `/api/chat` POST handler: picks the provider from `AI_PROVIDER`, then `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
-| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. `useStickyScroll` keeps the scrollable thread pinned to the bottom as the reply grows, pausing when the reader scrolls more than the default 48px threshold away. |
+| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. `useStickyScroll` keeps the full-width `.thread` wrapper pinned to the bottom as the reply grows, pausing once the reader is 48px or more from the bottom and resuming when they return within it. |
+| `src/app.css` | `.thread` is the only scroll container (full width, so its scrollbar sits at the window edge); `.messages` centers the 720px conversation column inside it. |
 | `vite.config.ts` | Proxies `/api/chat` to the local server, so the key stays server-side. |
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
 
@@ -91,5 +92,6 @@ local, not-yet-published build; its `./ai-sdk` entry needs `ai@^7.1.5`.
 
 For the mapper's `toolKinds` and `thoughtFor` options, tools, sources, message metadata,
 the route handler and Markdown rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
-especially [the mapper section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper)
-and [the route section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route).
+especially [the mapper section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper),
+[the route section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route)
+and [the sticky scroll section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#sticky-scroll).

@@ -37,3 +37,13 @@ ai-sdk-chat 的流式回复会不断向下增长，超出可视区域后读者�
 ## 留给实现者
 
 在示例目录跑 `pnpm typecheck` 与 `pnpm build`（无需 API key）；必要时在根构建库后重新 `pnpm install --ignore-workspace --no-frozen-lockfile`，确保本地 `file:` 副本含 `useStickyScroll`。文档属示例同步，不需要 changeset。
+
+## 实现差异（提交后补记）
+
+按上述方案实现并复查后，用户又调整了滚动容器布局；本文档保留原设计作为历史记录，最终代码与「约束 / 非目标 / 改动范围」的差异如下：
+
+- 用 `useStickyScroll<HTMLDivElement>()`（不再是 `<HTMLElement>`），`ref` 挂在新增的全宽 `<div className="thread">` 上；`<main className="messages">` 被包在其内且不再滚动。
+- `src/app.css` 有改动：`.thread` 是唯一滚动容器（`flex: 1; min-height: 0; overflow-y: auto; width: 100%`，滚动条贴窗口边缘），`.messages` 改为 `min-height: 100%` 并居中 720px 内容列。
+- 因此「不改 CSS/布局」「`.messages` 已是滚动容器」「容器是 `<main>`」等描述只对应实现前状态；hook 接线（effect 依赖、`follow(true)` 时机、默认 48px 阈值）与指南一致且未变。
+- 示例 README 已按最终代码同步：列出 `src/app.css` 与 `.thread`、48px 暂停边界、CI 的两项检查、指南 `#sticky-scroll` 章节，以及助手文本使用库内置 Markdown 渲染（本地 `file:` 构建已含 `markdown-default` 改动）。
+
