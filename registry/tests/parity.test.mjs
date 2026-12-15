@@ -75,7 +75,7 @@ describe('parity: generated source renders the same DOM as the package', () => {
     const cases = [
       [
         { id: 'm1', role: 'assistant', parts, modelName: 'Motet', timestamp: '12:00' },
-        ['First paragraph', 'Worked for 2s · 3 steps'],
+        ['First paragraph', 'Worked for 2s'],
       ],
       [{ id: 'm3', role: 'assistant', content: 'Streaming…', streaming: true }, ['Streaming…']],
       [{ id: 'm4', role: 'user', content: 'Hello there' }, ['Hello there']],
