@@ -223,6 +223,37 @@ export function Summary({ article }: { article: string }) {
 - `StreamingCursor` is the cursor on its own, for renderers you write yourself. It is decorative and hidden from screen readers.
 - `StreamingText` does not announce updates. If the text should be read out as it arrives, wrap it in an `aria-live` region of your own.
 
+## Sticky scroll [#sticky-scroll]
+
+A streamed reply grows below the fold. `useStickyScroll` keeps a scrollable thread pinned to the bottom while content arrives, and lets go as soon as the reader scrolls up.
+
+```tsx title="components/chat.tsx"
+'use client'
+
+import { useLayoutEffect } from 'react'
+import { useStickyScroll } from 'motet-ui'
+
+export function Thread({ messages }) {
+  const { ref: thread, follow } = useStickyScroll()
+
+  useLayoutEffect(() => {
+    follow()
+  }, [messages, follow])
+
+  const send = (text: string) => {
+    void sendMessage({ text })
+    follow(true)
+  }
+
+  return <main ref={thread} className="messages">{/* ChatMessage list */}</main>
+}
+```
+
+- It scrolls only the container you attach `ref` to, never the page.
+- `follow()` scrolls to the bottom only while the reader is within `threshold` of it (default 48px). Pass `{ threshold }` to change that.
+- Once the reader scrolls away from the bottom, following pauses; it resumes when they scroll back near it.
+- Call `follow(true)` when a new turn starts to force the container to the bottom.
+
 ## Tool calls [#tools]
 
 `toToolCall`, from the `motet-ui/ai-sdk` entry, turns a tool part into the `ToolCallData` that `ToolCallCard` takes. The card's status follows the part's `state`:

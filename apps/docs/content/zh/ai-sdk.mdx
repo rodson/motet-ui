@@ -223,6 +223,37 @@ export function Summary({ article }: { article: string }) {
 - `StreamingCursor` 是单独的光标，供你自己写的渲染器使用。它只起装饰作用，对屏幕阅读器隐藏。
 - `StreamingText` 不会播报更新。如果需要在文本到达时朗读出来，请自行把它包在 `aria-live` 区域里。
 
+## 贴底滚动 [#sticky-scroll]
+
+流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底，读者一旦向上滚动就立即放手。
+
+```tsx title="components/chat.tsx"
+'use client'
+
+import { useLayoutEffect } from 'react'
+import { useStickyScroll } from 'motet-ui'
+
+export function Thread({ messages }) {
+  const { ref: thread, follow } = useStickyScroll()
+
+  useLayoutEffect(() => {
+    follow()
+  }, [messages, follow])
+
+  const send = (text: string) => {
+    void sendMessage({ text })
+    follow(true)
+  }
+
+  return <main ref={thread} className="messages">{/* ChatMessage 列表 */}</main>
+}
+```
+
+- 只滚动挂载了 `ref` 的容器，不会滚动整个页面。
+- 只有读者距底部不足 `threshold`（默认 48px）时，`follow()` 才会滚到底部；可通过 `{ threshold }` 调整。
+- 读者向上滚离底部后跟随暂停，滚回底部附近时恢复。
+- 新一轮对话开始时调用 `follow(true)`，强制滚到底部。
+
 ## 工具调用 [#tools]
 
 `motet-ui/ai-sdk` 入口的 `toToolCall` 会把工具片段转换成 `ToolCallCard` 所需的 `ToolCallData`。卡片的状态跟随片段的 `state`：
