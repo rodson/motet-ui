@@ -29,10 +29,11 @@ function stepKind(name: string): ProcessStep['kind'] {
 }
 
 function json(value: unknown): string | undefined {
-  return value === undefined ? undefined : JSON.stringify(value, null, 2)
+  return value === undefined ? undefined : JSON.stringify(value)
 }
 
-/** One tool part becomes one step; detail is the input followed by the outcome. */
+/** One tool part becomes one step; detail is the input followed by the outcome.
+ * Only failures differ from `done`: liveness comes from the host's `streaming` flag. */
 function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
   const name = getToolName(part)
   const outcome =
@@ -49,14 +50,7 @@ function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
     kind: stepKind(name),
     label: part.title ?? name,
     detail: detail || undefined,
-    status:
-      part.state === 'output-available'
-        ? 'done'
-        : part.state === 'output-error' || part.state === 'output-denied'
-          ? 'error'
-          : part.state === 'input-streaming'
-            ? 'running'
-            : 'done',
+    status: part.state === 'output-error' || part.state === 'output-denied' ? 'error' : 'done',
   }
 }
 
@@ -84,7 +78,7 @@ export function toMotetParts<METADATA = unknown>(
           kind: 'thinking',
           label: 'Thinking',
           detail: part.text || undefined,
-          status: part.state === 'streaming' ? 'running' : 'done',
+          status: 'done',
         })
         break
       // step-start, source, file, data-* and the rest are not drawn.
@@ -94,11 +88,9 @@ export function toMotetParts<METADATA = unknown>(
   if (steps.length > 0) {
     parts.unshift({
       type: 'process',
-      // Only a streaming reasoning part is live; other tool states rest as done once the
-      // stream ends, and the host's `streaming` flag carries the live state.
-      status: message.parts.some((p) => p.type === 'reasoning' && p.state === 'streaming')
-        ? 'running'
-        : 'done',
+      // Always `done`: `ChatMessage`'s `streaming` flag owns liveness. Part states are not
+      // trusted for it — an aborted or failed stream leaves reasoning at `streaming`.
+      status: 'done',
       durationSeconds: options.thoughtFor ?? readThoughtFor(message.metadata) ?? null,
       steps,
     })

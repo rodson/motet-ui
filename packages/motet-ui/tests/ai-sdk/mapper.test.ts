@@ -1,5 +1,6 @@
 import type { DynamicToolUIPart, UIDataTypes, UIMessage, UIMessagePart, UITools } from 'ai'
 import { describe, expect, it } from 'vitest'
+import * as adapter from '../../src/ai-sdk'
 import { toMotetParts, type ChatUIMessage } from '../../src/ai-sdk'
 
 type Part = UIMessagePart<UIDataTypes, UITools>
@@ -80,7 +81,7 @@ describe('toMotetParts', () => {
     const process = parts[0]
     if (process.type !== 'process') throw new Error('expected process part')
     expect(process.steps.map((s) => [s.id, s.kind, s.status])).toEqual([
-      ['reasoning-0', 'thinking', 'running'],
+      ['reasoning-0', 'thinking', 'done'],
       ['a', 'search', 'done'],
       ['b', 'open', 'done'],
       ['c', 'open', 'done'],
@@ -93,7 +94,7 @@ describe('toMotetParts', () => {
     ])
     expect(process.steps[1]).toMatchObject({
       label: 'searchDocs',
-      detail: '{\n  "q": 1\n}\n\n{\n  "rows": 2\n}',
+      detail: '{"q":1}\n\n{"rows":2}',
     })
     expect(process.steps[2].label).toBe('Look it up')
     expect(process.steps[7].detail).toContain('query failed')
@@ -113,28 +114,29 @@ describe('toMotetParts', () => {
     expect(parts).toEqual([{ type: 'text', text: 'Answer' }])
   })
 
-  it('keeps process status running while a part streams', () => {
-    const status = (...p: Part[]) => {
+  it('always emits a done process part, even while reasoning streams', () => {
+    // An aborted or failed stream leaves reasoning at `streaming`; `ChatMessage`'s
+    // `streaming` flag owns liveness, so the adapter never reports `running`.
+    const cases: Part[][] = [
+      [{ type: 'reasoning', text: 'x', state: 'streaming' }],
+      [{ type: 'reasoning', text: 'x', state: 'streaming' }, toolPart('input-streaming')],
+      [{ type: 'reasoning', text: 'x', state: 'done' }, toolPart('output-available')],
+    ]
+    for (const p of cases) {
       const first = toMotetParts(message(...p))[0]
-      return first.type === 'process' ? first.status : undefined
+      if (first.type !== 'process') throw new Error('expected process part')
+      expect(first.status).toBe('done')
+      expect(first.steps.some((step) => step.status === 'running')).toBe(false)
     }
-    expect(status({ type: 'reasoning', text: 'x', state: 'streaming' })).toBe('running')
-    expect(status({ type: 'reasoning', text: 'x', state: 'streaming' }, toolPart('output-available'))).toBe(
-      'running',
-    )
-    expect(status({ type: 'reasoning', text: 'x', state: 'done' }, toolPart('output-available'))).toBe('done')
   })
 
-  it('rests non-terminal tool states as done in a finished message', () => {
-    for (const state of ['input-available', 'approval-requested', 'approval-responded'] as const) {
+  it('rests non-terminal tool states as done', () => {
+    for (const state of ['input-streaming', 'input-available', 'approval-requested', 'approval-responded'] as const) {
       const first = toMotetParts(message(toolPart(state)))[0]
       if (first.type !== 'process') throw new Error('expected process part')
       expect(first.status).toBe('done')
       expect(first.steps[0].status).toBe('done')
     }
-    const streaming = toMotetParts(message(toolPart('input-streaming')))[0]
-    if (streaming.type !== 'process') throw new Error('expected process part')
-    expect(streaming.steps[0].status).toBe('running')
   })
 
   it('uses thoughtFor from options or metadata', () => {
@@ -168,5 +170,9 @@ describe('toMotetParts', () => {
       parts: [{ type: 'text', text: 'Hi' }],
     }
     expect(toMotetParts(typed)[0]).toEqual({ type: 'text', text: 'Hi' })
+  })
+
+  it('exports only toMotetParts at runtime', () => {
+    expect(Object.keys(adapter)).toEqual(['toMotetParts'])
   })
 })
