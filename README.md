@@ -132,7 +132,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
 - A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; the optional `motet-ui/ai-sdk` adapter maps `useChat` messages in one import. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
-- Assistant text is Markdown (GFM) by default, rendered by a built-in `react-markdown` + `remark-gfm` module; user text stays plain and `renderText` overrides both. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
+- Assistant text is Markdown (GFM) by default, rendered by a built-in `react-markdown` + `remark-gfm` module; user text stays plain and `renderText` overrides both. Raw HTML is not parsed and images are dropped, so a reply cannot make the browser fetch anything. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
 - Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.
 - Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.

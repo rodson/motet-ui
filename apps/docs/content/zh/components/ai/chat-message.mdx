@@ -41,7 +41,7 @@ const parts: ChatMessagePart[] = [
 
 分段类型有 `text`、`reasoning`、`tool`、`process`、`sources`、`code`、`file` 和 `data`。`process` 分段会渲染成 `ProcessTimeline`，也就是把这一轮的所有步骤收进一个可折叠的过程块。用户消息只显示其中的 `text` 与 `file` 分段；最常见的单个字符串情形可以直接写 `content="…"`。
 
-助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。库里没有对应分段的内容，可以发送 `data` 分段，再在 `renderData` 中绘制。
+助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。原始 HTML 不会被解析，图片会被丢弃，所以回复无法让浏览器发起请求。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。库里没有对应分段的内容，可以发送 `data` 分段，再在 `renderData` 中绘制。
 
 ## 变体 [#variants]
 

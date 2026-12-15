@@ -155,15 +155,16 @@ export async function POST(req: Request) {
 
 ## Markdown 与 renderText [#render-text]
 
-助手消息的文本分段默认按 Markdown 渲染，不需要额外配置。`ChatMessage` 通过 `renderText` 渲染它们，默认值就是内置渲染器：`react-markdown` 加 `remark-gfm`，作为 `motet-ui` 的依赖安装，样式来自组件样式表里的 `.motet-markdown`。
+助手消息的文本分段默认按 Markdown 渲染，不需要额外配置。没有传入 `renderText` 时，`ChatMessage` 用内置渲染器绘制助手分段，用户分段按纯文本显示。内置渲染器是 `react-markdown` 加 `remark-gfm`，作为 `motet-ui` 的依赖安装，样式来自组件样式表里的 `.motet-markdown`。
 
 - 围栏代码块交给 `CodeBlock`，围栏上的语言标记就是它的 `language`，不设置 `filename`。
 - 表格、任务列表、删除线和自动链接来自 GFM。原始 HTML 不会被解析，文本里的标签按文本显示。
 - 单个换行会保留：模型常常一行写一个想法，而普通 Markdown 规则会把它折成一个空格。
 - 链接是普通的 `<a>`，在当前标签页打开。
+- 图片不会显示：`![alt](url)` 什么也不渲染，alt 文本也不显示，因此回复无法让浏览器去请求它写出的 URL。如果回复需要显示图片，请传入 `renderText`。
 - 用户消息仍然按纯文本渲染，换行照旧保留。
 
-要自己绘制文本分段，就传入 `renderText`。它会同时接管用户与助手两种角色，怎么排版都由你决定：
+要自己绘制文本分段，就传入 `renderText`。它会同时接管用户与助手两种角色，怎么排版都由你决定。和 Tailwind 的 preflight 一样，Motet 的 reset 会去掉根元素内列表的项目符号和标题字号；把渲染结果包在带 `motet-markdown` 类名的元素里即可复用内置样式，也可以自己写样式：
 
 ```tsx title="components/chat.tsx"
 import { ChatMessage } from 'motet-ui'
@@ -182,8 +183,8 @@ import { ChatMessage } from 'motet-ui'
 />
 ```
 
-- ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。使用默认渲染器时，光标紧接在最后一块内容的行内末尾，所以一段还没写完的文字会从光标处继续，而不是换到光标下方。
-- 只有独立的 `code` 分段要等到这一轮结束才显示。文本分段内的围栏代码不会被暂缓：回复流式输出时，内置渲染器就把它渲染成 `CodeBlock`，带复制按钮和语言头部。
+- ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。使用默认渲染器时，如果最后是段落或标题，光标紧接在它的行内末尾，所以一句还没写完的话会从光标处继续，而不是换到光标下方；如果最后是列表、表格或代码块，光标落在它下面一行。
+- 回复流式输出期间，操作栏、引用来源和独立的 `code` 分段都要等到这一轮结束才显示。文本分段内的围栏代码不会被暂缓：回复流式输出时，内置渲染器就把它渲染成 `CodeBlock`，带复制按钮和语言头部。
 
 ## 流式文本 [#streaming]
 

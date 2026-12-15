@@ -19,6 +19,8 @@ import { FirstMessage } from '@/components/previews/guides'
 | Stylesheet   | `import 'motet-ui/styles.css'`, once          | Written into your global CSS by the CLI   |
 | Theme switch | `data-mt-theme` or `MotetProvider`'s `theme`  | Your app's `.dark` class                  |
 
+The npm package's CommonJS entry (`require('motet-ui')`) needs Node 22.12 or newer. The built-in Markdown renderer ships `react-markdown` and `remark-gfm`, which are ESM-only, and older Node cannot `require()` an ESM package; a CommonJS test runner whose default `transformIgnorePatterns` leaves `node_modules` untransformed hits the same wall. ESM builds and bundlers are unaffected, and so is the shadcn route.
+
 ## Install [#install]
 
 <InstallTabs component="ChatMessage" />

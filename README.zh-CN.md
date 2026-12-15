@@ -132,7 +132,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
 - `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；用 `motet-ui/ai-sdk` 一个导入就能接上 `useChat`。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
-- 助手文本默认按 Markdown（GFM）渲染，由内置的 `react-markdown` + `remark-gfm` 模块完成；用户文本保持纯文本，`renderText` 可覆盖两种角色。`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
+- 助手文本默认按 Markdown（GFM）渲染，由内置的 `react-markdown` + `remark-gfm` 模块完成；用户文本保持纯文本，`renderText` 可覆盖两种角色。原始 HTML 不会被解析，图片会被丢弃，所以回复无法让浏览器发起请求。`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
 - 样式限定在 `.motet` 之内。基础样式位于比工具类更低的层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式在工具类之上，对 `className` 所在元素写同一变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
 - 组件带有角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。

@@ -24,13 +24,13 @@ The claim is not "more components" or "better primitives". It is that both halve
 
 - **One dependency** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
 - **No adapter in the core.** The [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper) ships `toMotetParts` / `toToolCall`; the host installs `ai` (optional peer). Motet makes no network requests and the core entries have no AI SDK dependency.
-- **What you give up:** no chat runtime, no message persistence or agent state, and no Markdown for pages you compose yourself — that is a docs tool's job. Those come from your chat runtime, your own storage, and the `renderText` slot when a reply needs a renderer other than the built-in one. See [When Motet is the wrong choice](#when-not).
+- **What you give up:** no chat runtime, no message persistence or agent state. Those come from your chat runtime, your own storage, and the `renderText` slot when a reply needs a renderer other than the built-in one. See [When Motet is the wrong choice](#when-not).
 
 ## What makes it different [#differences]
 
 - **Scoped styles with a defined override order.** Every rule lives under `.motet`. Base styles sit in a layer below your utilities, so `className="p-10"` wins; state styles (`hover:`, `focus-within:`, `disabled:`…) sit just above utilities and give way to the same variant on the element `className` reaches. [Theming](./theming.mdx) explains the layers.
 - **Two themes, one token set.** Paper and Obsidian are different values of the same `--mt-*` variables, chosen per Motet root. On the shadcn route, the theme follows your app's `.dark` class.
-- **Reader-ready replies, one safe default.** Assistant text is Markdown with GFM (tables, task lists, strikethrough) out of the box, fenced code goes to `CodeBlock`, and single newlines survive. Raw HTML is not parsed, and links open in the same tab. `renderText` takes over when you want another renderer; `CodeBlock` has a small built-in tokenizer for common languages and a `highlight` slot for Shiki, Prism or whatever you already use.
+- **Reader-ready replies, one safe default.** Assistant text is Markdown with GFM (tables, task lists, strikethrough) out of the box, fenced code goes to `CodeBlock`, and single newlines survive. Raw HTML is not parsed, images are dropped so a reply cannot make the browser fetch anything, and links open in the same tab. `renderText` takes over when you want another renderer; `CodeBlock` has a small built-in tokenizer for common languages and a `highlight` slot for Shiki, Prism or whatever you already use.
 - **Both install routes render the same DOM.** Copy the source if you want to own it; install the package if you want one stylesheet and no build setup.
 - **Server-rendered and keyboard-ready.** No `window` access while rendering, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
 

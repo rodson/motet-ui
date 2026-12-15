@@ -19,6 +19,8 @@ import { FirstMessage } from '@/components/previews/guides'
 | 样式表       | `import 'motet-ui/styles.css'`，引入一次       | 由 CLI 写入你的全局 CSS              |
 | 主题切换     | `data-mt-theme` 或 `MotetProvider` 的 `theme`  | 应用的 `.dark` 类名                  |
 
+npm 包的 CommonJS 入口（`require('motet-ui')`）需要 Node 22.12 或更高版本。内置 Markdown 渲染器依赖的 `react-markdown` 和 `remark-gfm` 只提供 ESM，旧版 Node 无法 `require()` ESM 包；CommonJS 测试运行器如果在默认的 `transformIgnorePatterns` 下不转译 `node_modules`，也会遇到同样的限制。ESM 构建、打包工具以及 shadcn 路线都不受影响。
+
 ## 安装 [#install]
 
 <InstallTabs component="ChatMessage" />

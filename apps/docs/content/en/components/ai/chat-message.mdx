@@ -41,7 +41,7 @@ const parts: ChatMessagePart[] = [
 
 The part types are `text`, `reasoning`, `tool`, `process`, `sources`, `code`, `file` and `data`. A `process` part renders a `ProcessTimeline`: the whole turn's steps in one collapsible block. A user message shows only its `text` and `file` parts; use `content="…"` for the common one-string case.
 
-Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles. To render something the library has no part for, send a `data` part and draw it in `renderData`.
+Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and images are dropped, so a reply cannot make the browser fetch anything. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles. To render something the library has no part for, send a `data` part and draw it in `renderData`.
 
 ## Variants [#variants]
 

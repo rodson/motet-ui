@@ -7,7 +7,7 @@
 | 0.5.x | Yes |
 | 0.4.x | No |
 
-Motet is a client-side React component library. It does not run a server, store data, or handle credentials: `ApiKeyInput` is a masked input whose value belongs to the host application, and no network requests are made by the library.
+Motet is a client-side React component library. It does not run a server, store data, or handle credentials: `ApiKeyInput` is a masked input whose value belongs to the host application, and no network requests are made by the library. The built-in Markdown renderer keeps that boundary: it does not parse raw HTML, it cleans URLs, and it drops images, so a reply cannot make the browser fetch a URL it names. A renderer you pass through `renderText` can, and that one is yours.
 
 ## Reporting a vulnerability
 

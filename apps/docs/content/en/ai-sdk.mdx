@@ -155,15 +155,16 @@ export async function POST(req: Request) {
 
 ## Markdown and renderText [#render-text]
 
-Assistant text parts are Markdown by default, so nothing has to be wired up. `ChatMessage` renders them through `renderText`, whose default is a built-in renderer: `react-markdown` with `remark-gfm`, shipped as a dependency of `motet-ui`, styled by `.motet-markdown` in the component's stylesheet.
+Assistant text parts are Markdown by default, so nothing has to be wired up. When `renderText` is not passed, `ChatMessage` draws assistant parts with a built-in renderer and user parts as plain text. The renderer is `react-markdown` with `remark-gfm`, shipped as a dependency of `motet-ui` and styled by `.motet-markdown` in the component's stylesheet.
 
 - Fenced code goes to `CodeBlock`, with the fence's language tag as `language` and no filename.
 - Tables, task lists, strikethrough and autolinks come from GFM. Raw HTML is not parsed, so a tag in the text shows as text.
 - Single newlines survive: models write one line per thought, and plain Markdown would otherwise fold them into a space.
 - Links open in the same tab, as a plain `<a>`.
+- Images are not drawn: `![alt](url)` renders nothing, alt text included, so a reply cannot make the browser fetch a URL it names. Pass `renderText` if your replies need images.
 - User messages stay plain text, with their line breaks kept.
 
-To draw text parts yourself, pass `renderText`. It takes over both roles, so your renderer is used for user turns as well as assistant ones:
+To draw text parts yourself, pass `renderText`. It takes over both roles, so your renderer is used for user turns as well as assistant ones. Motet's reset strips list bullets and heading sizes inside the root, as Tailwind's preflight does; wrap your renderer's output in an element with the `motet-markdown` class to reuse the built-in styles, or style it yourself:
 
 ```tsx title="components/chat.tsx"
 import { ChatMessage } from 'motet-ui'
@@ -182,8 +183,8 @@ To go back to the plain text every part used to get, return it from `renderText`
 />
 ```
 
-- ChatMessage puts the streaming cursor after whatever `renderText` returns. With the default it sits inline at the end of the last block, so a half-streamed paragraph grows from the cursor rather than below it.
-- Only separate `code` parts wait for the end of the turn. Fenced code inside a text part is not held back: the built-in renderer draws it as `CodeBlock`, with its Copy button and language header, while the reply streams.
+- ChatMessage puts the streaming cursor after whatever `renderText` returns. With the default it sits inline at the end of a final paragraph or heading, so a half-streamed sentence grows from the cursor rather than below it; after a list, table or code block it sits on the line below.
+- While the reply streams, the action bar, sources and separate `code` parts wait for the end of the turn. Fenced code inside a text part is not held back: the built-in renderer draws it as `CodeBlock`, with its Copy button and language header, while the reply streams.
 
 ## Streaming text [#streaming]
 
