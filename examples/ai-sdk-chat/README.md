@@ -76,7 +76,7 @@ Both need no API key and no network call to the model. CI runs `pnpm typecheck` 
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
 
 Versions are pinned to the AI SDK 7 line that was checked against each other (plus
-`motet-ui@0.4.0`, whose `./ai-sdk` entry needs `ai@^7.1.5`):
+`motet-ui@0.5.0`, whose `./ai-sdk` entry needs `ai@^7.1.5`):
 `ai@7.1.5`, `@ai-sdk/react@4.0.201`, `@ai-sdk/openai@4.0.134`,
 `@ai-sdk/deepseek@3.0.98` (plus `zod@^4` for their peer dependency).
 `@ai-sdk/react@4` depends on exactly `ai@7.1.5`, and both providers share the same

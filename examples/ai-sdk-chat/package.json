@@ -15,7 +15,7 @@
     "@ai-sdk/openai": "4.0.134",
     "@ai-sdk/react": "4.0.201",
     "ai": "7.1.5",
-    "motet-ui": "0.4.0",
+    "motet-ui": "0.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
