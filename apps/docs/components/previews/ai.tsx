@@ -703,8 +703,8 @@ export function ThinkingAccordionDemo() {
 /* ProcessTimeline                                                           */
 /* ------------------------------------------------------------------------ */
 
-const zhProcessDone = ({ durationSeconds, stepCount }: { durationSeconds: number | null; stepCount: number }) =>
-  durationSeconds === null ? `${stepCount} 步` : `用时 ${durationSeconds} 秒 · ${stepCount} 步`
+const zhProcessDone = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
+  durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
 
 export function ProcessTimelineDemo() {
   const lang = useDocsLang()

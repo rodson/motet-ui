@@ -51,7 +51,7 @@ To change the wording, for example in another language, pass `runningLabel` and 
   durationSeconds={47}
   steps={steps}
   runningLabel="处理中…"
-  formatDoneLabel={({ durationSeconds, stepCount }) =>
+  formatDoneLabel={({ durationSeconds }) =>
     durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
   }
 />

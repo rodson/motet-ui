@@ -264,7 +264,7 @@ describe('home page chat demo', () => {
 
     step('done')
     expect(container.textContent).toContain(FIRST_SENTENCE)
-    expect(screen.getByRole('button', { name: /Worked for 9s · 5 steps/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Worked for 9s/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /3 sources/ })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: DEMO_SCRIPT.code!.filename! })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Source \d$/ })).toHaveLength(3)

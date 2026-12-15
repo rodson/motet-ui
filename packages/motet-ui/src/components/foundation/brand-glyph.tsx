@@ -7,7 +7,8 @@ export interface BrandGlyphProps extends Omit<SVGAttributes<SVGSVGElement>, 'wid
 }
 
 /**
- * Minimalist geometric orbital mark; the default, replaceable assistant avatar.
+ * Minimalist geometric orbital mark; pass it as `ChatMessage`'s `avatar` when
+ * you want one. There is no avatar by default.
  * Decorative (`aria-hidden`) unless the host overrides it.
  */
 export const BrandGlyph = forwardRef<SVGSVGElement, BrandGlyphProps>(function BrandGlyph(

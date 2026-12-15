@@ -92,7 +92,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`Kbd`](https://rodson.github.io/motet-ui/en/docs/components/foundation/kbd/): keycap for a keyboard shortcut.
 - [`SurfaceCard`](https://rodson.github.io/motet-ui/en/docs/components/foundation/surface-card/): bordered container on the surface or raised background.
 - [`Typography`](https://rodson.github.io/motet-ui/en/docs/components/foundation/typography/): five text styles, each able to render any element.
-- [`BrandGlyph`](https://rodson.github.io/motet-ui/en/docs/components/foundation/brand-glyph/): the orbital glyph used as the default assistant avatar.
+- [`BrandGlyph`](https://rodson.github.io/motet-ui/en/docs/components/foundation/brand-glyph/): an orbital glyph you can pass as a chat message avatar.
 - [`MotetMark`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-mark/): the Motet logo, drawn in the current colour.
 - [`MotetProvider`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-provider/): the root that applies Motet's styles and a theme to everything inside it.
 

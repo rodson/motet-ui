@@ -64,7 +64,7 @@ While `streaming` is true the last text part gets a cursor, and the action butto
 ## Accessibility [#accessibility]
 
 - `ChatMessage` sets no live region and no `role` on the message itself, so a screen reader is not told when text arrives. Put the message list in your own container with `role="log"` (or `aria-live="polite"`) if you want streamed replies announced.
-- The streaming cursor is `aria-hidden`. The file-chip icons are decorative, and so is an `avatar` you pass in. There is no avatar by default; one renders only when you pass `avatar`.
+- The streaming cursor is `aria-hidden`, and the file-chip icons are decorative. An `avatar` you pass is rendered as-is; mark it `aria-hidden` if it is decorative. There is no avatar by default; one renders only when you pass `avatar`.
 - The action buttons sit in a `role="group"` named "Message actions". Each is a native `<button>` with an `aria-label` and a `title`: Copy, Good response, Bad response, Read aloud and Regenerate. The vote buttons and the read-aloud button are toggles and set `aria-pressed`. After a copy the Copy button is relabelled "Copied" for 1.8 seconds, which is not announced.
 - Actions are not rendered while `streaming` is true, and only render for what you wired: Copy needs a text part, the vote buttons need `onVoteChange`, read aloud needs `onSpeak`, Regenerate needs `onRegenerate`.
 - The reasoning, tool, process and sources parts keep the keyboard behaviour of their own components: each is a disclosure button with `aria-expanded`.

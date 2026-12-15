@@ -136,14 +136,19 @@ export async function POST(req: Request) {
     messages: await convertToModelMessages(messages),
   })
 
-  let thinkingSince = 0
+  /** @type {number | null} */
+  let thinkingSince = null
   return result.toUIMessageStreamResponse<ChatUIMessage>({
     // Reasoning is sent by default; sources are not.
     sendSources: true,
     // AI SDK parts carry no timing, so measure the reasoning here.
     messageMetadata: ({ part }) => {
       if (part.type === 'reasoning-start') thinkingSince = Date.now()
-      if (part.type === 'reasoning-end') return { thoughtFor: (Date.now() - thinkingSince) / 1000 }
+      if (part.type === 'reasoning-end' && thinkingSince !== null) {
+        const thoughtFor = (Date.now() - thinkingSince) / 1000
+        thinkingSince = null
+        return { thoughtFor }
+      }
       return undefined
     },
   })

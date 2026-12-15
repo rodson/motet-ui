@@ -64,7 +64,7 @@ const parts: ChatMessagePart[] = [
 ## 无障碍 [#accessibility]
 
 - `ChatMessage` 没有设置 live region，消息本身也没有 `role`，所以屏幕阅读器不会被告知有新文本到达。若希望流式回复被朗读，请把消息列表放进你自己带 `role="log"`（或 `aria-live="polite"`）的容器里。
-- 流式光标带有 `aria-hidden`。文件标签中的图标和你传入的 `avatar` 都是装饰性的。默认没有头像，只有传入 `avatar` 才会渲染。
+- 流式光标带有 `aria-hidden`，文件标签中的图标是装饰性的。你传入的 `avatar` 会原样渲染；如果它是装饰性的，请自行加上 `aria-hidden`。默认没有头像，只有传入 `avatar` 才会渲染。
 - 操作按钮位于名为“Message actions”的 `role="group"` 中。每个都是原生 `<button>`，带 `aria-label` 和 `title`：Copy、Good response、Bad response、Read aloud 和 Regenerate。评价按钮和朗读按钮是开关，会设置 `aria-pressed`。复制之后，Copy 按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。
 - `streaming` 为 true 时不渲染操作按钮；而且只会渲染你接入的那些：Copy 需要有文本分段，评价按钮需要 `onVoteChange`，朗读需要 `onSpeak`，Regenerate 需要 `onRegenerate`。
 - 推理、工具、过程和来源分段沿用各自组件的键盘操作：每个都是带 `aria-expanded` 的展开按钮。

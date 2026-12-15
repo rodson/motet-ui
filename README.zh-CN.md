@@ -92,7 +92,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`Kbd`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/kbd/)：展示键盘快捷键的键帽。
 - [`SurfaceCard`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/surface-card/)：带边框的容器，使用表面背景或抬升背景。
 - [`Typography`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/typography/)：五种文字样式，每种都可以渲染任意元素。
-- [`BrandGlyph`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/brand-glyph/)：用作默认助手头像的轨道图形。
+- [`BrandGlyph`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/brand-glyph/)：可作为聊天消息头像传入的轨道图形。
 - [`MotetMark`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-mark/)：Motet 的标志，使用当前文字颜色绘制。
 - [`MotetProvider`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-provider/)：根元素，为其内部的一切应用 Motet 的样式与主题。
 
