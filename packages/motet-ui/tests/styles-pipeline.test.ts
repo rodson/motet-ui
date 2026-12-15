@@ -470,14 +470,14 @@ describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
     const states = ruleKeys(unscoped, 'components.motet', (classes) => classes.some(isStateClass))
     const rest = ruleKeys(unscoped, 'components.motet', (classes) => !classes.some(isStateClass))
 
-    expect(states.length).toBeGreaterThan(25)
+    expect(states.length).toBeGreaterThanOrEqual(31)
     expect(ruleKeys(shipped.root, 'motet-states')).toEqual(states)
     expect(ruleKeys(shipped.root, 'components.motet')).toEqual(rest)
   })
 
   it('keeps the :where(.motet) scope on moved rules', () => {
     const selectors = selectorsIn(shipped.root, 'motet-states')
-    expect(selectors.length).toBeGreaterThan(25)
+    expect(selectors.length).toBeGreaterThanOrEqual(31)
     for (const selector of selectors) expect(selector).toMatch(/^:where\(\.motet\) /)
   })
 
