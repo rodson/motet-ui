@@ -1,5 +1,40 @@
 # motet-ui
 
+## 0.6.0
+
+### Minor Changes
+
+- [`2ac056a`](https://github.com/rodson/motet-ui/commit/2ac056af2630a396ea8b2fe79ecd83580d808557) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` now renders assistant text as Markdown by default.
+  
+  - Assistant text parts are parsed as Markdown with GFM (tables, task lists, strikethrough, autolinks) by a built-in renderer: `react-markdown` and `remark-gfm` ship as dependencies of `motet-ui`, so nothing has to be installed or wired up. Fenced code is handed to `CodeBlock`, raw HTML is not parsed, and links open in the same tab.
+  - Single newlines are kept by CSS, so a model that writes one line per thought does not lose its line breaks.
+  - User messages stay plain text with their line breaks; nothing in a user turn is formatted.
+  - `renderText` still takes over both roles. Hosts that already pass it see no change; to get the old plain text back, return it yourself, for example `renderText={(part) => <span className="whitespace-pre-line">{part.text}</span>}`.
+  - Images are not rendered (`![alt](url)` draws nothing, alt text included), so a reply cannot make the browser fetch a URL it names. Pass `renderText` if you want images. This keeps the library free of the network requests a remote image would cause.
+  - Copy still copies the original Markdown source. While a reply streams, the cursor sits inline after a final paragraph or heading and on the line below a list, table or code block.
+  - The CommonJS entry (`require('motet-ui')`, `require('motet-ui/ai')`) now needs Node 22.12 or newer: `react-markdown` and `remark-gfm` are ESM-only, and older Node cannot `require()` them. ESM builds are unaffected.
+
+- [`b2d17c1`](https://github.com/rodson/motet-ui/commit/b2d17c181eab86ee643a1a39f839bd29794a8d0e) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` no longer renders a default avatar glyph; pass `avatar` to show one. `ProcessTimeline` now reports only the duration in its done label ("Worked for 47s") and shows "Done" when the duration is unknown, instead of counting steps. `formatDoneLabel` still works and the running spinner is unchanged.
+
+- [`bd9ae76`](https://github.com/rodson/motet-ui/commit/bd9ae76e48b70b04af74c61a8a7d5f6fb1c8d2dc) Thanks [@rodson](https://github.com/rodson)! - `ModelSelector` is removed from the public API.
+  
+  - The component, its `motet-ui/ai` export, its docs page and its shadcn registry item are gone. Importing `ModelSelector` from `motet-ui` or `motet-ui/ai`, or installing `@motet/model-selector`, now fails.
+  - Nothing replaces it: a model picker is a `Select` (or `Button` + `Modal`) bound to the host's own model list, and the host owns which models exist.
+  - This follows the earlier trim in the same release line, which removed `CommandPalette`, `SourceCitations`, `InlineCitation`, `StreamingText`, `ThinkingAccordion`, `ToolCallCard` and `VoiceWave`, and reduced `ChatMessagePart` to `'text' | 'process'`.
+  - `ChatMessage` keeps text and process parts, `ProcessTimeline` draws a turn's thinking and tool steps, and assistant text renders as Markdown by default.
+
+- [`48fdbb8`](https://github.com/rodson/motet-ui/commit/48fdbb893a5012defc979ae22c6a7e41c88b421f) Thanks [@rodson](https://github.com/rodson)! - Add `disabled` to `SelectOption` so a host can show an unavailable choice without letting the reader pick it.
+  
+  - A disabled option stays in the listbox with `aria-disabled`, is dimmed, and is skipped by Arrow keys, Home/End and hover; clicks and Enter/Space cannot choose it.
+  - When the menu opens the highlight starts on the selected option if it is enabled, otherwise the first enabled option. With every option disabled there is no `aria-activedescendant` and nothing can be chosen.
+  - Useful for host-owned model pickers where some models have no API key configured.
+
+- [`cc1be9c`](https://github.com/rodson/motet-ui/commit/cc1be9c7d41246edf432d77ce67bccd495dd8870) Thanks [@rodson](https://github.com/rodson)! - Add `useStickyScroll`, a hook that keeps a streamed chat thread pinned to the bottom.
+  
+  - Attach the returned `ref` to the scrollable container and call `follow()` when messages change. Only that container scrolls, never the page.
+  - It follows while the reader is within `threshold` (48px by default) of the bottom. Following pauses once they are further away and resumes when they scroll back within it. A scroll up of less than `threshold` still counts as following; pass `{ threshold }` to change the distance.
+  - `follow(true)` forces the container to the bottom, for the start of a new turn.
+
 ## 0.5.0
 
 ### Minor Changes
