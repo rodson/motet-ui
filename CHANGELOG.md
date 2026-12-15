@@ -2,6 +2,12 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.5.0 — unreleased
+
+### Added
+
+- `mapData` on the `toMotetParts` options, so hosts can turn AI SDK `data-*` parts into `{ type: 'data' }` parts for their `renderData` slot. Without the callback, data parts stay ignored.
+
 ## 0.4.0 — 2026-12-14
 
 ### Added
