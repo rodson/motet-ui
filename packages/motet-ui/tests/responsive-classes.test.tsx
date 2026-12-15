@@ -2,7 +2,6 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ModelSelector } from '@/components/ai/model-selector'
 import { PromptComposer } from '@/components/ai/prompt-composer'
-import { VoiceWave } from '@/components/ai/voice-wave'
 import { AlertBanner } from '@/components/console/alert-banner'
 import { DataTable } from '@/components/console/data-table'
 import { Pagination } from '@/components/console/pagination'
@@ -31,11 +30,6 @@ describe('responsive switches use namespaced classes', () => {
   it('Pagination', () => {
     const { container } = render(<Pagination page={1} pageCount={3} onPageChange={() => {}} />)
     expectNamespaced(container.firstElementChild, 'motet-stack-row')
-  })
-
-  it('VoiceWave', () => {
-    const { container } = render(<VoiceWave state="idle" />)
-    expectNamespaced(container.querySelector('.motet-stack-row'), 'motet-stack-row')
   })
 
   it('DataTable toolbar and search field', () => {

@@ -11,13 +11,8 @@ const isComponent = (name: string, value: unknown): value is React.ElementType =
 
 // Components whose props have no safe empty default get the minimum to render.
 const requiredProps: Record<string, object> = {
-  ThinkingAccordion: { status: 'done', durationSeconds: 1, steps: [] },
   ProcessTimeline: { status: 'done', durationSeconds: 1, steps: [{ id: 'a', kind: 'search', label: 'Searched the web: motet-ui' }] },
-  ToolCallCard: { tool: { id: 't', name: 'tool', status: 'running' } },
   CodeBlock: { code: '' },
-  SourceCitations: { sources: [] },
-  StreamingText: { text: '' },
-  VoiceWave: { state: 'idle' },
   ChatMessage: { id: 'm', role: 'assistant' },
   PromptComposer: {
     value: '',
@@ -27,7 +22,6 @@ const requiredProps: Record<string, object> = {
     onModesChange: () => {},
   },
   PromptStarterGrid: { onSelect: () => {} },
-  CommandPalette: { open: true, onOpenChange: () => {}, items: [] },
   DataTable: { rows: [], columns: [] },
   Select: { options: [] },
   Pagination: { page: 1, pageCount: 1, onPageChange: () => {} },
@@ -64,19 +58,12 @@ describe('SSR smoke', () => {
         'SurfaceCard',
         'Toast',
         'Typography',
-        'StreamingText',
-        'StreamingCursor',
-        'ThinkingAccordion',
-        'ToolCallCard',
         'CodeBlock',
-        'SourceCitations',
-        'InlineCitation',
-        'VoiceWave',
+        'ProcessTimeline',
         'ChatMessage',
         'PromptComposer',
         'ModelSelector',
         'PromptStarterGrid',
-        'CommandPalette',
         'DataTable',
         'Select',
         'Pagination',
@@ -90,6 +77,21 @@ describe('SSR smoke', () => {
       ]),
     )
     console.info(`SSR smoke mounted: ${names.join(', ')}`)
+  })
+
+  it('no longer exports the removed ai components', () => {
+    for (const name of [
+      'ThinkingAccordion',
+      'ToolCallCard',
+      'SourceCitations',
+      'InlineCitation',
+      'StreamingText',
+      'StreamingCursor',
+      'VoiceWave',
+      'CommandPalette',
+    ]) {
+      expect(api).not.toHaveProperty(name)
+    }
   })
 
   it.each(components)('%s renders to a string without throwing', (name, Component) => {
