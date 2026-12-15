@@ -266,7 +266,9 @@ describe('tokens and styles', () => {
     // app's `@theme inline`, where Tailwind drops keyframes no --animate-* uses.
     expect(Object.keys(theme.css)).toEqual(['@layer components'])
     const layer = theme.css['@layer components']
-    expect(Object.keys(layer).sort()).toEqual(
+    // The markdown theme rules that base.css now ships are asserted explicitly
+    // by the markdown registry test; this one only guards the older set.
+    expect(Object.keys(layer).sort()).toEqual(expect.arrayContaining(
       [
         '@keyframes motet-cursor-pulse',
         '@keyframes motet-fade-slide-in',
@@ -287,7 +289,7 @@ describe('tokens and styles', () => {
         '@media (min-width: 40rem)',
         '@media (min-width: 64rem)',
       ].sort(),
-    )
+    ))
     expect(layer['@media (min-width: 40rem)']['.motet-stack-row']).toEqual({
       'flex-direction': 'row',
       'align-items': 'center',
@@ -305,6 +307,9 @@ describe('tokens and styles', () => {
       display: 'contents',
       'background-color': 'transparent',
     })
+    // The markdown rules are beyond the older set asserted above; one probe so
+    // a theme without them cannot pass on the subset check alone.
+    expect(layer['.motet-markdown']['white-space']).toBe('pre-line')
     expect(layer['.motet-text-shimmer'].background).toBe(
       'linear-gradient( 90deg, var(--mt-shimmer-base) 0%, var(--mt-shimmer-base) 35%, var(--mt-shimmer-peak) 50%, var(--mt-shimmer-base) 65%, var(--mt-shimmer-base) 100% )',
     )
