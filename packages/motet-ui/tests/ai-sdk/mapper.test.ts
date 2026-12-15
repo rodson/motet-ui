@@ -1,6 +1,6 @@
 import type { DynamicToolUIPart, UIDataTypes, UIMessage, UIMessagePart, UITools } from 'ai'
 import { describe, expect, it } from 'vitest'
-import { toMotetParts, toToolCall, type ChatUIMessage } from '../../src/ai-sdk'
+import { toMotetParts, type ChatUIMessage } from '../../src/ai-sdk'
 
 type Part = UIMessagePart<UIDataTypes, UITools>
 
@@ -35,138 +35,114 @@ function toolPart(state: DynamicToolUIPart['state'], toolName = 'runQuery'): Dyn
 }
 
 describe('toMotetParts', () => {
-  it('maps text, reasoning, file and aggregates sources at the end', () => {
+  it('keeps every text part intact', () => {
     const parts = toMotetParts(
-      message(
-        { type: 'text', text: 'Answer' },
-        { type: 'reasoning', text: 'Still thinking', state: 'streaming' },
-        { type: 'reasoning', text: 'Done thinking', state: 'done' },
-        { type: 'source-url', sourceId: 's1', url: 'https://example.com/a', title: 'A' },
-        { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'https://example.com/shot.png' },
-        { type: 'text', text: 'More answer' },
-        { type: 'source-url', sourceId: 's2', url: 'https://example.com/b' },
-      ),
+      message({ type: 'text', text: 'One' }, { type: 'text', text: 'Two' }, { type: 'text', text: 'Three' }),
     )
-
     expect(parts).toEqual([
-      { type: 'text', text: 'Answer' },
-      { type: 'reasoning', status: 'thinking', text: 'Still thinking', durationSeconds: undefined },
-      { type: 'reasoning', status: 'done', text: 'Done thinking', durationSeconds: undefined },
-      { type: 'file', name: 'shot.png' },
-      { type: 'text', text: 'More answer' },
+      { type: 'text', text: 'One' },
+      { type: 'text', text: 'Two' },
+      { type: 'text', text: 'Three' },
+    ])
+  })
+
+  it('emits a process part for a reasoning-only turn', () => {
+    const parts = toMotetParts(message({ type: 'reasoning', text: 'Hmm', state: 'done' }))
+    expect(parts).toEqual([
       {
-        type: 'sources',
-        sources: [
-          { id: 's1', title: 'A', url: 'https://example.com/a' },
-          { id: 's2', title: 'https://example.com/b', url: 'https://example.com/b' },
-        ],
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [{ id: 'reasoning-0', kind: 'thinking', label: 'Thinking', detail: 'Hmm', status: 'done' }],
       },
     ])
   })
 
-  it('maps every tool state to the card status', () => {
-    const states = [
-      'input-streaming',
-      'input-available',
-      'approval-requested',
-      'approval-responded',
-      'output-available',
-      'output-error',
-      'output-denied',
-    ] as const
-    const statuses = ['running', 'running', 'running', 'running', 'success', 'error', 'error']
-
-    const parts = toMotetParts(message(...states.map((state) => toolPart(state))))
-    expect(parts.map((part) => part.type === 'tool' && part.tool.status)).toEqual(statuses)
-  })
-
-  it('pretty-prints tool input and output and shows the denied text', () => {
-    const parts = toMotetParts(
-      message(toolPart('output-available'), toolPart('output-error'), toolPart('output-denied')),
-    )
-    const tools = parts.map((part) => (part.type === 'tool' ? part.tool : undefined))
-
-    expect(tools[0]).toMatchObject({
-      id: 't1',
-      name: 'runQuery',
-      description: 'Look it up',
-      kind: 'api',
-      input: '{\n  "q": 1\n}',
-      output: '{\n  "rows": 2\n}',
-    })
-    expect(tools[1]?.output).toBe('query failed')
-    expect(tools[2]?.output).toBe('Denied by the user.')
-  })
-
-  it('uses a toolKinds map or callback', () => {
-    const built = toMotetParts(message(toolPart('output-available', 'searchDocs')), {
-      toolKinds: { searchDocs: 'search' },
-    })
-    expect(built[0]).toMatchObject({ type: 'tool', tool: { kind: 'search' } })
-
-    const custom = toToolCall(toolPart('output-available', 'runQuery'), {
-      toolKinds: (name) => (name === 'runQuery' ? 'code' : undefined),
-    })
-    expect(custom.kind).toBe('code')
-  })
-
-  it('falls back to api kind and keeps denied/error states', () => {
-    const parts = toMotetParts(
-      message(toolPart('output-denied', 'unknownTool'), toolPart('output-error', 'unknownTool')),
-      { toolKinds: { searchDocs: 'search' } },
-    )
-    expect(parts.map((part) => part.type === 'tool' && part.tool.kind)).toEqual(['api', 'api'])
-    expect(parts.map((part) => part.type === 'tool' && part.tool.status)).toEqual(['error', 'error'])
-
-    const viaCallback = toToolCall(toolPart('output-available', 'unknownTool'), {
-      toolKinds: () => undefined,
-    })
-    expect(viaCallback.kind).toBe('api')
-  })
-
-  it('ignores non-renderable parts without dropping tool or source parts', () => {
+  it('maps reasoning to thinking steps and tools by name', () => {
     const parts = toMotetParts(
       message(
-        { type: 'step-start' },
-        { type: 'source-document', sourceId: 'd1', mediaType: 'application/pdf', title: 'Doc' },
-        { type: 'data-progress', data: { percent: 20 } },
-        toolPart('output-available'),
+        { type: 'reasoning', text: 'Plan', state: 'streaming' },
+        { type: 'source-url', sourceId: 's1', url: 'https://example.com' },
         { type: 'text', text: 'Answer' },
-        { type: 'source-url', sourceId: 's1', url: 'https://example.com/a', title: 'A' },
+        { ...toolPart('output-available', 'searchDocs'), toolCallId: 'a', title: undefined },
+        { ...toolPart('output-available', 'openPage'), toolCallId: 'b' },
+        { ...toolPart('output-available', 'browse'), toolCallId: 'c' },
+        { ...toolPart('output-available', 'runCommand'), toolCallId: 'd' },
+        { ...toolPart('output-available', 'bash'), toolCallId: 'e' },
+        { ...toolPart('output-available', 'exec'), toolCallId: 'f' },
+        { ...toolPart('output-error', 'runQuery'), toolCallId: 'g' },
+        { ...toolPart('output-denied', 'runQuery'), toolCallId: 'h' },
+        { ...toolPart('input-available', 'runQuery'), toolCallId: 'i' },
       ),
     )
 
-    expect(parts.map((part) => part.type)).toEqual(['tool', 'text', 'sources'])
-    expect(parts[0]).toMatchObject({ type: 'tool', tool: { id: 't1', name: 'runQuery' } })
-    expect(parts[2]).toMatchObject({ type: 'sources', sources: [{ id: 's1', title: 'A' }] })
-  })
-
-  it('tolerates unknown or malformed message metadata', () => {
-    const reasoning: Part = { type: 'reasoning', text: 'Thinking', state: 'done' }
-    const duration = (parts: ReturnType<typeof toMotetParts>) =>
-      parts[0].type === 'reasoning' ? parts[0].durationSeconds : undefined
-
-    expect(duration(toMotetParts(message(reasoning)))).toBeUndefined()
-    expect(duration(toMotetParts(withMetadata({ thoughtFor: 12 }, reasoning)))).toBe(12)
-    expect(duration(toMotetParts(withMetadata({ thoughtFor: '12' }, reasoning)))).toBeUndefined()
-    expect(duration(toMotetParts(withMetadata(null, reasoning)))).toBeUndefined()
-  })
-
-  it('takes thoughtFor from options before metadata', () => {
-    const parts = toMotetParts(withMetadata({ thoughtFor: 12 }, { type: 'reasoning', text: 'X' }), {
-      thoughtFor: 3,
+    expect(parts.map((part) => part.type)).toEqual(['process', 'text'])
+    const process = parts[0]
+    if (process.type !== 'process') throw new Error('expected process part')
+    expect(process.steps.map((s) => [s.id, s.kind, s.status])).toEqual([
+      ['reasoning-0', 'thinking', 'running'],
+      ['a', 'search', 'done'],
+      ['b', 'open', 'done'],
+      ['c', 'open', 'done'],
+      ['d', 'command', 'done'],
+      ['e', 'command', 'done'],
+      ['f', 'command', 'done'],
+      ['g', 'tool', 'error'],
+      ['h', 'tool', 'error'],
+      ['i', 'tool', 'running'],
+    ])
+    expect(process.steps[1]).toMatchObject({
+      label: 'searchDocs',
+      detail: '{\n  "q": 1\n}\n\n{\n  "rows": 2\n}',
     })
-    expect(parts[0]).toMatchObject({ type: 'reasoning', durationSeconds: 3 })
+    expect(process.steps[2].label).toBe('Look it up')
+    expect(process.steps[7].detail).toContain('query failed')
+    expect(process.steps[8].detail).toContain('Denied by the user.')
   })
 
-  it('maps data parts only when mapData is supplied', () => {
-    const data: Part = { type: 'data-progress', data: { percent: 20 } }
-    expect(toMotetParts(message(data))).toEqual([])
-    expect(toMotetParts(message({ type: 'text', text: 'Answer' }, data), {
-      mapData: (part) => part.data,
-    })).toEqual([
-      { type: 'text', text: 'Answer' },
-      { type: 'data', data: { percent: 20 } },
+  it('omits the process part when there are no reasoning or tool parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'step-start' },
+        { type: 'source-url', sourceId: 's1', url: 'https://example.com/a' },
+        { type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' },
+        { type: 'data-progress', data: { percent: 20 } },
+        { type: 'text', text: 'Answer' },
+      ),
+    )
+    expect(parts).toEqual([{ type: 'text', text: 'Answer' }])
+  })
+
+  it('keeps process status running while a part streams', () => {
+    const status = (...p: Part[]) => {
+      const first = toMotetParts(message(...p))[0]
+      return first.type === 'process' ? first.status : undefined
+    }
+    expect(status({ type: 'reasoning', text: 'x', state: 'streaming' })).toBe('running')
+    expect(status(toolPart('input-streaming'))).toBe('running')
+    expect(status({ type: 'reasoning', text: 'x', state: 'done' }, toolPart('output-available'))).toBe('done')
+  })
+
+  it('uses thoughtFor from options or metadata', () => {
+    const reasoning: Part = { type: 'reasoning', text: 'x', state: 'done' }
+    const duration = (parts: ReturnType<typeof toMotetParts>) =>
+      parts[0].type === 'process' ? parts[0].durationSeconds : undefined
+
+    expect(duration(toMotetParts(withMetadata({ thoughtFor: 12 }, reasoning)))).toBe(12)
+    expect(duration(toMotetParts(withMetadata({ thoughtFor: 12 }, reasoning), { thoughtFor: 3 }))).toBe(3)
+    expect(duration(toMotetParts(message(reasoning)))).toBeNull()
+  })
+
+  it('tolerates unknown metadata and unknown part types', () => {
+    const reasoning: Part = { type: 'reasoning', text: 'x', state: 'done' }
+    const duration = (parts: ReturnType<typeof toMotetParts>) =>
+      parts[0].type === 'process' ? parts[0].durationSeconds : undefined
+
+    expect(duration(toMotetParts(withMetadata({ thoughtFor: '12' }, reasoning)))).toBeNull()
+    expect(duration(toMotetParts(withMetadata(null, reasoning)))).toBeNull()
+    const unknown = { type: 'something-new' } as unknown as Part
+    expect(toMotetParts(message(unknown, { type: 'text', text: 'Hi' }))).toEqual([
+      { type: 'text', text: 'Hi' },
     ])
   })
 
