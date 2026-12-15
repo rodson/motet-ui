@@ -1,8 +1,12 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const dist = (name: string) => readFileSync(join(process.cwd(), 'dist', name), 'utf8')
+const dist = (name: string) => {
+  const file = join(process.cwd(), 'dist', name)
+  expect(existsSync(file), `${name} is missing — run pnpm --filter motet-ui build first`).toBe(true)
+  return readFileSync(file, 'utf8')
+}
 /** Import/require of the `ai` package itself, not ordinary words containing "ai". */
 const AI_IMPORT = /(?:\bfrom\s*['"]ai['"]|\brequire\(\s*['"]ai['"]\s*\))/
 

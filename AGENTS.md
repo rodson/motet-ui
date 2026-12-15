@@ -10,7 +10,7 @@
 
 | Path | What lives there |
 | --- | --- |
-| `packages/motet-ui/src/` | The library: `components/{foundation,ai,console}/`, group barrels (`foundation.ts`, `ai.ts`, `console.ts`), `index.ts`, `styles.css`, plus the optional `ai-sdk.ts` barrel and its `adapters/ai-sdk/` mapper (not re-exported by `index.ts`). |
+| `packages/motet-ui/src/` | The library: `components/{foundation,ai,console}/`, group barrels (`foundation.ts`, `ai.ts`, `console.ts`), `index.ts`, `styles.css`, plus the optional `ai-sdk.ts` barrel and its `adapters/ai-sdk/` mapper (not re-exported by `index.ts`). The adapter's declaration file references `./ai.js` for `ChatMessagePart` / `ToolCallData` types; keep its type imports local so the core entries never depend on `ai`. |
 | `apps/docs/` | Next.js 16 + Fumadocs static export (`output: 'export'`, basePath `/motet-ui`). `content/en/` and `content/zh/` hold MDX; `components/` holds previews; `lib/install.ts` owns install commands; `tests/` is vitest; `scripts/check-export.mjs` is the postbuild check. |
 | `apps/docs/public/` | Files copied into `out/` by the export: `r/` (shadcn registry JSON), `index.html` (the `/` → `./en/` redirect), `llms.txt`. |
 | `registry/` | `build.mjs` generates 50 registry items + `r/registry.json` from library source; `apps/docs/scripts/sync-registry.mjs` copies them to `apps/docs/public/r/`. |

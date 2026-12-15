@@ -331,8 +331,8 @@ describe('blocks, changelog and contributing', () => {
 
 describe('AI SDK adapter guide', () => {
   const NOTICE = {
-    en: 'The adapter does not map `data-*` parts',
-    zh: '适配器不映射 `data-*` 片段',
+    en: 'The adapter drops `data-*` parts unless you pass `mapData`',
+    zh: '适配器默认丢弃 `data-*` 片段，传入 `mapData` 才会'
   } as const
 
   it.each(LANGS)('%s tells hosts that the adapter drops data parts', (lang) => {

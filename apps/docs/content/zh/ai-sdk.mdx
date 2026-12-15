@@ -51,10 +51,11 @@ export { toMotetParts, toToolCall, type ChatUIMessage }
 | --- | --- |
 | `toolKinds` | 工具名到 `kind` 的映射，或 `(name) => kind` 回调；没有匹配时回落到 `'api'` |
 | `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
+| `mapData` | 把 `data-*` 片段转成 `{ type: 'data' }` 片段供 `renderData` 使用的回调；不传时这些片段被忽略 |
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
 - 引用来源在末尾合并成一个 `sources` 片段，ChatMessage 只在回答下方显示一次。
-- 适配器不映射 `data-*` 片段；需要显示时，请在你自己的包装函数（或对结果做后处理）里加上 `{ type: 'data' }` 片段，并传入 `renderData`。
+- 适配器默认丢弃 `data-*` 片段，传入 `mapData` 才会把它转成 `{ type: 'data' }` 片段，交给你的 `renderData` 渲染。
 - 推理时长来自消息元数据，由下文的[路由处理函数](#route)填入。
 
 ## 渲染对话 [#chat]
@@ -66,6 +67,7 @@ import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
 import { useState } from 'react'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
+import { options } from '@/lib/motet-ai-sdk'
 
 export function Chat() {
   const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
@@ -93,7 +95,7 @@ export function Chat() {
                 key={message.id}
                 id={message.id}
                 role={message.role === 'user' ? 'user' : 'assistant'}
-                parts={toMotetParts(message)}
+                parts={toMotetParts(message, options)}
                 streaming={busy && message.role === 'assistant' && message.id === last?.id}
                 onRegenerate={() => void regenerate({ messageId: message.id })}
               />
