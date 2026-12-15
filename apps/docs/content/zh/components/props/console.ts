@@ -74,7 +74,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'pageSize', type: 'number', description: '每页条数，用于计算范围。' },
   ],
   Select: [
-    { name: 'options', type: 'SelectOption[]', required: true, description: '选项，每项为 `{ value, label, meta? }`。' },
+    { name: 'options', type: 'SelectOption[]', required: true, description: '选项，每项为 `{ value, label, meta?, disabled? }`。`disabled` 的选项仍显示但不可选。' },
     { name: 'label', type: 'string', description: '可见标签，与按钮关联，也作为列表框的名称。' },
     { name: 'value', type: 'string', description: '当前选中的选项值，用于受控模式。' },
     { name: 'defaultValue', type: 'string', description: '非受控时的初始值。默认为空，此时显示占位文字。' },

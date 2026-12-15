@@ -55,10 +55,10 @@ const regions: SelectOption[] = [
 
 - 触发器是带 `aria-haspopup="listbox"` 和 `aria-expanded` 的 `<button>`，打开时还有 `aria-controls`。`label` 会渲染一个与之关联的 `<label>`，因此按钮的名称就是这个标签。
 - Enter 和 Space（原生点击）可切换菜单。在关闭状态的按钮上按 ↓ 或 ↑ 会打开菜单，并高亮当前选项（没有则是第一项）。
-- 打开时，焦点移到列表框（`role="listbox"`，名称来自 `label`，没有标签时来自 `placeholder`）。高亮的选项通过 `aria-activedescendant` 暴露；选项是 `role="option"`，已选中的带 `aria-selected`。
-- 在列表中：↓ 和 ↑ 移动并循环；Home 和 End 跳到第一项和最后一项；Enter 或 Space 选中并关闭，焦点回到按钮上。鼠标悬停某个选项会高亮它。
+- 打开时，焦点移到列表框（`role="listbox"`，名称来自 `label`，没有标签时来自 `placeholder`）。高亮的选项通过 `aria-activedescendant` 暴露；选项是 `role="option"`，已选中的带 `aria-selected`。`disabled` 的选项带 `aria-disabled`，仍留在列表中但不会被高亮；全部禁用时没有 `aria-activedescendant`。
+- 在列表中：↓ 和 ↑ 在可用选项间移动并循环；Home 和 End 跳到第一个和最后一个可用选项；Enter 或 Space 选中并关闭，焦点回到按钮上。鼠标悬停可用选项会高亮它。
 - Escape 会关闭菜单并把焦点还给按钮。Tab 会关闭菜单并把焦点还给按钮，之后浏览器再移向下一个可聚焦元素。点击外部会关闭菜单，但不会移动焦点。
-- 没有按字母跳转：输入字母不会跳到对应选项。选项不能被禁用，也不能分组。
+- 没有按字母跳转：输入字母不会跳到对应选项。选项可用 `disabled` 禁用，但不能分组。
 - `disabled` 的 Select 就是一个被禁用的 `<button>`：无法聚焦，也无法打开。
 - 对勾和下拉箭头图标为 `aria-hidden`。
 

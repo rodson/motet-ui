@@ -24,6 +24,22 @@ export interface SelectOption {
   value: string
   label: string
   meta?: string
+  /** Shown but not selectable, and skipped by keyboard navigation. */
+  disabled?: boolean
+}
+
+/** Indices the reader can actually choose, in list order. */
+function enabledIndices(options: SelectOption[]): number[] {
+  return options.flatMap((option, index) => (option.disabled ? [] : [index]))
+}
+
+/** Next enabled index after (or before) `current`, wrapping around. -1 if none. */
+function stepEnabled(options: SelectOption[], current: number, direction: 1 | -1): number {
+  const enabled = enabledIndices(options)
+  if (enabled.length === 0) return -1
+  const position = enabled.indexOf(current)
+  if (position === -1) return direction === 1 ? enabled[0] : enabled[enabled.length - 1]
+  return enabled[(position + direction + enabled.length) % enabled.length]
 }
 
 export interface SelectProps
@@ -78,10 +94,11 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
 
   const selectedIndex = options.findIndex((o) => o.value === value)
   const selected = selectedIndex >= 0 ? options[selectedIndex] : undefined
+  const enabled = enabledIndices(options)
 
   const openMenu = () => {
     if (disabled) return
-    setActiveIndex(Math.max(selectedIndex, 0))
+    setActiveIndex(selectedIndex >= 0 && !selected?.disabled ? selectedIndex : (enabled[0] ?? -1))
     setOpen(true)
   }
   const closeMenu = (restoreFocus = true) => {
@@ -90,7 +107,8 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
   }
   const choose = (index: number) => {
     const option = options[index]
-    if (option) setValue(option.value)
+    if (!option || option.disabled) return
+    setValue(option.value)
     closeMenu()
   }
 
@@ -99,7 +117,7 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
   useOutsideClick([triggerRef, menuRef], () => closeMenu(false), open)
 
   useEffect(() => {
-    if (open) scrollOptionIntoView(optionId(activeIndex))
+    if (open && activeIndex >= 0) scrollOptionIntoView(optionId(activeIndex))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, activeIndex])
 
@@ -112,23 +130,22 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
   }
 
   const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const last = options.length - 1
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault()
-        setActiveIndex((i) => (i >= last ? 0 : i + 1))
+        setActiveIndex((i) => stepEnabled(options, i, 1))
         break
       case 'ArrowUp':
         event.preventDefault()
-        setActiveIndex((i) => (i <= 0 ? last : i - 1))
+        setActiveIndex((i) => stepEnabled(options, i, -1))
         break
       case 'Home':
         event.preventDefault()
-        setActiveIndex(0)
+        setActiveIndex(enabled[0] ?? -1)
         break
       case 'End':
         event.preventDefault()
-        setActiveIndex(last)
+        setActiveIndex(enabled[enabled.length - 1] ?? -1)
         break
       case 'Enter':
       case ' ':
@@ -199,26 +216,31 @@ export const Select = forwardRef<HTMLDivElement, SelectProps>(function Select(
               role="listbox"
               tabIndex={-1}
               aria-label={label ?? placeholder}
-              aria-activedescendant={options.length ? optionId(activeIndex) : undefined}
+              aria-activedescendant={activeIndex >= 0 ? optionId(activeIndex) : undefined}
               onKeyDown={handleListKeyDown}
               className="flex flex-col focus-visible:outline-none"
             >
               {options.map((opt, index) => {
                 const isSelected = opt.value === value
+                const isDisabled = opt.disabled === true
                 return (
                   <div
                     key={opt.value}
                     id={optionId(index)}
                     role="option"
                     aria-selected={isSelected}
+                    aria-disabled={isDisabled || undefined}
                     onClick={() => choose(index)}
-                    onMouseMove={() => index !== activeIndex && setActiveIndex(index)}
+                    onMouseMove={() => !isDisabled && index !== activeIndex && setActiveIndex(index)}
                     className={cn(
-                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors cursor-pointer',
+                      'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] transition-colors',
+                      isDisabled
+                        ? 'cursor-not-allowed text-[var(--mt-text-tertiary)]'
+                        : 'cursor-pointer',
                       isSelected
                         ? 'bg-[var(--mt-bg-hover)] text-[var(--mt-text-primary)] font-medium'
-                        : 'text-[var(--mt-text-secondary)]',
-                      !isSelected && index === activeIndex && 'bg-[var(--mt-bg-elevated)] text-[var(--mt-text-primary)]',
+                        : !isDisabled && 'text-[var(--mt-text-secondary)]',
+                      !isSelected && !isDisabled && index === activeIndex && 'bg-[var(--mt-bg-elevated)] text-[var(--mt-text-primary)]',
                     )}
                   >
                     <span className="truncate">{opt.label}</span>

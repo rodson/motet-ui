@@ -55,10 +55,10 @@ The registry item also installs the small `portal`, `position`, `scroll-into-vie
 
 - The trigger is a `<button>` with `aria-haspopup="listbox"` and `aria-expanded`, plus `aria-controls` while open. `label` renders a `<label>` tied to it, so the button is named by the label.
 - Enter and Space (a native click) toggle the menu. Arrow Down and Arrow Up on the closed button open it with the selected option, or the first, highlighted.
-- When it opens, focus moves to the listbox (`role="listbox"`, named by `label`, or by `placeholder` when there is no label). The highlighted option is exposed with `aria-activedescendant`; options are `role="option"` with `aria-selected` on the chosen one.
-- In the list: Arrow Down and Arrow Up move and wrap around; Home and End jump to the first and last; Enter or Space choose and close, and put focus back on the button. Hovering an option highlights it.
+- When it opens, focus moves to the listbox (`role="listbox"`, named by `label`, or by `placeholder` when there is no label). The highlighted option is exposed with `aria-activedescendant`; options are `role="option"` with `aria-selected` on the chosen one. A `disabled` option carries `aria-disabled` and stays in the list but is never highlighted; with every option disabled there is no `aria-activedescendant`.
+- In the list: Arrow Down and Arrow Up move and wrap around the enabled options; Home and End jump to the first and last enabled option; Enter or Space choose and close, and put focus back on the button. Hovering an enabled option highlights it.
 - Escape closes and returns focus to the button. Tab closes it, returns focus to the button, and the browser then moves on to the next tabbable element. A click outside closes it without moving focus.
-- There is no type-ahead: typing a letter does not jump to an option. Options cannot be disabled and cannot be grouped.
+- There is no type-ahead: typing a letter does not jump to an option. Options can be disabled with `disabled`, but cannot be grouped.
 - A `disabled` select is a disabled `<button>`: it cannot be focused or opened.
 - The check mark and chevron are `aria-hidden`.
 

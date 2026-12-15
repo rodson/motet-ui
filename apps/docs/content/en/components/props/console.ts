@@ -74,7 +74,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'pageSize', type: 'number', description: 'Items per page, used for the range.' },
   ],
   Select: [
-    { name: 'options', type: 'SelectOption[]', required: true, description: 'The choices, each `{ value, label, meta? }`.' },
+    { name: 'options', type: 'SelectOption[]', required: true, description: 'The choices, each `{ value, label, meta?, disabled? }`. A `disabled` option stays visible but cannot be chosen.' },
     { name: 'label', type: 'string', description: 'A visible label, linked to the button. Also names the listbox.' },
     { name: 'value', type: 'string', description: 'Selected option value, for controlled use.' },
     { name: 'defaultValue', type: 'string', description: 'Initial value when uncontrolled. Empty by default, which shows the placeholder.' },

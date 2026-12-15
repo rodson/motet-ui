@@ -232,6 +232,61 @@ describe('Select', () => {
     const { container } = render(<Select label="Region" options={options} />)
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  const gated = [
+    { value: 'a', label: 'Alpha', disabled: true },
+    { value: 'b', label: 'Beta' },
+    { value: 'c', label: 'Gamma', disabled: true },
+    { value: 'd', label: 'Delta' },
+  ]
+
+  it('keeps disabled options visible but unselectable', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<Select label="Region" options={gated} onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: /Region/ }))
+    const list = await screen.findByRole('listbox')
+    const opts = screen.getAllByRole('option')
+    expect(opts[0]).toHaveAttribute('aria-disabled', 'true')
+    expect(opts[2]).toHaveAttribute('aria-disabled', 'true')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[1]!.id)
+
+    await user.click(opts[0]!)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    await user.keyboard('{Enter}')
+    expect(onChange).toHaveBeenCalledWith('b')
+  })
+
+  it('skips disabled options in keyboard navigation', async () => {
+    const user = userEvent.setup()
+    render(<Select label="Region" options={gated} />)
+    await user.click(screen.getByRole('button', { name: /Region/ }))
+    const list = await screen.findByRole('listbox')
+    const opts = screen.getAllByRole('option')
+    await user.keyboard('{Home}')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[1]!.id)
+    await user.keyboard('{ArrowDown}')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[3]!.id)
+    await user.keyboard('{ArrowDown}')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[1]!.id)
+    await user.keyboard('{ArrowUp}')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[3]!.id)
+    await user.keyboard('{End}')
+    expect(list).toHaveAttribute('aria-activedescendant', opts[3]!.id)
+  })
+
+  it('has no active option when every option is disabled', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const allDisabled = gated.map((option) => ({ ...option, disabled: true }))
+    render(<Select label="Region" options={allDisabled} onChange={onChange} />)
+    await user.click(screen.getByRole('button', { name: /Region/ }))
+    const list = await screen.findByRole('listbox')
+    expect(list).not.toHaveAttribute('aria-activedescendant')
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onChange).not.toHaveBeenCalled()
+  })
 })
 
 describe('Pagination', () => {
