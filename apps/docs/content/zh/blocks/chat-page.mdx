@@ -50,4 +50,4 @@ npx shadcn@latest add \
 
 ## 说明 [#notes]
 
-对话和回复都是写在文件里的，这样页面不需要后端。在你的应用里，`turns` 来自你的状态仓库，流式文本来自你的 SDK：如何把数据流接到 `ChatMessage`，请见 [AI SDK](../ai-sdk.mdx)。消息文本使用默认渲染器，它只保留换行；需要渲染 Markdown 时，请传入 `renderText`。
+对话和回复都是写在文件里的，这样页面不需要后端。在你的应用里，`turns` 来自你的状态仓库，流式文本来自你的 SDK：如何把数据流接到 `ChatMessage`，请见 [AI SDK](../ai-sdk.mdx)。助手文本默认按 Markdown 渲染，所以回复可以在流式到达时带着列表、链接和围栏代码；想换成自己的渲染器或要回纯文本，传入 `renderText` 即可。

@@ -41,7 +41,7 @@ const parts: ChatMessagePart[] = [
 
 The part types are `text`, `reasoning`, `tool`, `process`, `sources`, `code`, `file` and `data`. A `process` part renders a `ProcessTimeline`: the whole turn's steps in one collapsible block. A user message shows only its `text` and `file` parts; use `content="…"` for the common one-string case.
 
-Text is rendered as plain text with line breaks kept. To render Markdown, pass `renderText`. To render something the library has no part for, send a `data` part and draw it in `renderData`.
+Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles. To render something the library has no part for, send a `data` part and draw it in `renderData`.
 
 ## Variants [#variants]
 
@@ -73,6 +73,6 @@ While `streaming` is true the last text part gets a cursor, the avatar glyph spi
 
 The action labels, the sources toggle ("3 sources") and the tool card's "Arguments", "Output" and "Waiting for result…" text are English and fixed here. The reasoning label can be replaced with `reasoningLabels`, and the process header's labels with `processLabels`. `ChatMessage` does not forward `labels` to the tool card, so to localize a tool card render it yourself: send a `data` part and return `<ToolCallCard labels={…} />` from `renderData`.
 
-`renderStepDetail` is forwarded to the process block's `renderDetail`, so thinking-step bodies can use the same Markdown renderer as `renderText`; returning nothing keeps the plain-text body.
+`renderStepDetail` is forwarded to the process block's `renderDetail`. The built-in Markdown covers text parts only, so thinking-step bodies stay plain text, with their line breaks; return your own Markdown from `renderStepDetail` to format them the same way.
 
 A `reasoning` part with no `steps` shows its `text` as a single step. A reasoning part without `durationSeconds` is treated as unknown duration and its label reads "Thought".

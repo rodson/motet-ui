@@ -17,7 +17,7 @@ import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previe
 
 | AI SDK 片段                           | Motet 片段                           | 渲染组件                         |
 | ------------------------------------- | ------------------------------------ | -------------------------------- |
-| `text`                                | `{ type: 'text' }`                   | `renderText`，默认渲染为纯文本   |
+| `text`                                | `{ type: 'text' }`                   | 默认 Markdown（`renderText`）    |
 | `reasoning`                           | `{ type: 'reasoning' }`              | `ThinkingAccordion`              |
 | `tool-<name>`、`dynamic-tool`         | `{ type: 'tool' }`                   | `ToolCallCard`                   |
 | `reasoning` 与 `tool-<name>`、`dynamic-tool` | 合并为一个 `{ type: 'process' }` | `ProcessTimeline`                |
@@ -118,7 +118,7 @@ export function Chat() {
 }
 ```
 
-- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本片段后显示光标，并在这一轮结束之前暂不显示操作栏、代码块和引用来源。
+- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本分段的末尾显示光标，并在这一轮结束之前暂不显示操作栏和引用来源。
 - 每条消息都有自己的重新生成（Regenerate）操作，会以该消息的 id 调用 `regenerate`。
 - 输入框里的模式开关由你自己定义，这里通过请求体传给路由。
 
@@ -153,45 +153,37 @@ export async function POST(req: Request) {
 - 只有设置了 `sendSources: true` 才会产生 `source-url` 片段；推理默认就会发送。
 - AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，折叠面板只显示 "Thought"，不带时长；有了它，则显示 "Thought for 12s"。
 
-## 用 renderText 渲染 Markdown [#render-text]
+## Markdown 与 renderText [#render-text]
 
-Motet 不内置 Markdown 渲染器：文本片段经由 `renderText` 渲染，你可以接入自己已经在用的方案。使用 `react-markdown` 时，可以把围栏代码块交给 Motet 的 `CodeBlock`：
+助手消息的文本分段默认按 Markdown 渲染，不需要额外配置。`ChatMessage` 通过 `renderText` 渲染它们，默认值就是内置渲染器：`react-markdown` 加 `remark-gfm`，作为 `motet-ui` 的依赖安装，样式来自组件样式表里的 `.motet-markdown`。
 
-```tsx title="components/markdown.tsx"
-import { CodeBlock, type ChatMessagePart } from 'motet-ui'
-import { isValidElement, type ReactNode } from 'react'
-import Markdown from 'react-markdown'
+- 围栏代码块交给 `CodeBlock`，围栏上的语言标记就是它的 `language`，不设置 `filename`。
+- 表格、任务列表、删除线和自动链接来自 GFM。原始 HTML 不会被解析，文本里的标签按文本显示。
+- 单个换行会保留：模型常常一行写一个想法，而普通 Markdown 规则会把它折成一个空格。
+- 链接是普通的 `<a>`，在当前标签页打开。
+- 用户消息仍然按纯文本渲染，换行照旧保留。
 
-type TextPart = Extract<ChatMessagePart, { type: 'text' }>
+要自己绘制文本分段，就传入 `renderText`。它会同时接管用户与助手两种角色，怎么排版都由你决定：
 
-/** Pass as `renderText` to ChatMessage. */
-export function renderMarkdown(part: TextPart) {
-  return (
-    <div className="markdown">
-      <Markdown
-        components={{
-          // A fenced block arrives as <pre><code class="language-ts">…</code></pre>:
-          // hand it to Motet's CodeBlock instead.
-          pre({ children }) {
-            const code = isValidElement<{ className?: string; children?: ReactNode }>(children)
-              ? children.props
-              : undefined
-            const language = /language-([\w-]+)/.exec(code?.className ?? '')?.[1] ?? 'text'
-            return <CodeBlock code={String(code?.children ?? '').replace(/\n$/, '')} language={language} />
-          },
-        }}
-      >
-        {part.text}
-      </Markdown>
-    </div>
-  )
-}
+```tsx title="components/chat.tsx"
+import { ChatMessage } from 'motet-ui'
+
+<ChatMessage id={id} role={role} parts={parts} renderText={(part) => <YourRenderer text={part.text} />} />
 ```
 
-然后在 `components/chat.tsx` 的 `ChatMessage` 上加上 `renderText={renderMarkdown}`。
+想回到以前所有分段共用的纯文本，就在 `renderText` 里自己返回它：
 
-- ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。
-- 和 Tailwind 的 preflight 一样，Motet 的 reset 会去掉根元素内列表的项目符号和标题字号，所以 `.markdown` 容器的样式需要你自己写，比如使用 Tailwind Typography 的 `prose` 类。
+```tsx title="components/chat.tsx"
+<ChatMessage
+  id={id}
+  role={role}
+  parts={parts}
+  renderText={(part) => <span className="whitespace-pre-line">{part.text}</span>}
+/>
+```
+
+- ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。使用默认渲染器时，光标紧接在最后一块内容的行内末尾，所以一段还没写完的文字会从光标处继续，而不是换到光标下方。
+- 回复流式输出时，代码块不会被暂缓显示：内置渲染器始终把它作为 `CodeBlock` 渲染，带复制按钮和语言头部。
 
 ## 流式文本 [#streaming]
 

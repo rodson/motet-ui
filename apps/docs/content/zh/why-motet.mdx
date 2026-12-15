@@ -24,20 +24,20 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 
 - **两半来自同一个依赖**，共用 `--mt-*` 令牌、字号层级、动效和键盘规则，样式限定在 `.motet` 内。
 - **核心不需要适配包。** [可选的 `motet-ui/ai-sdk` 入口](./ai-sdk.mdx#mapper)提供 `toMotetParts` / `toToolCall`，宿主自行安装 `ai`（optional peer）；Motet 不发网络请求，核心不依赖 AI SDK。
-- **换来的限制**：没有聊天运行时，不内置 Markdown 渲染器，也不管消息持久化和 agent 状态。这些分别交给你的聊天运行时、传入的 `renderText` 插槽和你自己的存储。参见[什么时候不该用](#when-not)。
+- **换来的限制**：没有聊天运行时，不负责消息持久化和 agent 状态，也不为你自己编排的页面提供 Markdown——那是文档工具的事。这些分别交给你的聊天运行时、你自己的存储，以及回复需要内置渲染器以外的方案时的 `renderText` 插槽。参见[什么时候不该用](#when-not)。
 
 ## 具体差异 [#differences]
 
 - **样式作用域与覆盖顺序有明确定义。** 所有规则都在 `.motet` 下。基础样式位于工具类之下的层，所以 `className="p-10"` 生效；状态样式（`hover:`、`focus-within:`、`disabled:`…）在工具类之上，对 `className` 所在元素写同一变体即可替换。[主题](./theming.mdx)一页解释了各层。
 - **两套主题，一组令牌。** Paper 与 Obsidian 是同一组 `--mt-*` 变量的不同取值，可按 Motet 根元素分别选择；shadcn 方式下主题跟随应用的 `.dark` 类名。
-- **渲染器由你决定。** 文本通过 `renderText` 渲染（不内置 Markdown 渲染器）。`CodeBlock` 自带常见语言的轻量分词高亮，也可用 `highlight` 插槽接入 Shiki、Prism 等已有方案。
+- **回复直接可读，默认值足够稳。** 助手文本开箱即按 Markdown（GFM）渲染，支持表格、任务列表和删除线，围栏代码块交给 `CodeBlock`，单个换行也会保留。原始 HTML 不会被解析，链接在当前标签页打开。想换渲染器时用 `renderText` 接管；`CodeBlock` 自带常见语言的轻量分词高亮，也可用 `highlight` 插槽接入 Shiki、Prism 等已有方案。
 - **两种安装方式渲染出的 DOM 相同。** 想完全拥有源码就复制，想一个样式表搞定、无需构建配置就装包。
 - **可服务端渲染，键盘可用。** 渲染时不访问 `window`，每个模块都带 `'use client'`；列表支持方向键，对话框带焦点陷阱，焦点环清晰可见。
 
 ## 什么时候不该用 [#when-not]
 
 - 你需要聊天运行时、消息持久化或 agent 状态管理——Motet 只是视图层。可以搭配一个聊天运行时或 AI SDK 的 `useChat`。
-- 你需要开箱即用的 Markdown、语法高亮、图表或虚拟滚动表格——这些通过插槽（`renderText`、`highlight`）或你自己的代码实现。`MetricCard` 只画简单柱状图；`DataTable` 在浏览器里工作，不对接服务端。
+- 你需要内置分词器之外的语言的语法高亮、图表或虚拟滚动表格——这些通过插槽（`highlight`、`renderText`）或你自己的代码实现。内置 Markdown 覆盖 GFM 文本；`MetricCard` 只画简单柱状图；`DataTable` 在浏览器里工作，不对接服务端。
 - 品牌需要彩色。配色刻意保持黑白，令牌虽可覆盖，但组件是按接近黑、接近白的表面绘制的。
 - 你用的是 Tailwind v3、React 17 或非 React 框架。[两种安装方式都不支持 v3](./getting-started.mdx)，要求 React 18 或 19，组件仅支持 React。
 - 你想要尽可能全的基础组件集合。Motet 的基础组是为了服务 AI 组和控制台组而存在的，并不是通用的基础组件库。

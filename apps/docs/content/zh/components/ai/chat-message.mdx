@@ -41,7 +41,7 @@ const parts: ChatMessagePart[] = [
 
 分段类型有 `text`、`reasoning`、`tool`、`process`、`sources`、`code`、`file` 和 `data`。`process` 分段会渲染成 `ProcessTimeline`，也就是把这一轮的所有步骤收进一个可折叠的过程块。用户消息只显示其中的 `text` 与 `file` 分段；最常见的单个字符串情形可以直接写 `content="…"`。
 
-文本按纯文本渲染，只保留换行。需要渲染 Markdown 时传入 `renderText`。库里没有对应分段的内容，可以发送 `data` 分段，再在 `renderData` 中绘制。
+助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。库里没有对应分段的内容，可以发送 `data` 分段，再在 `renderData` 中绘制。
 
 ## 变体 [#variants]
 
@@ -73,6 +73,6 @@ const parts: ChatMessagePart[] = [
 
 操作按钮的名称、来源开关（“3 sources”）以及工具卡片里的“Arguments”“Output”“Waiting for result…”都是英文且在这里不可更改。推理标签可以用 `reasoningLabels` 替换，过程块头部的标签可以用 `processLabels` 替换。`ChatMessage` 不会把 `labels` 转发给工具卡片，因此要本地化工具卡片，请自行渲染：发送一个 `data` 分段，并在 `renderData` 中返回 `<ToolCallCard labels={…} />`。
 
-`renderStepDetail` 会转发给过程块的 `renderDetail`，让思考步骤的主体复用 `renderText` 的 Markdown 渲染器；返回空值时保留纯文本主体。
+`renderStepDetail` 会转发给过程块的 `renderDetail`。内置 Markdown 只覆盖文本分段，思考步骤的主体仍是纯文本，换行照旧保留；想让它们也按 Markdown 排版，请从 `renderStepDetail` 返回你自己的渲染结果。
 
 没有 `steps` 的 `reasoning` 分段会把它的 `text` 显示为一个步骤。没有 `durationSeconds` 的推理分段会被视为耗时未知，标签显示为“Thought”。

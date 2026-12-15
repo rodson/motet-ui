@@ -50,4 +50,4 @@ The shadcn command also brings in the components these depend on, such as `code-
 
 ## Notes [#notes]
 
-The thread and the reply are made up in the file so the page needs no backend. In your app, `turns` come from your store and the streamed text from your SDK: see [AI SDK](../ai-sdk.mdx) for wiring a stream to `ChatMessage`. The message text uses the default renderer, which keeps line breaks only; pass `renderText` to render Markdown.
+The thread and the reply are made up in the file so the page needs no backend. In your app, `turns` come from your store and the streamed text from your SDK: see [AI SDK](../ai-sdk.mdx) for wiring a stream to `ChatMessage`. Assistant text is rendered as Markdown by default, so a reply can carry lists, links and fenced code as it streams; pass `renderText` to use a renderer of your own or to get plain text back.

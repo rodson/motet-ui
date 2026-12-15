@@ -17,7 +17,7 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 
 | AI SDK part                                 | Motet part                       | Rendered by                          |
 | ------------------------------------------- | -------------------------------- | ------------------------------------ |
-| `text`                                      | `{ type: 'text' }`               | `renderText`, plain text by default  |
+| `text`                                      | `{ type: 'text' }`               | Markdown by default (`renderText`)   |
 | `reasoning`                                 | `{ type: 'reasoning' }`          | `ThinkingAccordion`                  |
 | `tool-<name>`, `dynamic-tool`               | `{ type: 'tool' }`               | `ToolCallCard`                       |
 | `reasoning` and `tool-<name>`, `dynamic-tool` | one `{ type: 'process' }`        | `ProcessTimeline`                    |
@@ -118,7 +118,7 @@ export function Chat() {
 }
 ```
 
-- `streaming` goes on the last assistant message while `status` is `submitted` or `streaming`. It puts the cursor after the last text part and holds back the action bar, code blocks and sources until the turn is done.
+- `streaming` goes on the last assistant message while `status` is `submitted` or `streaming`. It puts the cursor at the end of the last text part and holds back the action bar and sources until the turn is done.
 - Each message has its own Regenerate action, which calls `regenerate` with that message's id.
 - The composer's mode chips are yours to define. Here they travel to the route in the request body.
 
@@ -153,45 +153,37 @@ export async function POST(req: Request) {
 - `sendSources: true` is what produces `source-url` parts; reasoning is sent by default.
 - AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the accordion reads just "Thought", with no time; with it, "Thought for 12s".
 
-## Markdown with renderText [#render-text]
+## Markdown and renderText [#render-text]
 
-Motet ships no Markdown renderer: text parts go through `renderText`, so you plug in the one you already use. With `react-markdown`, fenced code can go to Motet's `CodeBlock`:
+Assistant text parts are Markdown by default, so nothing has to be wired up. `ChatMessage` renders them through `renderText`, whose default is a built-in renderer: `react-markdown` with `remark-gfm`, shipped as a dependency of `motet-ui`, styled by `.motet-markdown` in the component's stylesheet.
 
-```tsx title="components/markdown.tsx"
-import { CodeBlock, type ChatMessagePart } from 'motet-ui'
-import { isValidElement, type ReactNode } from 'react'
-import Markdown from 'react-markdown'
+- Fenced code goes to `CodeBlock`, with the fence's language tag as `language` and no filename.
+- Tables, task lists, strikethrough and autolinks come from GFM. Raw HTML is not parsed, so a tag in the text shows as text.
+- Single newlines survive: models write one line per thought, and plain Markdown would otherwise fold them into a space.
+- Links open in the same tab, as a plain `<a>`.
+- User messages stay plain text, with their line breaks kept.
 
-type TextPart = Extract<ChatMessagePart, { type: 'text' }>
+To draw text parts yourself, pass `renderText`. It takes over both roles, so your renderer is used for user turns as well as assistant ones:
 
-/** Pass as `renderText` to ChatMessage. */
-export function renderMarkdown(part: TextPart) {
-  return (
-    <div className="markdown">
-      <Markdown
-        components={{
-          // A fenced block arrives as <pre><code class="language-ts">…</code></pre>:
-          // hand it to Motet's CodeBlock instead.
-          pre({ children }) {
-            const code = isValidElement<{ className?: string; children?: ReactNode }>(children)
-              ? children.props
-              : undefined
-            const language = /language-([\w-]+)/.exec(code?.className ?? '')?.[1] ?? 'text'
-            return <CodeBlock code={String(code?.children ?? '').replace(/\n$/, '')} language={language} />
-          },
-        }}
-      >
-        {part.text}
-      </Markdown>
-    </div>
-  )
-}
+```tsx title="components/chat.tsx"
+import { ChatMessage } from 'motet-ui'
+
+<ChatMessage id={id} role={role} parts={parts} renderText={(part) => <YourRenderer text={part.text} />} />
 ```
 
-Then add `renderText={renderMarkdown}` to the `ChatMessage` in `components/chat.tsx`.
+To go back to the plain text every part used to get, return it from `renderText` yourself:
 
-- ChatMessage puts the streaming cursor after whatever `renderText` returns.
-- Motet's reset strips list bullets and heading sizes inside the root, as Tailwind's preflight does, so style the `.markdown` container yourself, for example with Tailwind Typography's `prose` classes.
+```tsx title="components/chat.tsx"
+<ChatMessage
+  id={id}
+  role={role}
+  parts={parts}
+  renderText={(part) => <span className="whitespace-pre-line">{part.text}</span>}
+/>
+```
+
+- ChatMessage puts the streaming cursor after whatever `renderText` returns. With the default it sits inline at the end of the last block, so a half-streamed paragraph grows from the cursor rather than below it.
+- Code blocks are not held back while the reply streams: the built-in renderer keeps each one as `CodeBlock`, with its Copy button and language header.
 
 ## Streaming text [#streaming]
 
