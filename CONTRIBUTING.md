@@ -52,7 +52,7 @@ The version PR runs the same CI checks, and `apps/docs/tests/changelog.test.tsx`
 
 1. Add the new section to the root `CHANGELOG.md`, following the wording and `Added` / `Fixed` sections of the changesets-generated `packages/motet-ui/CHANGELOG.md`.
 2. Update `**<version>**` in `apps/docs/content/en/changelog.mdx` and `apps/docs/content/zh/changelog.mdx`, and the `v0.x` eyebrow in `apps/docs/lib/home-copy.ts`.
-3. Update the supported version in `SECURITY.md`, the dependency in `examples/starter/package.json` and the placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
+3. Update the supported version in `SECURITY.md`, the dependency in `examples/starter/package.json` and `examples/ai-sdk-chat/package.json`, and the placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
 4. If the eyebrow changed, recapture `docs/assets/hero.png` and `apps/docs/public/og.png` (see `docs/assets/README.md`). Steps 3 and 4 have no test guarding them.
 
 ## Commits and pull requests
