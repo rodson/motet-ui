@@ -44,23 +44,15 @@ describe('responsive switches use namespaced classes', () => {
     expectNamespaced(container.querySelector('.motet-search-field'), 'motet-search-field', ['w-full'])
   })
 
-  it('ModelSelector tag', () => {
-    const { container } = render(
-      <ModelSelector models={[{ id: 'a', name: 'Alpha', description: 'd', tag: 'Fast' }]} defaultValue="a" />,
-    )
-    expectNamespaced(container.querySelector('.motet-reveal-inline-flex'), 'motet-reveal-inline-flex')
+  it('ModelSelector has no responsive utility classes', () => {
+    const { container } = render(<ModelSelector models={[{ id: 'a', name: 'Alpha' }]} defaultValue="a" />)
+    const select = container.querySelector('select')
+    expect(select).not.toBeNull()
+    expectNamespaced(select, 'rounded-full')
   })
 
   it('PromptComposer has no send hint', () => {
-    const { container } = render(
-      <PromptComposer
-        value=""
-        onChange={() => {}}
-        onSubmit={() => {}}
-        modes={{ deepSearch: false, think: false, web: false }}
-        onModesChange={() => {}}
-      />,
-    )
+    const { container } = render(<PromptComposer value="" onChange={() => {}} onSubmit={() => {}} />)
     expect(container.querySelector('.motet-reveal-inline')).toBeNull()
   })
 
