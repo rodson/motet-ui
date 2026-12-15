@@ -52,7 +52,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of all 50 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of all 51 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
 
 ## AI SDK messages
 
@@ -68,7 +68,7 @@ import { toMotetParts } from 'motet-ui/ai-sdk'
 <ChatMessage id={message.id} role="assistant" parts={toMotetParts(message)} />
 ```
 
-`toMotetParts(message, options?)` accepts `toolKinds` (a map or callback for tool icons) and `thoughtFor`; `toToolCall(part, options?)` maps one tool part. The `motet-ui/ai-sdk` entry is optional: the core entries stay free of any AI SDK dependency, so hosts can also write their own mapper. See `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). Markdown goes through `renderText`, syntax highlighting through `CodeBlock`'s `highlight` slot.
+`toMotetParts(message, options?)` accepts `toolKinds` (a map or callback for tool icons) and `thoughtFor`; `toToolCall(part, options?)` maps one tool part. The `motet-ui/ai-sdk` entry is optional: the core entries stay free of any AI SDK dependency, so hosts can also write their own mapper. See `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed; user text stays plain and `renderText` overrides both roles. Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
 
 ## Where to look up props
 

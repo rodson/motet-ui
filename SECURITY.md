@@ -20,8 +20,8 @@ You'll get an acknowledgement, and we'll agree on a fix and a disclosure timelin
 
 ## What is in scope
 
-Issues in the shipped package and docs site: unsafe handling of untrusted content in `renderText`, `renderData` or `highlight` slots, DOM injection through component props, dependency vulnerabilities, and anything in the published `dist/` output that differs from the source.
+Issues in the shipped package and docs site: unsafe handling of untrusted content in the built-in Markdown renderer or in `renderText`, `renderData` or `highlight` slots, DOM injection through component props, dependency vulnerabilities, and anything in the published `dist/` output that differs from the source.
 
 ## Out of scope
 
-Issues in the host application (key storage, API routes, authentication, CSP), or in the Markdown renderer, syntax highlighter and other libraries you pass through Motet's slots. Report those to their own maintainers.
+Issues in the host application (key storage, API routes, authentication, CSP), or in the syntax highlighter and other libraries you pass through Motet's slots. The default Markdown renderer is library code and stays in scope; a renderer you pass through `renderText` belongs to its own maintainers.

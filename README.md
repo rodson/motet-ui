@@ -67,7 +67,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - **Two halves, one kit.** Typed message parts, reasoning, tool calls and citations sit beside usage meters, data tables and API key management — one dependency, one token set and one set of keyboard rules.
 - **Stays out of your CSS.** Every rule is scoped to `.motet`. Base styles sit below your utilities, so `className` wins; hover and focus styles give way to the same variant on the element `className` reaches. Works with plain CSS or Tailwind v4.
 - **Pick how you own it.** Install the compiled package with one stylesheet (no Tailwind required), or copy the source in with the shadcn CLI and edit it like your own code. Both render the same DOM.
-- **Your renderers, not ours.** No Markdown renderer is bundled: pass yours to `renderText`. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
+- **Replies that read like replies.** Assistant text is Markdown with GFM out of the box: fenced code goes to `CodeBlock`, tables, task lists and strikethrough work, and single newlines survive; user text stays plain. `renderText` takes over both roles when you want a renderer of your own. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
 - **Server-rendered, keyboard-ready.** Every component renders without touching `window`, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
 
 [Scope, boundaries and when Motet is the wrong choice →](https://rodson.github.io/motet-ui/en/docs/why-motet/)
@@ -132,7 +132,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
 - A `ChatMessage` is built from typed parts, like the AI SDK's UI messages; the optional `motet-ui/ai-sdk` adapter maps `useChat` messages in one import. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
-- No Markdown renderer is bundled: pass yours through the `renderText` slot. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
+- Assistant text is Markdown (GFM) by default, rendered by a built-in `react-markdown` + `remark-gfm` module; user text stays plain and `renderText` overrides both. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
 - Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.
 - Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.
