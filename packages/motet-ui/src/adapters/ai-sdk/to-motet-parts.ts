@@ -54,7 +54,9 @@ function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
         ? 'done'
         : part.state === 'output-error' || part.state === 'output-denied'
           ? 'error'
-          : 'running',
+          : part.state === 'input-streaming'
+            ? 'running'
+            : 'done',
   }
 }
 
@@ -92,7 +94,11 @@ export function toMotetParts<METADATA = unknown>(
   if (steps.length > 0) {
     parts.unshift({
       type: 'process',
-      status: steps.some((step) => step.status === 'running') ? 'running' : 'done',
+      // Only a streaming reasoning part is live; other tool states rest as done once the
+      // stream ends, and the host's `streaming` flag carries the live state.
+      status: message.parts.some((p) => p.type === 'reasoning' && p.state === 'streaming')
+        ? 'running'
+        : 'done',
       durationSeconds: options.thoughtFor ?? readThoughtFor(message.metadata) ?? null,
       steps,
     })

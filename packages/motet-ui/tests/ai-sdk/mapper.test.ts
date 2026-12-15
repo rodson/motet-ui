@@ -89,7 +89,7 @@ describe('toMotetParts', () => {
       ['f', 'command', 'done'],
       ['g', 'tool', 'error'],
       ['h', 'tool', 'error'],
-      ['i', 'tool', 'running'],
+      ['i', 'tool', 'done'],
     ])
     expect(process.steps[1]).toMatchObject({
       label: 'searchDocs',
@@ -119,8 +119,22 @@ describe('toMotetParts', () => {
       return first.type === 'process' ? first.status : undefined
     }
     expect(status({ type: 'reasoning', text: 'x', state: 'streaming' })).toBe('running')
-    expect(status(toolPart('input-streaming'))).toBe('running')
+    expect(status({ type: 'reasoning', text: 'x', state: 'streaming' }, toolPart('output-available'))).toBe(
+      'running',
+    )
     expect(status({ type: 'reasoning', text: 'x', state: 'done' }, toolPart('output-available'))).toBe('done')
+  })
+
+  it('rests non-terminal tool states as done in a finished message', () => {
+    for (const state of ['input-available', 'approval-requested', 'approval-responded'] as const) {
+      const first = toMotetParts(message(toolPart(state)))[0]
+      if (first.type !== 'process') throw new Error('expected process part')
+      expect(first.status).toBe('done')
+      expect(first.steps[0].status).toBe('done')
+    }
+    const streaming = toMotetParts(message(toolPart('input-streaming')))[0]
+    if (streaming.type !== 'process') throw new Error('expected process part')
+    expect(streaming.steps[0].status).toBe('running')
   })
 
   it('uses thoughtFor from options or metadata', () => {
