@@ -45,7 +45,7 @@ export interface ProcessTimelineProps
 }
 
 const defaultDoneLabel = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
-  durationSeconds === null
+  durationSeconds === null || !Number.isFinite(durationSeconds) || durationSeconds < 0
     ? 'Done'
     : `Worked for ${Number.isInteger(durationSeconds) ? durationSeconds : durationSeconds.toFixed(1)}s`
 

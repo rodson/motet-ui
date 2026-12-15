@@ -29,6 +29,28 @@ describe('ProcessTimeline', () => {
     expect(screen.getByRole('button').textContent).not.toMatch(/Worked for|steps?/)
   })
 
+  it('claims no duration when it is not a finite number', () => {
+    const { rerender } = render(<ProcessTimeline status="done" durationSeconds={Number.NaN} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Done')
+    expect(screen.getByRole('button').textContent).not.toMatch(/Worked for|NaN/)
+    rerender(<ProcessTimeline status="done" durationSeconds={Number.POSITIVE_INFINITY} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Done')
+    expect(screen.getByRole('button').textContent).not.toMatch(/Worked for|Infinity/)
+    rerender(<ProcessTimeline status="done" durationSeconds={Number.NEGATIVE_INFINITY} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Done')
+  })
+
+  it('claims no duration when it is negative', () => {
+    render(<ProcessTimeline status="done" durationSeconds={-3} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Done')
+    expect(screen.getByRole('button').textContent).not.toMatch(/Worked for|-3/)
+  })
+
+  it('shows a zero duration', () => {
+    render(<ProcessTimeline status="done" durationSeconds={0} steps={steps} />)
+    expect(screen.getByRole('button')).toHaveTextContent('Worked for 0s')
+  })
+
   it('shows the shimmering default label while running', () => {
     render(<ProcessTimeline status="running" durationSeconds={null} steps={steps} />)
     expect(screen.getByText('Working…')).toHaveClass('motet-text-shimmer')
