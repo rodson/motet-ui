@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "motet-ui": "^0.4.0",
+    "motet-ui": "^0.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

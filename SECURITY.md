@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 0.4.x | Yes |
-| 0.3.x | No |
+| 0.5.x | Yes |
+| 0.4.x | No |
 
 Motet is a client-side React component library. It does not run a server, store data, or handle credentials: `ApiKeyInput` is a masked input whose value belongs to the host application, and no network requests are made by the library.
 
