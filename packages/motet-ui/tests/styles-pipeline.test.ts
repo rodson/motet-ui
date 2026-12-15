@@ -470,14 +470,14 @@ describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
     const states = ruleKeys(unscoped, 'components.motet', (classes) => classes.some(isStateClass))
     const rest = ruleKeys(unscoped, 'components.motet', (classes) => !classes.some(isStateClass))
 
-    expect(states.length).toBeGreaterThan(40)
+    expect(states.length).toBeGreaterThan(25)
     expect(ruleKeys(shipped.root, 'motet-states')).toEqual(states)
     expect(ruleKeys(shipped.root, 'components.motet')).toEqual(rest)
   })
 
   it('keeps the :where(.motet) scope on moved rules', () => {
     const selectors = selectorsIn(shipped.root, 'motet-states')
-    expect(selectors.length).toBeGreaterThan(40)
+    expect(selectors.length).toBeGreaterThan(25)
     for (const selector of selectors) expect(selector).toMatch(/^:where\(\.motet\) /)
   })
 
@@ -491,20 +491,16 @@ describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
     expect(placementsOf(shipped.root, 'hover:text-[var(--mt-text-primary)]')).toEqual([
       { layer: 'motet-states', wrappers: ['media (hover: hover)'] },
     ])
-    // An opacity modifier: the plain fallback and its color-mix `@supports` twin.
-    expect(placementsOf(shipped.root, 'hover:bg-[var(--mt-bg-hover)]/60')).toEqual([
+    // A state background: hover only, inside the hover media query.
+    expect(placementsOf(shipped.root, 'hover:bg-[var(--mt-bg-hover)]')).toEqual([
       { layer: 'motet-states', wrappers: ['media (hover: hover)'] },
-      {
-        layer: 'motet-states',
-        wrappers: ['media (hover: hover)', 'supports (color: color-mix(in lab, red, red))'],
-      },
     ])
     // Button's disabled state.
     expect(placementsOf(shipped.root, 'disabled:opacity-45')).toEqual([{ layer: 'motet-states', wrappers: [] }])
   })
 
   it('keeps the purely responsive sm:grid-cols-2 in components.motet, in its media block', () => {
-    // PromptStarterGrid, SourceCitations and ToolCallCard. A host `lg:grid-cols-4`
+    // PromptStarterGrid. A host `lg:grid-cols-4`
     // in `className` keeps both classes and must win at `lg`.
     expect(placementsOf(shipped.root, 'sm:grid-cols-2')).toEqual([
       { layer: 'components.motet', wrappers: ['media (width >= 40rem)'] },

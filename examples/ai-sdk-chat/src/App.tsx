@@ -1,11 +1,9 @@
 import { useChat } from '@ai-sdk/react'
-import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
+import { ChatMessage, MotetProvider, PromptComposer } from 'motet-ui'
 import { useState } from 'react'
 import { toMotetParts } from 'motet-ui/ai-sdk'
 
 // No mode chips: this example does not implement search, thinking or web modes.
-const MODES: ComposerModes = { deepSearch: false, think: false, web: false }
-const NO_MODES = { deepSearch: false, think: false, web: false }
 
 export function App() {
   const { messages, sendMessage, status, stop, error } = useChat()
@@ -55,9 +53,6 @@ export function App() {
           onSubmit={send}
           onStop={() => void stop()}
           isStreaming={busy}
-          modes={MODES}
-          onModesChange={() => {}}
-          visibleModes={NO_MODES}
           placeholder="Ask the model anything…"
         />
       </footer>

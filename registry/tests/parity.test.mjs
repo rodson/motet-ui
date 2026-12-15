@@ -58,45 +58,27 @@ describe('parity: generated source renders the same DOM as the package', () => {
     }
   })
 
-  it('ChatMessage with text, reasoning, tool, sources, code and file parts', () => {
+  it('ChatMessage text/process parity', () => {
     const parts = [
       { type: 'text', text: 'First paragraph\nsecond line' },
       {
-        type: 'reasoning',
+        type: 'process',
         status: 'done',
         durationSeconds: 2,
         steps: [
-          { id: 's1', label: 'Check the docs', detail: 'Read the API page' },
-          { id: 's2', label: 'Compare versions' },
+          { id: 's1', kind: 'thinking', label: 'Check the docs', detail: 'Read the API page' },
+          { id: 's2', kind: 'search', label: 'Compare versions' },
+          { id: 's3', kind: 'note', label: 'Versions differ' },
         ],
       },
-      {
-        type: 'tool',
-        tool: { id: 't1', name: 'web_search', status: 'success', kind: 'search', durationMs: 120, input: 'q', output: 'ok' },
-      },
-      {
-        type: 'sources',
-        sources: [
-          { id: 'a', title: 'Alpha', url: 'https://www.example.com/a', snippet: 'First' },
-          { id: 'b', title: 'Bravo', url: 'https://example.org/b', domain: 'example.org' },
-        ],
-      },
-      { type: 'code', code: 'const answer = 42\nconsole.log(answer)', language: 'ts', filename: 'a.ts' },
-      { type: 'file', name: 'report.pdf', size: '2 MB' },
     ]
-    const everyPart = ['First paragraph', 'Thought for 2s', 'web_search', '2 sources', 'a.ts', 'report.pdf']
     const cases = [
-      [{ id: 'm1', role: 'assistant', parts, modelName: 'Motet', timestamp: '12:00' }, everyPart],
       [
-        { id: 'm2', role: 'assistant', parts, vote: 'up', onVoteChange: () => {}, onRegenerate: () => {} },
-        everyPart,
+        { id: 'm1', role: 'assistant', parts, modelName: 'Motet', timestamp: '12:00' },
+        ['First paragraph', 'Worked for 2s · 3 steps'],
       ],
       [{ id: 'm3', role: 'assistant', content: 'Streaming…', streaming: true }, ['Streaming…']],
       [{ id: 'm4', role: 'user', content: 'Hello there' }, ['Hello there']],
-      [
-        { id: 'm5', role: 'assistant', parts: [{ type: 'reasoning', status: 'thinking', text: 'Planning' }] },
-        ['Planning'],
-      ],
     ]
     for (const [props, mustContain] of cases) {
       expectParity(pkgChatMessage.ChatMessage, regChatMessage.ChatMessage, props, mustContain)

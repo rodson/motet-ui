@@ -129,7 +129,7 @@ describe('imports', () => {
     const files = Object.values(await readItems())
       .flatMap((item) => item.files ?? [])
       .filter((file) => /\bcn\(/.test(file.content))
-    expect(files.length).toBeGreaterThan(30)
+    expect(files.length).toBeGreaterThan(25)
     for (const file of files) expect(importSpecifiers(file.content), file.path).toContain('@/lib/utils')
   })
 
