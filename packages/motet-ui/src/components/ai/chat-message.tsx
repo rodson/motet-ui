@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
-import { BrandGlyph } from '../foundation/brand-glyph'
 import { Markdown } from './markdown'
 import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
@@ -36,7 +35,7 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   timestamp?: string
   /** Appends a cursor to the last text part and holds back the action bar. */
   streaming?: boolean
-  /** Replaces the default assistant glyph. */
+  /** Optional leading avatar for assistant messages. None is rendered by default. */
   avatar?: ReactNode
   /** Renders a text part. The default renders Markdown for assistant messages and plain text for user messages. */
   renderText?: (part: TextPart) => ReactNode
@@ -176,17 +175,19 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
       className={cn('flex items-start gap-3.5 motet-animate-fade-in', className)}
       {...props}
     >
-      <div
-        data-slot="avatar"
-        className={cn(
-          'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]',
-          // The 2px nudge lines the avatar up with a text part's line box.
-          // With a modelName header the first row is the 28px header itself.
-          !modelName && 'mt-0.5',
-        )}
-      >
-        {avatar ?? <BrandGlyph size={15} spinning={streaming} />}
-      </div>
+      {avatar && (
+        <div
+          data-slot="avatar"
+          className={cn(
+            'flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-primary)]',
+            // The 2px nudge lines the avatar up with a text part's line box.
+            // With a modelName header the first row is the 28px header itself.
+            !modelName && 'mt-0.5',
+          )}
+        >
+          {avatar}
+        </div>
+      )}
 
       <div className="flex-1 min-w-0 flex flex-col gap-3">
         {modelName && (

@@ -44,12 +44,10 @@ export interface ProcessTimelineProps
   renderDetail?: (step: ProcessStep) => ReactNode
 }
 
-const defaultDoneLabel = ({ durationSeconds, stepCount }: { durationSeconds: number | null; stepCount: number }) => {
-  const count = `${stepCount} ${stepCount === 1 ? 'step' : 'steps'}`
-  return durationSeconds === null
-    ? count
-    : `Worked for ${Number.isInteger(durationSeconds) ? durationSeconds : durationSeconds.toFixed(1)}s · ${count}`
-}
+const defaultDoneLabel = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
+  durationSeconds === null
+    ? 'Done'
+    : `Worked for ${Number.isInteger(durationSeconds) ? durationSeconds : durationSeconds.toFixed(1)}s`
 
 const iconClass = 'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)]'
 

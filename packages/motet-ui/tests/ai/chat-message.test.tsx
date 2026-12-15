@@ -264,14 +264,17 @@ describe('ChatMessage', () => {
     expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
   })
 
-  it('replaces the default glyph with the avatar prop', () => {
-    const { container, rerender } = render(<ChatMessage id="m" role="assistant" content="hi" />)
-    expect(container.querySelector('[data-slot="avatar"] svg')).not.toBeNull()
-    rerender(
+  it('renders no avatar column by default', () => {
+    const { container } = render(<ChatMessage id="m" role="assistant" content="hi" />)
+    expect(container.querySelector('[data-slot="avatar"]')).toBeNull()
+  })
+
+  it('still renders a host-supplied avatar', () => {
+    const { container } = render(
       <ChatMessage id="m" role="assistant" content="hi" avatar={<i data-testid="custom-avatar" />} />,
     )
+    expect(container.querySelector('[data-slot="avatar"]')).not.toBeNull()
     expect(screen.getByTestId('custom-avatar')).toBeInTheDocument()
-    expect(container.querySelector('[data-slot="avatar"] svg')).toBeNull()
   })
 
   it('renders no avatar and no actions for the user role', () => {
@@ -289,10 +292,16 @@ describe('ChatMessage', () => {
     expect(screen.getByText('10:42')).toBeInTheDocument()
   })
 
-  it('centers the model-name row on the avatar', () => {
+  it('centers the model-name row on a host-supplied avatar', () => {
     const { container } = render(
       <div className="motet">
-        <ChatMessage id="m" role="assistant" content="x" modelName="Balanced" />
+        <ChatMessage
+          id="m"
+          role="assistant"
+          content="x"
+          modelName="Balanced"
+          avatar={<i />}
+        />
       </div>,
     )
     const avatar = container.querySelector<HTMLElement>('[data-slot="avatar"]')!

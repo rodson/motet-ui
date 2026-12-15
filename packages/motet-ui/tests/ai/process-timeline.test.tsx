@@ -11,25 +11,34 @@ const steps: ProcessStep[] = [
 ]
 
 describe('ProcessTimeline', () => {
-  it('formats the done label with the duration and the step count', () => {
+  it('formats the done label with the duration only', () => {
     render(<ProcessTimeline status="done" durationSeconds={47} steps={steps} />)
-    expect(screen.getByRole('button')).toHaveTextContent('Worked for 47s · 3 steps')
+    expect(screen.getByRole('button')).toHaveTextContent('Worked for 47s')
+    expect(screen.getByRole('button').textContent).not.toMatch(/steps?/)
   })
 
   it('formats fractional durations with one decimal', () => {
     render(<ProcessTimeline status="done" durationSeconds={4.62} steps={steps} />)
-    expect(screen.getByRole('button')).toHaveTextContent('Worked for 4.6s · 3 steps')
+    expect(screen.getByRole('button')).toHaveTextContent('Worked for 4.6s')
+    expect(screen.getByRole('button').textContent).not.toMatch(/steps?/)
   })
 
   it('claims no duration when it is unknown', () => {
     render(<ProcessTimeline status="done" durationSeconds={null} steps={steps} />)
-    expect(screen.getByRole('button')).toHaveTextContent('3 steps')
-    expect(screen.getByRole('button').textContent).not.toMatch(/Worked for/)
+    expect(screen.getByRole('button')).toHaveTextContent('Done')
+    expect(screen.getByRole('button').textContent).not.toMatch(/Worked for|steps?/)
   })
 
   it('shows the shimmering default label while running', () => {
     render(<ProcessTimeline status="running" durationSeconds={null} steps={steps} />)
     expect(screen.getByText('Working…')).toHaveClass('motet-text-shimmer')
+  })
+
+  it('keeps the running spinner and shimmer', () => {
+    render(<ProcessTimeline status="running" durationSeconds={null} steps={steps} />)
+    const header = screen.getAllByRole('button')[0]!
+    expect(header.querySelector('svg.animate-spin')).not.toBeNull()
+    expect(header.querySelector('.motet-text-shimmer')).not.toBeNull()
   })
 
   it('keeps the collapse chevron next to the label', () => {
@@ -39,7 +48,7 @@ describe('ProcessTimeline', () => {
       </div>,
     )
     const header = screen.getByRole('button')
-    const label = screen.getByText('3 steps')
+    const label = screen.getByText('Done')
     const chevron = header.querySelector('svg')
 
     // jsdom has no layout, so assert the two things that decide the gap:
@@ -56,7 +65,7 @@ describe('ProcessTimeline', () => {
       </div>,
     )
     const header = screen.getByRole('button')
-    const label = screen.getByText('3 steps')
+    const label = screen.getByText('Done')
     const chevron = header.querySelector('svg')
 
     // jsdom does not apply :hover, so assert the class pair that decides which
