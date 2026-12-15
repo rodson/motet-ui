@@ -1,8 +1,11 @@
+import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { cssFromBase, cssVarsFromTokens, ensureUseClient, rewriteImports } from '../transforms.mjs'
 
 const at = (file) => `/src/${file}`
 const options = { srcDir: '/src' }
+const BASE_CSS = fileURLToPath(new URL('../../packages/motet-ui/src/styles/base.css', import.meta.url))
 
 describe('rewriteImports', () => {
   it('maps lib/utils to @/lib/utils, other libs to @/lib/motet, components to @/components/motet', () => {
@@ -171,5 +174,16 @@ describe('cssFromBase', () => {
     expect(() => cssFromBase('.foo { color: red; }')).toThrow(/\.foo/)
     expect(() => cssFromBase('.motet-x, .motet code { color: red; }')).toThrow(/\.motet-x, \.motet code/)
     expect(() => cssFromBase('.motetish { color: red; }')).toThrow(/\.motetish/)
+  })
+
+  it('ships markdown styles in the theme css', async () => {
+    // The real `base.css`, not a fixture: the guard is that the built-in
+    // renderer's styling survives into `motet-theme` for registry consumers.
+    const result = cssFromBase(await readFile(BASE_CSS, 'utf8'))
+    const shipped = result['@layer components']
+    expect(shipped['.motet-markdown']['white-space']).toBe('pre-line')
+    expect(shipped['.motet-markdown pre']['white-space']).toBe('pre')
+    expect(shipped).toHaveProperty(['.motet-markdown-streaming .motet-markdown'])
+    expect(shipped['.motet-markdown-streaming .motet-markdown']).toEqual({ display: 'contents' })
   })
 })

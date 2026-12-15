@@ -223,6 +223,33 @@ describe('shipped stylesheet', () => {
     expect(declarations).toEqual({ display: 'contents', 'background-color': 'transparent' })
   })
 
+  it('ships markdown base rules in the motet-base layer', () => {
+    // `.motet-markdown` is what the built-in renderer's root carries; the base
+    // layer is the only one `cssFromBase` copies into the registry theme, so
+    // the rules have to be standalone `.motet-*` selectors there.
+    const inBase = selectorsIn(shipped.root, 'components.motet-base')
+    expect(inBase).toContain('.motet-markdown')
+    expect(inBase).toContain('.motet-markdown p')
+    expect(inBase).toContain('.motet-markdown pre')
+    expect(inBase).toContain('.motet-markdown-streaming .motet-markdown')
+
+    const declared = (selector: string, prop: string) => {
+      let value: string | undefined
+      shipped.root.walkRules((rule) => {
+        if (layerOf(rule) !== 'components.motet-base') return
+        if (!rule.selectors.includes(selector)) return
+        rule.walkDecls(prop, (decl) => {
+          value = decl.value
+        })
+      })
+      return value
+    }
+    // Single newlines survive exactly like the old `whitespace-pre-line` text
+    // renderer did; fenced code takes its whitespace back.
+    expect(declared('.motet-markdown', 'white-space')).toBe('pre-line')
+    expect(declared('.motet-markdown pre', 'white-space')).toBe('pre')
+  })
+
   it('ships every rule inside a cascade layer and scoped to the motet root', () => {
     const unlayered: string[] = []
     const outsideRoot: string[] = []

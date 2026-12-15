@@ -98,6 +98,213 @@
   animation: motet-cursor-pulse 0.9s ease-in-out infinite;
 }
 
+/* Built-in Markdown renderer (`components/ai/markdown.tsx`).
+ *
+ * Standalone `.motet-*` selectors, never `.motet .motet-markdown …`:
+ * `registry/transforms.mjs` copies only these into the registry's
+ * `motet-theme` item, so a root-scoped form would silently drop the whole set
+ * for shadcn consumers.
+ *
+ * The text metrics match the fixed values `ChatMessage` puts on a text part,
+ * so the body looks the same inside the message and when the renderer is
+ * dropped in on its own. Colour comes from `--mt-*` tokens only.
+ *
+ * Single newlines survive: a model writes one line per thought, and plain
+ * Markdown would fold them into a space. `pre-line` keeps them (the old
+ * `whitespace-pre-line` renderer did the same) and the code rule below takes
+ * whitespace handling back. No `remark-breaks`.
+ */
+
+.motet-markdown {
+  color: var(--mt-text-primary);
+  font-size: 14.5px;
+  line-height: 1.72;
+  white-space: pre-line;
+}
+
+/* Margins sit between elements instead of around the container, so they do not
+ * add to the message's own gap. Adjacent vertical margins still collapse to
+ * one gap. */
+.motet-markdown > :first-child {
+  margin-top: 0;
+}
+.motet-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.motet-markdown p {
+  margin: 0.75em 0;
+}
+
+.motet-markdown h1,
+.motet-markdown h2,
+.motet-markdown h3,
+.motet-markdown h4,
+.motet-markdown h5,
+.motet-markdown h6 {
+  margin: 1.35em 0 0.6em;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--mt-text-primary);
+}
+
+.motet-markdown h1 {
+  font-size: 1.55em;
+}
+.motet-markdown h2 {
+  font-size: 1.32em;
+}
+.motet-markdown h3 {
+  font-size: 1.16em;
+}
+.motet-markdown h4,
+.motet-markdown h5,
+.motet-markdown h6 {
+  font-size: 1em;
+}
+
+.motet-markdown ul,
+.motet-markdown ol {
+  margin: 0.75em 0;
+  padding-left: 1.4em;
+}
+
+.motet-markdown ul {
+  list-style-type: disc;
+}
+.motet-markdown ol {
+  list-style-type: decimal;
+}
+
+.motet-markdown li {
+  margin: 0.3em 0;
+}
+.motet-markdown li > p {
+  margin: 0.3em 0;
+}
+/* A nested list belongs to the item above it, not to the paragraph gap. */
+.motet-markdown li > ul,
+.motet-markdown li > ol {
+  margin: 0.3em 0 0;
+}
+
+.motet-markdown blockquote {
+  margin: 0.9em 0;
+  padding-left: 0.9em;
+  border-left: 2px solid var(--mt-border-default);
+  color: var(--mt-text-secondary);
+}
+
+.motet-markdown a {
+  color: var(--mt-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--mt-border-strong);
+}
+.motet-markdown a:hover {
+  text-decoration-color: var(--mt-text-primary);
+}
+.motet-markdown a:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--mt-border-strong);
+}
+
+/* Inline code. `.motet-markdown pre code` drops the frame: fenced code is
+ * `CodeBlock`'s own surface, and a nested pill inside it reads as an error. */
+.motet-markdown code {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--mt-border-subtle);
+  border-radius: 4px;
+  background-color: var(--mt-bg-subtle);
+  font-size: 0.9em;
+  white-space: pre-wrap;
+}
+.motet-markdown pre code {
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  font-size: inherit;
+  white-space: inherit;
+}
+
+/* Fenced code: `pre` keeps its whitespace (`pre-line` on the container above
+ * would otherwise fold code lines) and resets the metrics `CodeBlock` sets
+ * itself. Whitespace does not collapse, so keep newlines out of this file. */
+.motet-markdown pre {
+  margin: 0.9em 0;
+  white-space: pre;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.motet-markdown table {
+  display: block;
+  overflow-x: auto;
+  width: 100%;
+  margin: 0.9em 0;
+  border-collapse: collapse;
+  font-size: 0.95em;
+  white-space: normal;
+}
+
+.motet-markdown th,
+.motet-markdown td {
+  padding: 0.45em 0.75em;
+  border: 1px solid var(--mt-border-subtle);
+  text-align: left;
+  vertical-align: top;
+}
+
+.motet-markdown th {
+  border-color: var(--mt-border-default);
+  background-color: var(--mt-bg-subtle);
+  font-weight: 600;
+  color: var(--mt-text-primary);
+}
+
+.motet-markdown td {
+  color: var(--mt-text-secondary);
+}
+
+.motet-markdown hr {
+  margin: 1.2em 0;
+  border: 0;
+  border-top: 1px solid var(--mt-border-subtle);
+}
+
+.motet-markdown del {
+  color: var(--mt-text-muted);
+}
+
+/* GFM task list. The checkbox is a real `<input>`, so preflight's default is
+ * overridden back to inline and lined up with the label; remark-gfm marks the
+ * item itself `task-list-item`, and that item loses its own marker. */
+.motet-markdown input[type='checkbox'] {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin: 0 0.4em 0 0;
+  vertical-align: -0.1em;
+  accent-color: var(--mt-status-success);
+}
+.motet-markdown li.task-list-item {
+  list-style-type: none;
+  padding-left: 1.1em;
+}
+
+/* Streaming: `ChatMessage` puts this class on the text part's wrapper while a
+ * reply is still arriving. `display: contents` removes that wrapper's box so
+ * the cursor stays right after the last rendered line instead of starting a
+ * new one, and the final child turns inline so the cursor follows the text
+ * (a closing code fence or table ends on its own line, which is fine). */
+.motet-markdown-streaming .motet-markdown {
+  display: contents;
+}
+.motet-markdown-streaming .motet-markdown > :last-child {
+  display: inline;
+}
+
 @keyframes motet-voice-bar {
   0%,
   100% {

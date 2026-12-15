@@ -91,6 +91,26 @@ describe('test stylesheet freshness', () => {
     expect(getComputedStyle(screen.getByTestId('weighted')).fontWeight).toBe('500')
   })
 
+  it('applies the markdown base rules', () => {
+    render(
+      <div className="motet">
+        <div className="motet-markdown" data-testid="md">
+          <p data-testid="paragraph">{'line one\nline two'}</p>
+          <pre>
+            <code data-testid="code">{'const a = 1'}</code>
+          </pre>
+        </div>
+      </div>,
+    )
+
+    // `.motet-markdown { white-space: pre-line }` is base.css only, and
+    // `.motet-markdown pre { white-space: pre }` takes it back for code.
+    expect(getComputedStyle(screen.getByTestId('md')).whiteSpace).toBe('pre-line')
+    expect(getComputedStyle(screen.getByTestId('code')).whiteSpace).toBe('pre')
+    // Proof the rule reached the paragraph child too, not just the container.
+    expect(getComputedStyle(screen.getByTestId('paragraph')).whiteSpace).toBe('pre-line')
+  })
+
   it('applies the portal wrapper rule that surfaced the staleness', () => {
     render(<div className="motet" data-motet-portal data-testid="portal" />)
 
