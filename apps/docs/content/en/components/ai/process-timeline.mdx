@@ -41,7 +41,7 @@ Each step is `{ id, kind, label, detail?, status? }`:
 - `detail` makes the row a disclosure button whose body opens under the label. A row without it is not clickable.
 - `status` is `running`, `done` (the default) or `error`. A running row shows a spinner in place of its icon and is marked `aria-busy`; an error row's icon is red.
 
-`durationSeconds` is required but may be `null`. With a number the done label reads "Worked for 47s · 5 steps" (one decimal for non-integers: "4.6s"); with `null` it reads "5 steps", because an unknown duration should not be shown as a time.
+`durationSeconds` is required but may be `null`. With a number the done label reads "Worked for 47s" (one decimal for non-integers: "4.6s"); with `null` it reads "Done", because an unknown duration should not be shown as a time. The label no longer counts steps.
 
 To change the wording, for example in another language, pass `runningLabel` and `formatDoneLabel`. `formatDoneLabel` receives `{ durationSeconds, stepCount }`:
 
@@ -52,7 +52,7 @@ To change the wording, for example in another language, pass `runningLabel` and 
   steps={steps}
   runningLabel="处理中…"
   formatDoneLabel={({ durationSeconds, stepCount }) =>
-    durationSeconds === null ? `${stepCount} 步` : `用时 ${durationSeconds} 秒 · ${stepCount} 步`
+    durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
   }
 />
 ```

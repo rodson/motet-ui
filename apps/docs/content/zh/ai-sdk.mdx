@@ -151,7 +151,7 @@ export async function POST(req: Request) {
 ```
 
 - 只有设置了 `sendSources: true` 才会产生 `source-url` 片段；推理默认就会发送。
-- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，折叠面板只显示 "Thought"，不带时长；有了它，则显示 "Thought for 12s"。
+- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，过程头部只显示 "Done"，不带时长；有了它，则显示 "Worked for 12s"。计时从 `reasoning-start` 到 `reasoning-end`。
 
 ## Markdown 与 renderText [#render-text]
 
@@ -354,6 +354,6 @@ parts.unshift({
 
 - 每个 `reasoning` 片段变成一个 `thinking` 步骤，每个工具片段变成一个或多个步骤，顺序与流中一致。模型在回答之前写下的文本变成 `note` 步骤。没有推理或工具步骤的一轮不产生 `process` 分段。
 - `status` 跟随消息的流式状态，而不是步骤：两个流片段之间所有步骤都可能是完成状态，由步骤驱动的过程块会在一轮中途收起。
-- `durationSeconds` 来自消息 metadata。没有它时只显示步骤数。
+- `durationSeconds` 来自消息 metadata。没有它时显示“Done”而不是时间。
 
 `ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。

@@ -41,7 +41,7 @@ import { ProcessTimeline } from 'motet-ui/ai'
 - 带有 `detail` 的步骤是一个展开按钮，主体在标签下方打开。没有 `detail` 的步骤不可点击。
 - `status` 取 `running`、`done`（默认）或 `error`。运行中的步骤用转圈图标取代自己的图标，并标记 `aria-busy`；出错的步骤图标为红色。
 
-`durationSeconds` 必填，但可以是 `null`。传入数字时，完成标签显示为“Worked for 47s · 5 steps”（非整数保留一位小数：“4.6s”）；传入 `null` 时显示“5 steps”，因为未知的耗时不应被显示成一个时间。
+`durationSeconds` 必填，但可以是 `null`。传入数字时，完成标签显示为“Worked for 47s”（非整数保留一位小数：“4.6s”）；传入 `null` 时显示“Done”，因为未知的耗时不应被显示成一个时间。标签不再统计步骤数。
 
 要更改文案（例如换成其他语言），请传入 `runningLabel` 和 `formatDoneLabel`。`formatDoneLabel` 会收到 `{ durationSeconds, stepCount }`：
 
@@ -52,7 +52,7 @@ import { ProcessTimeline } from 'motet-ui/ai'
   steps={steps}
   runningLabel="处理中…"
   formatDoneLabel={({ durationSeconds, stepCount }) =>
-    durationSeconds === null ? `${stepCount} 步` : `用时 ${durationSeconds} 秒 · ${stepCount} 步`
+    durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
   }
 />
 ```

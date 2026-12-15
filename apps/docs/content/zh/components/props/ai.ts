@@ -10,13 +10,13 @@ import type { PropDoc } from '@/components/docs/props-table'
 export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: '消息的标识，会作为 `data-message-id` 渲染在根元素上。' },
-    { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示文本与文件分段；助手消息显示全部分段，并带头像和操作按钮。' },
+    { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示文本与文件分段；助手消息显示全部分段，并带操作按钮；除非传入 `avatar`，否则不显示头像。' },
     { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：`text`、`reasoning`、`tool`、`process`、`sources`、`code`、`file`、`data` 分段，按顺序渲染。' },
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
-    { name: 'streaming', type: 'boolean', default: 'false', description: '在最后一个文本分段的末尾追加光标，让头像图标旋转，并在变为 false 之前不显示操作按钮、`code` 分段和来源。文本分段内的围栏代码会实时渲染。' },
-    { name: 'avatar', type: 'ReactNode', description: '替换默认的助手图标。' },
+    { name: 'streaming', type: 'boolean', default: 'false', description: '在最后一个文本分段的末尾追加光标，并在变为 false 之前不显示操作按钮、`code` 分段和来源。文本分段内的围栏代码会实时渲染。' },
+    { name: 'avatar', type: 'ReactNode', description: '把该节点渲染为助手头像。默认没有头像。' },
     { name: 'renderText', type: '(part: TextPart) => ReactNode', description: '渲染文本分段。助手文本默认按 GFM Markdown 渲染，围栏代码块交给 `CodeBlock`；用户文本按纯文本渲染，保留换行。传入它会同时接管两种角色。' },
     { name: 'renderData', type: '(part: DataPart) => ReactNode', description: '渲染 `data` 分段。不设置时，data 分段什么也不渲染。' },
     { name: 'vote', type: "'up' | 'down' | null", description: '当前的评价，用于受控模式。非受控时初始为 `null`。' },
@@ -67,7 +67,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultOpen', type: 'boolean', description: '非受控模式下的初始状态。`status` 为 `running` 时展开，为 `done` 时收起。' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: '替换 `status` 为 `running` 时显示的标签。' },
-    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: '替换完成标签。接收秒数（未知时为 `null`）和步骤数。默认给出“5 steps”或“Worked for 47s · 5 steps”。' },
+    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: '替换完成标签。接收秒数（未知时为 `null`）和步骤数。默认给出“Done”或“Worked for 47s”。' },
     { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: '渲染步骤的 `detail` 主体。返回空值时保留纯文本主体，包括换行与颜色，适合 JSON 或错误文本。' },
   ],
   PromptComposer: [

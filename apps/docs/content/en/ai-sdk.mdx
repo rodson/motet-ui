@@ -151,7 +151,7 @@ export async function POST(req: Request) {
 ```
 
 - `sendSources: true` is what produces `source-url` parts; reasoning is sent by default.
-- AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the accordion reads just "Thought", with no time; with it, "Thought for 12s".
+- AI SDK parts carry no timing, so the handler measures the reasoning and sends it as message metadata. Without it the process header reads just "Done", with no time; with it, "Worked for 12s". The timer runs from `reasoning-start` to `reasoning-end`.
 
 ## Markdown and renderText [#render-text]
 
@@ -354,6 +354,6 @@ parts.unshift({
 
 - Every `reasoning` part becomes a `thinking` step and every tool part one or more steps, in stream order. Text the model wrote before the answer becomes a `note` step. A turn with no reasoning or tool step gets no `process` part.
 - `status` follows the message's streaming flag, not the steps: between two stream chunks every step can be done, and a block driven by the steps would close mid-turn.
-- `durationSeconds` comes from the message metadata. A turn without it shows the step count alone.
+- `durationSeconds` comes from the message metadata. A turn without it shows "Done" instead of a time.
 
 `ProcessTimeline` is open while `status` is `running` and closes itself when the turn finishes.

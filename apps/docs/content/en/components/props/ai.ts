@@ -10,13 +10,13 @@ import type { PropDoc } from '@/components/docs/props-table'
 export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: 'Identifies the message. Rendered as `data-message-id` on the root.' },
-    { name: 'role', type: "'user' | 'assistant'", required: true, description: 'A user message is a right-aligned bubble that shows only its text and file parts. An assistant message shows every part, with an avatar and actions.' },
+    { name: 'role', type: "'user' | 'assistant'", required: true, description: 'A user message is a right-aligned bubble that shows only its text and file parts. An assistant message shows every part, and actions. No avatar is shown unless you pass `avatar`.' },
     { name: 'parts', type: 'ChatMessagePart[]', description: 'The message body: `text`, `reasoning`, `tool`, `process`, `sources`, `code`, `file` and `data` parts, rendered in order.' },
     { name: 'content', type: 'string', description: 'Shorthand for a single text part. Ignored when `parts` is given.' },
     { name: 'modelName', type: 'string', description: 'Name shown above an assistant message. `timestamp` is only shown together with it.' },
     { name: 'timestamp', type: 'string', description: 'Small monospace text next to `modelName`.' },
-    { name: 'streaming', type: 'boolean', default: 'false', description: 'Appends a cursor to the end of the last text part, spins the avatar glyph, and holds back the action buttons, `code` parts and sources until it is false. Fenced code inside a text part renders live.' },
-    { name: 'avatar', type: 'ReactNode', description: 'Replaces the default assistant glyph.' },
+    { name: 'streaming', type: 'boolean', default: 'false', description: 'Appends a cursor to the end of the last text part and holds back the action buttons, `code` parts and sources until it is false. Fenced code inside a text part renders live.' },
+    { name: 'avatar', type: 'ReactNode', description: 'Renders this node as the assistant avatar. There is no avatar by default.' },
     { name: 'renderText', type: '(part: TextPart) => ReactNode', description: 'Renders a text part. Assistant text is GFM Markdown by default, with fenced code handed to `CodeBlock`; user text is plain with its line breaks kept. Passing this takes over both roles.' },
     { name: 'renderData', type: '(part: DataPart) => ReactNode', description: 'Renders a `data` part. Without it, data parts render nothing.' },
     { name: 'vote', type: "'up' | 'down' | null", description: 'Current vote, for controlled use. Uncontrolled it starts as `null`.' },
@@ -67,7 +67,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultOpen', type: 'boolean', description: 'Initial state when uncontrolled. Open while `status` is `running`, closed when it is `done`.' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when the header is clicked.' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: 'Replaces the label shown while `status` is `running`.' },
-    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: 'Replaces the done label. Receives the seconds, or `null` when unknown, and the step count. The default gives "5 steps" or "Worked for 47s · 5 steps".' },
+    { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: 'Replaces the done label. Receives the seconds, or `null` when unknown, and the step count. The default gives "Done" or "Worked for 47s".' },
     { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: 'Renders a step\'s `detail` body. Returning nothing keeps the plain-text body, with its line breaks and colour — useful for JSON or error text.' },
   ],
   PromptComposer: [
