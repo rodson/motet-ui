@@ -105,9 +105,15 @@ describe('ModelSelector', () => {
     expect(screen.getByRole('combobox')).toHaveValue('b')
   })
 
-  it('ignores the legacy layout props', () => {
+  it('ignores the legacy layout props without leaking them to the DOM', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(<ModelSelector models={models} compact align="right" itemLayout="name-only" />)
-    expect(screen.getByRole('combobox')).toBeInTheDocument()
+    const select = screen.getByRole('combobox')
+
+    expect(select).not.toHaveAttribute('compact')
+    expect(select).not.toHaveAttribute('align')
+    expect(select).not.toHaveAttribute('itemlayout')
+    expect(error).not.toHaveBeenCalled()
   })
 
   it('has no a11y violations with disabled options', async () => {

@@ -44,6 +44,10 @@ export const ModelSelector = forwardRef<HTMLSelectElement, ModelSelectorProps>(
       value: valueProp,
       defaultValue,
       onChange,
+      // Accepted for compatibility and deliberately not forwarded to the DOM.
+      align: _align,
+      compact: _compact,
+      itemLayout: _itemLayout,
       className,
       'aria-label': ariaLabel = 'Select model',
       ...props
