@@ -103,7 +103,7 @@ describe('PromptComposer', () => {
 
   it('uses a neutral default placeholder', () => {
     render(<Harness />)
-    expect(screen.getByPlaceholderText('Ask anything, or type / for commands…')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveAttribute('placeholder', 'Ask anything…')
   })
 
   it('does not submit empty text or while streaming', async () => {

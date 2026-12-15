@@ -44,7 +44,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       onSubmit,
       onStop,
       isStreaming = false,
-      placeholder = 'Ask anything, or type / for commands…',
+      placeholder = 'Ask anything…',
       modes,
       onModesChange,
       toolbar,
