@@ -1,6 +1,6 @@
 import { useChat } from '@ai-sdk/react'
-import { ChatMessage, MotetProvider, PromptComposer } from 'motet-ui'
-import { useState } from 'react'
+import { ChatMessage, MotetProvider, PromptComposer, useStickyScroll } from 'motet-ui'
+import { useLayoutEffect, useState } from 'react'
 import { toMotetParts } from 'motet-ui/ai-sdk'
 
 // No mode chips: this example does not implement search, thinking or web modes.
@@ -11,14 +11,20 @@ const formatSeconds = (seconds: number) => (Number.isInteger(seconds) ? seconds 
 export function App() {
   const { messages, sendMessage, status, stop, error } = useChat()
   const [input, setInput] = useState('')
+  const { ref: thread, follow } = useStickyScroll<HTMLDivElement>()
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
+
+  useLayoutEffect(() => {
+    follow()
+  }, [messages, status, error, follow])
 
   const send = () => {
     const text = input.trim()
     if (!text || busy) return
     void sendMessage({ text })
+    follow(true)
     setInput('')
   }
 
@@ -29,29 +35,32 @@ export function App() {
         <p>One real streamed turn — OpenAI or DeepSeek via <code>AI_PROVIDER</code>. The key stays in <code>server/index.mjs</code>.</p>
       </header>
 
-      <main className="messages">
-        {messages.length === 0 && (
-          <p className="hint">Ask something — the answer streams from the model, not a timer.</p>
-        )}
-        {messages.map((message) => (
-          <ChatMessage
-            key={message.id}
-            id={message.id}
-            role={message.role === 'user' ? 'user' : 'assistant'}
-            parts={toMotetParts(message)}
-            processLabels={{
-              formatDone: ({ durationSeconds }) =>
-                durationSeconds === null ? '思考完成' : `思考了 ${formatSeconds(durationSeconds)} 秒`,
-            }}
-            streaming={busy && message.role === 'assistant' && message.id === last?.id}
-          />
-        ))}
-        {error && (
-          <p className="error" role="alert">
-            {error.message}
-          </p>
-        )}
-      </main>
+      {/* The full-width wrapper scrolls, so its scrollbar sits at the window edge. */}
+      <div className="thread" ref={thread}>
+        <main className="messages">
+          {messages.length === 0 && (
+            <p className="hint">Ask something — the answer streams from the model, not a timer.</p>
+          )}
+          {messages.map((message) => (
+            <ChatMessage
+              key={message.id}
+              id={message.id}
+              role={message.role === 'user' ? 'user' : 'assistant'}
+              parts={toMotetParts(message)}
+              processLabels={{
+                formatDone: ({ durationSeconds }) =>
+                  durationSeconds === null ? '思考完成' : `思考了 ${formatSeconds(durationSeconds)} 秒`,
+              }}
+              streaming={busy && message.role === 'assistant' && message.id === last?.id}
+            />
+          ))}
+          {error && (
+            <p className="error" role="alert">
+              {error.message}
+            </p>
+          )}
+        </main>
+      </div>
 
       <footer className="composer">
         <PromptComposer

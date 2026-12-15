@@ -32,10 +32,13 @@ API key, and no lockfile. That is why it installs with one command and runs on S
 in the browser. Do not add a model key here.
 
 The runnable version is the sibling example, at `../ai-sdk-chat/` relative to this
-directory after cloning the repo:
+directory after cloning the repo. It uses the local library build, so from the
+**repository root** install and build that first (see `../ai-sdk-chat/README.md`):
 
 ```bash
-cd ../ai-sdk-chat
+pnpm install --frozen-lockfile   # repository root
+pnpm --filter motet-ui build    # repository root
+cd examples/ai-sdk-chat
 pnpm install --ignore-workspace --no-frozen-lockfile
 export OPENAI_API_KEY=sk-...   # server-side only, never a VITE_ variable
 pnpm dev

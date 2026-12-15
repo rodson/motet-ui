@@ -17,9 +17,12 @@ proxies `/api/chat` to the local server on port 8787.
 
 ## Run it
 
-From a clone of this repository:
+From a clone of this repository, first build the library at the **repository root**: the
+example's `file:../../packages/motet-ui` dependency resolves to its generated `dist/`.
 
 ```bash
+pnpm install --frozen-lockfile   # repository root, once per clone
+pnpm --filter motet-ui build    # repository root, generates packages/motet-ui/dist
 cd examples/ai-sdk-chat
 pnpm install --ignore-workspace --no-frozen-lockfile
 export OPENAI_API_KEY=sk-...   # never commit this, never prefix it with VITE_
@@ -40,8 +43,11 @@ server exits immediately with a clear error instead of failing on the first requ
 
 `--ignore-workspace` is required because the directory sits under the monorepo root;
 `--no-frozen-lockfile` is needed on CI (where `CI=true` makes pnpm require a lockfile) and
-is harmless locally, since this example has no lockfile. With npm, use `npm install` and
-`npm run dev` instead.
+is harmless locally, since this example has no lockfile. Use pnpm here: the repository's
+workspace build supplies `dist/`, and npm does not install the dependencies of a `file:`
+directory. After changing the library, rebuild it at the repository root and
+run the install command again: pnpm copies a `file:` dependency at install time, so the
+example keeps the previous build until you reinstall.
 
 Optional env vars:
 
@@ -71,14 +77,15 @@ Both need no API key and no network call to the model. CI runs `pnpm typecheck` 
 | File | Role |
 | --- | --- |
 | `server/index.mjs` | One `/api/chat` POST handler: picks the provider from `AI_PROVIDER`, then `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
-| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. |
+| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. `useStickyScroll` keeps the scrollable thread pinned to the bottom as the reply grows, pausing when the reader scrolls more than the default 48px threshold away. |
 | `vite.config.ts` | Proxies `/api/chat` to the local server, so the key stays server-side. |
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
 
-Versions are pinned to the AI SDK 7 line that was checked against each other (plus
-`motet-ui@0.5.0`, whose `./ai-sdk` entry needs `ai@^7.1.5`):
+Versions are pinned to the AI SDK 7 line that was checked against each other:
 `ai@7.1.5`, `@ai-sdk/react@4.0.201`, `@ai-sdk/openai@4.0.134`,
 `@ai-sdk/deepseek@3.0.98` (plus `zod@^4` for their peer dependency).
+`motet-ui` instead resolves to `file:../../packages/motet-ui`, so the example runs the
+local, not-yet-published build; its `./ai-sdk` entry needs `ai@^7.1.5`.
 `@ai-sdk/react@4` depends on exactly `ai@7.1.5`, and both providers share the same
 `@ai-sdk/provider` / `@ai-sdk/provider-utils` versions.
 

@@ -32,14 +32,21 @@ body,
   color: var(--mt-text-secondary);
 }
 
-.messages {
+/* Only a full-width element scrolls, so the scrollbar sits at the window edge. */
+.thread {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  width: 100%;
+}
+
+.messages {
   display: flex;
   flex-direction: column;
   gap: 24px;
   width: 100%;
   max-width: 720px;
+  min-height: 100%;
   margin: 0 auto;
   padding: 24px;
   box-sizing: border-box;
