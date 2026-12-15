@@ -84,19 +84,51 @@ describe('ChatMessage', () => {
     expect(screen.getByText('bold me').tagName).toBe('STRONG')
   })
 
-  it('keeps pre-line with the default renderer only', () => {
-    const { container, rerender } = render(<ChatMessage id="m" role="assistant" content="a\nb" />)
+  it('renders assistant markdown by default', () => {
+    const { container } = render(<ChatMessage id="m" role="assistant" content="**bold**" />)
+    expect(screen.getByText('bold').tagName).toBe('STRONG')
+    expect(container.querySelector('.motet-markdown')).not.toBeNull()
+  })
+
+  it('keeps user bubbles as plain text', () => {
+    const { container } = render(<ChatMessage id="m" role="user" content="**bold**" />)
+    expect(screen.getByText('**bold**')).toBeInTheDocument()
     expect(container.querySelector('.whitespace-pre-line')).not.toBeNull()
-    rerender(
-      <ChatMessage
-        id="m"
-        role="assistant"
-        content="a"
-        renderText={(p) => <p data-testid="custom">{p.text}</p>}
-      />,
+    expect(container.querySelector('.motet-markdown')).toBeNull()
+  })
+
+  it('lets renderText override both roles', () => {
+    for (const role of ['assistant', 'user'] as const) {
+      const { container, unmount } = render(
+        <ChatMessage
+          id="m"
+          role={role}
+          content="a"
+          renderText={(p) => <p data-testid="custom">{p.text}</p>}
+        />,
+      )
+      expect(screen.getByTestId('custom')).toBeInTheDocument()
+      expect(container.querySelector('.motet-markdown')).toBeNull()
+      unmount()
+    }
+  })
+
+  it('marks the streaming text part for inline cursor placement', () => {
+    const { container, rerender } = render(
+      <ChatMessage id="m" role="assistant" content="hi" streaming />,
     )
-    expect(container.querySelector('.whitespace-pre-line')).toBeNull()
-    expect(screen.getByTestId('custom').parentElement).not.toHaveClass('whitespace-pre-line')
+    expect(container.querySelectorAll('.motet-markdown-streaming')).toHaveLength(1)
+    rerender(<ChatMessage id="m" role="assistant" content="hi" />)
+    expect(container.querySelector('.motet-markdown-streaming')).toBeNull()
+  })
+
+  it('copies raw markdown source', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+    render(<ChatMessage id="m" role="assistant" content="**bold**" />)
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('**bold**')
   })
 
   it('appends exactly one cursor, after the last text part, while streaming', () => {
@@ -113,7 +145,9 @@ describe('ChatMessage', () => {
     )
     const cursors = container.querySelectorAll('.motet-streaming-cursor')
     expect(cursors).toHaveLength(1)
-    expect(screen.getByText('second').parentElement).toContainElement(cursors[0] as HTMLElement)
+    const wrapper = container.querySelectorAll('.motet-markdown')[1]!.parentElement!
+    expect(wrapper).toContainElement(cursors[0] as HTMLElement)
+    expect(before(screen.getByText('second'), cursors[0] as HTMLElement)).toBe(true)
   })
 
   it('renders reasoning text as a single step when steps are absent', () => {

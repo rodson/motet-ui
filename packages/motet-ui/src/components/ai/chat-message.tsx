@@ -13,6 +13,7 @@ import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { BrandGlyph } from '../foundation/brand-glyph'
 import { CodeBlock } from './code-block'
+import { Markdown } from './markdown'
 import { StreamingCursor } from './streaming-text'
 import { SourceCitations, type CitationSource } from './source-citations'
 import { ThinkingAccordion, type ThinkingStep } from './thinking-accordion'
@@ -57,7 +58,7 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   streaming?: boolean
   /** Replaces the default assistant glyph. */
   avatar?: ReactNode
-  /** Renders a text part. The default keeps line breaks and nothing else. */
+  /** Renders a text part. The default renders Markdown for assistant messages and plain text for user messages. */
   renderText?: (part: TextPart) => ReactNode
   /** Renders a `data` part. Data parts render nothing by default. */
   renderData?: (part: DataPart) => ReactNode
@@ -98,7 +99,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     timestamp,
     streaming = false,
     avatar,
-    renderText = defaultRenderText,
+    renderText,
     renderData,
     vote: voteProp,
     onVoteChange,
@@ -130,6 +131,10 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
       clearTimeout(timer.current)
     }
   }, [])
+
+  const renderPartText =
+    renderText ??
+    (role === 'assistant' ? (part: TextPart) => <Markdown text={part.text} /> : defaultRenderText)
 
   const parts: ChatMessagePart[] = partsProp ?? (content ? [{ type: 'text', text: content }] : [])
   const copyText = parts
@@ -174,7 +179,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         {texts.length > 0 && (
           <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
             {texts.map((part, i) => (
-              <div key={i}>{renderText(part)}</div>
+              <div key={i}>{renderPartText(part)}</div>
             ))}
           </div>
         )}
@@ -190,9 +195,12 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         return (
           <div
             key={index}
-            className="text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]"
+            className={cn(
+              'text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]',
+              streaming && index === lastTextIndex && 'motet-markdown-streaming',
+            )}
           >
-            {renderText(part)}
+            {renderPartText(part)}
             {streaming && index === lastTextIndex && <StreamingCursor />}
           </div>
         )
