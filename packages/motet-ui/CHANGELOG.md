@@ -1,5 +1,11 @@
 # motet-ui
 
+## 0.5.0
+
+### Minor Changes
+
+- [#11](https://github.com/rodson/motet-ui/pull/11) [`fcf49be`](https://github.com/rodson/motet-ui/commit/fcf49be1de8d5b130e42535865ab998f60b87c44) Thanks [@rodson](https://github.com/rodson)! - Add `mapData` to the `toMotetParts` options so hosts can render AI SDK `data-*` parts as `{ type: 'data' }` parts through their `renderData` slot. Without it, data parts stay ignored as before.
+
 ## 0.4.0
 
 ### Minor Changes
