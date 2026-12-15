@@ -103,6 +103,15 @@ describe('parity: generated source renders the same DOM as the package', () => {
     }
   })
 
+  it('ChatMessage markdown parity', () => {
+    expectParity(
+      pkgChatMessage.ChatMessage,
+      regChatMessage.ChatMessage,
+      { id: 'm', role: 'assistant', content: '**bold**' },
+      ['<strong>'],
+    )
+  })
+
   it('DataTable: rows, empty, and search + filters + selection + paging', () => {
     const rows = [
       { id: 'r1', name: 'Charlie', count: 3 },

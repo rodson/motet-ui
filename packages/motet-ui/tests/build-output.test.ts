@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -30,5 +31,12 @@ describe('build output', () => {
 
     expect(typeof esm.cn).toBe('function')
     expect(typeof cjs.cn).toBe('function')
+  })
+
+  it('loads the CJS entry with createRequire', () => {
+    const cjs = createRequire(import.meta.url)(join(packageRoot, 'dist/index.cjs'))
+
+    expect(typeof cjs.cn).toBe('function')
+    expect(typeof cjs.ChatMessage).not.toBe('undefined')
   })
 })

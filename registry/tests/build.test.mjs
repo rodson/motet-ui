@@ -315,6 +315,16 @@ describe('tokens and styles', () => {
     )
   })
 
+  it('keeps markdown registry item and theme css', async () => {
+    const items = await readItems()
+    expect(items.markdown.type).toBe('registry:ui')
+    expect(items.markdown.categories).toEqual(['internal'])
+    expect([...items.markdown.dependencies].sort()).toEqual(['react-markdown@^10.1.0', 'remark-gfm@^4.0.1'])
+    expect(items['chat-message'].registryDependencies).toContain(`${BASE_URL}/r/markdown.json`)
+    const layer = items[THEME].css['@layer components']
+    expect(layer['.motet-markdown']['white-space']).toBe('pre-line')
+  })
+
   it('references no CSS variable outside --mt-* and Tailwind internals', async () => {
     const tailwind = /^--(tw-|spacing|radius-|color-|text-|font-|leading-|tracking-|shadow-|ease-|animate-|blur-)/
     const offenders = []
