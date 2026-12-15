@@ -225,33 +225,59 @@ export function Summary({ article }: { article: string }) {
 
 ## Sticky scroll [#sticky-scroll]
 
-A streamed reply grows below the fold. `useStickyScroll` keeps a scrollable thread pinned to the bottom while content arrives, and lets go as soon as the reader scrolls up.
+A streamed reply grows below the fold. `useStickyScroll` keeps a scrollable thread pinned to the bottom while content arrives. Following pauses once the reader is more than `threshold` (48px by default) from the bottom, and resumes when they scroll back within it.
 
-```tsx title="components/chat.tsx"
+```tsx title="components/thread.tsx"
 'use client'
 
-import { useLayoutEffect } from 'react'
-import { useStickyScroll } from 'motet-ui'
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, PromptComposer, useStickyScroll } from 'motet-ui'
+import { useLayoutEffect, useState } from 'react'
+import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
-export function Thread({ messages }) {
-  const { ref: thread, follow } = useStickyScroll()
+export function Thread() {
+  const { messages, sendMessage, status, stop, error } = useChat<ChatUIMessage>()
+  const [input, setInput] = useState('')
+  const { ref: thread, follow } = useStickyScroll<HTMLElement>()
+
+  const busy = status === 'submitted' || status === 'streaming'
+  const last = messages.at(-1)
 
   useLayoutEffect(() => {
     follow()
-  }, [messages, follow])
+  }, [messages, status, error, follow])
 
-  const send = (text: string) => {
+  const send = () => {
+    const text = input.trim()
+    if (!text || busy) return
     void sendMessage({ text })
     follow(true)
+    setInput('')
   }
 
-  return <main ref={thread} className="messages">{/* ChatMessage list */}</main>
+  return (
+    <div className="flex h-dvh flex-col">
+      <main ref={thread} className="flex-1 overflow-y-auto">
+        {messages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            id={message.id}
+            role={message.role === 'user' ? 'user' : 'assistant'}
+            parts={toMotetParts(message)}
+            streaming={busy && message.role === 'assistant' && message.id === last?.id}
+          />
+        ))}
+        {error && <p role="alert">{error.message}</p>}
+      </main>
+      <PromptComposer value={input} onChange={setInput} onSubmit={send} onStop={() => void stop()} isStreaming={busy} />
+    </div>
+  )
 }
 ```
 
 - It scrolls only the container you attach `ref` to, never the page.
-- `follow()` scrolls to the bottom only while the reader is within `threshold` of it (default 48px). Pass `{ threshold }` to change that.
-- Once the reader scrolls away from the bottom, following pauses; it resumes when they scroll back near it.
+- Following depends on distance, not direction. A reader who scrolls up by less than `threshold` is still following, and the next update brings them back down. Pass `{ threshold }` to change the distance: a smaller one pauses after a shorter scroll up, a larger one keeps following through small movements.
+- Call `follow()` whenever the thread can grow. The effect depends on `status` and `error` as well as `messages`: when a turn ends, the action bar, sources and any error appear without a new `messages` array.
 - Call `follow(true)` when a new turn starts to force the container to the bottom.
 
 ## Tool calls [#tools]

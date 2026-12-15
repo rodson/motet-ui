@@ -225,33 +225,59 @@ export function Summary({ article }: { article: string }) {
 
 ## 贴底滚动 [#sticky-scroll]
 
-流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底，读者一旦向上滚动就立即放手。
+流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底。读者离底部超过 `threshold`（默认 48px）时跟随暂停，滚回这个距离以内时恢复。
 
-```tsx title="components/chat.tsx"
+```tsx title="components/thread.tsx"
 'use client'
 
-import { useLayoutEffect } from 'react'
-import { useStickyScroll } from 'motet-ui'
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, PromptComposer, useStickyScroll } from 'motet-ui'
+import { useLayoutEffect, useState } from 'react'
+import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
-export function Thread({ messages }) {
-  const { ref: thread, follow } = useStickyScroll()
+export function Thread() {
+  const { messages, sendMessage, status, stop, error } = useChat<ChatUIMessage>()
+  const [input, setInput] = useState('')
+  const { ref: thread, follow } = useStickyScroll<HTMLElement>()
+
+  const busy = status === 'submitted' || status === 'streaming'
+  const last = messages.at(-1)
 
   useLayoutEffect(() => {
     follow()
-  }, [messages, follow])
+  }, [messages, status, error, follow])
 
-  const send = (text: string) => {
+  const send = () => {
+    const text = input.trim()
+    if (!text || busy) return
     void sendMessage({ text })
     follow(true)
+    setInput('')
   }
 
-  return <main ref={thread} className="messages">{/* ChatMessage 列表 */}</main>
+  return (
+    <div className="flex h-dvh flex-col">
+      <main ref={thread} className="flex-1 overflow-y-auto">
+        {messages.map((message) => (
+          <ChatMessage
+            key={message.id}
+            id={message.id}
+            role={message.role === 'user' ? 'user' : 'assistant'}
+            parts={toMotetParts(message)}
+            streaming={busy && message.role === 'assistant' && message.id === last?.id}
+          />
+        ))}
+        {error && <p role="alert">{error.message}</p>}
+      </main>
+      <PromptComposer value={input} onChange={setInput} onSubmit={send} onStop={() => void stop()} isStreaming={busy} />
+    </div>
+  )
 }
 ```
 
 - 只滚动挂载了 `ref` 的容器，不会滚动整个页面。
-- 只有读者距底部不足 `threshold`（默认 48px）时，`follow()` 才会滚到底部；可通过 `{ threshold }` 调整。
-- 读者向上滚离底部后跟随暂停，滚回底部附近时恢复。
+- 是否跟随只看离底部的距离，不看滚动方向。读者向上滚动不足 `threshold` 时仍在跟随，下一次更新会把他们带回底部。可通过 `{ threshold }` 调整这个距离：调小后，稍微上滚就会暂停；调大后，小幅移动也不会中断跟随。
+- 对话列表可能变长时都要调用 `follow()`。effect 除了 `messages` 还依赖 `status` 和 `error`：一轮结束时出现的操作栏、引用来源和错误信息不会带来新的 `messages` 数组。
 - 新一轮对话开始时调用 `follow(true)`，强制滚到底部。
 
 ## 工具调用 [#tools]
