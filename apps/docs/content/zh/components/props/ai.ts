@@ -15,7 +15,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
-    { name: 'streaming', type: 'boolean', default: 'false', description: '在最后一个文本分段的末尾追加光标，让头像图标旋转，并在变为 false 之前不显示操作按钮和来源。' },
+    { name: 'streaming', type: 'boolean', default: 'false', description: '在最后一个文本分段的末尾追加光标，让头像图标旋转，并在变为 false 之前不显示操作按钮、`code` 分段和来源。文本分段内的围栏代码会实时渲染。' },
     { name: 'avatar', type: 'ReactNode', description: '替换默认的助手图标。' },
     { name: 'renderText', type: '(part: TextPart) => ReactNode', description: '渲染文本分段。助手文本默认按 GFM Markdown 渲染，围栏代码块交给 `CodeBlock`；用户文本按纯文本渲染，保留换行。传入它会同时接管两种角色。' },
     { name: 'renderData', type: '(part: DataPart) => ReactNode', description: '渲染 `data` 分段。不设置时，data 分段什么也不渲染。' },

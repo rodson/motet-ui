@@ -118,7 +118,7 @@ export function Chat() {
 }
 ```
 
-- `streaming` goes on the last assistant message while `status` is `submitted` or `streaming`. It puts the cursor at the end of the last text part and holds back the action bar and sources until the turn is done.
+- `streaming` goes on the last assistant message while `status` is `submitted` or `streaming`. It puts the cursor at the end of the last text part and holds back the action bar, `code` parts and sources until the turn is done.
 - Each message has its own Regenerate action, which calls `regenerate` with that message's id.
 - The composer's mode chips are yours to define. Here they travel to the route in the request body.
 
@@ -183,7 +183,7 @@ To go back to the plain text every part used to get, return it from `renderText`
 ```
 
 - ChatMessage puts the streaming cursor after whatever `renderText` returns. With the default it sits inline at the end of the last block, so a half-streamed paragraph grows from the cursor rather than below it.
-- Code blocks are not held back while the reply streams: the built-in renderer keeps each one as `CodeBlock`, with its Copy button and language header.
+- Only separate `code` parts wait for the end of the turn. Fenced code inside a text part is not held back: the built-in renderer draws it as `CodeBlock`, with its Copy button and language header, while the reply streams.
 
 ## Streaming text [#streaming]
 

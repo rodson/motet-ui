@@ -118,7 +118,7 @@ export function Chat() {
 }
 ```
 
-- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本分段的末尾显示光标，并在这一轮结束之前暂不显示操作栏和引用来源。
+- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本分段的末尾显示光标，并在这一轮结束之前暂不显示操作栏、`code` 分段和引用来源。
 - 每条消息都有自己的重新生成（Regenerate）操作，会以该消息的 id 调用 `regenerate`。
 - 输入框里的模式开关由你自己定义，这里通过请求体传给路由。
 
@@ -183,7 +183,7 @@ import { ChatMessage } from 'motet-ui'
 ```
 
 - ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。使用默认渲染器时，光标紧接在最后一块内容的行内末尾，所以一段还没写完的文字会从光标处继续，而不是换到光标下方。
-- 回复流式输出时，代码块不会被暂缓显示：内置渲染器始终把它作为 `CodeBlock` 渲染，带复制按钮和语言头部。
+- 只有独立的 `code` 分段要等到这一轮结束才显示。文本分段内的围栏代码不会被暂缓：回复流式输出时，内置渲染器就把它渲染成 `CodeBlock`，带复制按钮和语言头部。
 
 ## 流式文本 [#streaming]
 

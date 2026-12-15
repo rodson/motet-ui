@@ -15,7 +15,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'content', type: 'string', description: 'Shorthand for a single text part. Ignored when `parts` is given.' },
     { name: 'modelName', type: 'string', description: 'Name shown above an assistant message. `timestamp` is only shown together with it.' },
     { name: 'timestamp', type: 'string', description: 'Small monospace text next to `modelName`.' },
-    { name: 'streaming', type: 'boolean', default: 'false', description: 'Appends a cursor to the end of the last text part, spins the avatar glyph, and holds back the action buttons and sources until it is false.' },
+    { name: 'streaming', type: 'boolean', default: 'false', description: 'Appends a cursor to the end of the last text part, spins the avatar glyph, and holds back the action buttons, `code` parts and sources until it is false. Fenced code inside a text part renders live.' },
     { name: 'avatar', type: 'ReactNode', description: 'Replaces the default assistant glyph.' },
     { name: 'renderText', type: '(part: TextPart) => ReactNode', description: 'Renders a text part. Assistant text is GFM Markdown by default, with fenced code handed to `CodeBlock`; user text is plain with its line breaks kept. Passing this takes over both roles.' },
     { name: 'renderData', type: '(part: DataPart) => ReactNode', description: 'Renders a `data` part. Without it, data parts render nothing.' },
