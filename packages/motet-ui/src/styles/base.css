@@ -112,7 +112,9 @@
  * Single newlines survive: a model writes one line per thought, and plain
  * Markdown would fold them into a space. `pre-line` keeps them (the old
  * `whitespace-pre-line` renderer did the same) and the code rule below takes
- * whitespace handling back. No `remark-breaks`.
+ * whitespace handling back. No `remark-breaks`. The renderer drops the "\n"
+ * nodes the parser puts between blocks (`dropFlowNewlines`), which `pre-line`
+ * would otherwise draw as empty lines.
  */
 
 .motet-markdown {
@@ -228,14 +230,16 @@
   white-space: inherit;
 }
 
-/* Fenced code: `pre` keeps its whitespace (`pre-line` on the container above
- * would otherwise fold code lines) and resets the metrics `CodeBlock` sets
- * itself. Whitespace does not collapse, so keep newlines out of this file. */
+/* Fenced code renders as `CodeBlock`, which sets its own font size, line
+ * height and inner padding. Its `pre` only takes its whitespace back from the
+ * container's `pre-line`, which would otherwise fold code lines. The card's
+ * outer spacing goes on its root, which the renderer marks
+ * `.motet-markdown-code`; a margin on `pre` would land inside the scroll area. */
 .motet-markdown pre {
-  margin: 0.9em 0;
   white-space: pre;
-  font-size: inherit;
-  line-height: inherit;
+}
+.motet-markdown-code {
+  margin: 0.9em 0;
 }
 
 .motet-markdown table {
@@ -296,12 +300,19 @@
 /* Streaming: `ChatMessage` puts this class on the text part's wrapper while a
  * reply is still arriving. `display: contents` removes that wrapper's box so
  * the cursor stays right after the last rendered line instead of starting a
- * new one, and the final child turns inline so the cursor follows the text
- * (a closing code fence or table ends on its own line, which is fine). */
+ * new one, and a final paragraph or heading turns inline so the cursor follows
+ * its text. Only those two: a list, table, quote or code card keeps its own
+ * box and layout, and the cursor sits on the line below it. */
 .motet-markdown-streaming .motet-markdown {
   display: contents;
 }
-.motet-markdown-streaming .motet-markdown > :last-child {
+.motet-markdown-streaming .motet-markdown > p:last-child,
+.motet-markdown-streaming .motet-markdown > h1:last-child,
+.motet-markdown-streaming .motet-markdown > h2:last-child,
+.motet-markdown-streaming .motet-markdown > h3:last-child,
+.motet-markdown-streaming .motet-markdown > h4:last-child,
+.motet-markdown-streaming .motet-markdown > h5:last-child,
+.motet-markdown-streaming .motet-markdown > h6:last-child {
   display: inline;
 }
 

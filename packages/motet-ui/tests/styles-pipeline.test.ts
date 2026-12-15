@@ -231,7 +231,13 @@ describe('shipped stylesheet', () => {
     expect(inBase).toContain('.motet-markdown')
     expect(inBase).toContain('.motet-markdown p')
     expect(inBase).toContain('.motet-markdown pre')
+    expect(inBase).toContain('.motet-markdown-code')
     expect(inBase).toContain('.motet-markdown-streaming .motet-markdown')
+    // Only a final paragraph or heading turns inline while streaming; a bare
+    // `> :last-child` would also flatten lists, tables and code cards.
+    expect(inBase).toContain('.motet-markdown-streaming .motet-markdown > p:last-child')
+    expect(inBase).toContain('.motet-markdown-streaming .motet-markdown > h6:last-child')
+    expect(inBase).not.toContain('.motet-markdown-streaming .motet-markdown > :last-child')
 
     const declared = (selector: string, prop: string) => {
       let value: string | undefined
@@ -248,6 +254,12 @@ describe('shipped stylesheet', () => {
     // renderer did; fenced code takes its whitespace back.
     expect(declared('.motet-markdown', 'white-space')).toBe('pre-line')
     expect(declared('.motet-markdown pre', 'white-space')).toBe('pre')
+    // Spacing goes around the code card, not inside its scroll area.
+    expect(declared('.motet-markdown pre', 'margin')).toBeUndefined()
+    expect(declared('.motet-markdown-code', 'margin')).toBe('0.9em 0')
+    expect(declared('.motet-markdown-streaming .motet-markdown > p:last-child', 'display')).toBe(
+      'inline',
+    )
   })
 
   it('ships every rule inside a cascade layer and scoped to the motet root', () => {

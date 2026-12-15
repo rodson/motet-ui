@@ -185,5 +185,13 @@ describe('cssFromBase', () => {
     expect(shipped['.motet-markdown pre']['white-space']).toBe('pre')
     expect(shipped).toHaveProperty(['.motet-markdown-streaming .motet-markdown'])
     expect(shipped['.motet-markdown-streaming .motet-markdown']).toEqual({ display: 'contents' })
+    expect(shipped['.motet-markdown pre']).toEqual({ 'white-space': 'pre' })
+    expect(shipped['.motet-markdown-code']).toEqual({ margin: '0.9em 0' })
+    // The inline rule is one comma list of paragraph and heading selectors.
+    const inline = ['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']
+      .map((tag) => `.motet-markdown-streaming .motet-markdown > ${tag}:last-child`)
+      .join(', ')
+    expect(shipped[inline]).toEqual({ display: 'inline' })
+    expect(shipped).not.toHaveProperty(['.motet-markdown-streaming .motet-markdown > :last-child'])
   })
 })

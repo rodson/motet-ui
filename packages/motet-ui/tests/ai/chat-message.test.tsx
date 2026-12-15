@@ -122,6 +122,39 @@ describe('ChatMessage', () => {
     expect(container.querySelector('.motet-markdown-streaming')).toBeNull()
   })
 
+  it('turns only a final paragraph or heading inline while streaming', () => {
+    const last = (content: string) => {
+      const { container, unmount } = render(
+        <ChatMessage id="m" role="assistant" content={content} streaming />,
+      )
+      const display = getComputedStyle(
+        container.querySelector('.motet-markdown')!.lastElementChild!,
+      ).display
+      unmount()
+      return display
+    }
+
+    expect(last('Intro\n\nHalf a sentence')).toBe('inline')
+    expect(last('Intro\n\n## Heading')).toBe('inline')
+    // A list, table or code card keeps its own box; the cursor goes below it.
+    expect(last('Intro\n\n- one\n- two')).toBe('block')
+    expect(last('Intro\n\n| a | b |\n| - | - |\n| 1 | 2 |')).toBe('block')
+    expect(last('Intro\n\n```ts\nconst a = 1')).toBe('block')
+  })
+
+  it('keeps fenced code mounted across chunks and the end of the turn', () => {
+    const text = 'Here:\n\n```ts\nconst a = 1\n```'
+    const { container, rerender } = render(
+      <ChatMessage id="m" role="assistant" content={text} streaming />,
+    )
+    const region = container.querySelector('[role="region"]')
+
+    rerender(<ChatMessage id="m" role="assistant" content={`${text}\n\nmore`} streaming />)
+    expect(container.querySelector('[role="region"]')).toBe(region)
+    rerender(<ChatMessage id="m" role="assistant" content={`${text}\n\nmore`} />)
+    expect(container.querySelector('[role="region"]')).toBe(region)
+  })
+
   it('copies raw markdown source', async () => {
     const user = userEvent.setup()
     const writeText = vi.fn().mockResolvedValue(undefined)
