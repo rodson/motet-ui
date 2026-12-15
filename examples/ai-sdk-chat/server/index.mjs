@@ -51,8 +51,22 @@ const server = createServer(async (req, res) => {
       messages: await convertToModelMessages(messages),
     })
 
+    // Time the reasoning phase on the server and report it as message metadata.
+    /** @type {number | null} */
+    let thinkingSince = null
     // AI SDK 7 returns a standard Response with a UI message stream body.
-    const response = result.toUIMessageStreamResponse()
+    const response = result.toUIMessageStreamResponse({
+      messageMetadata: ({ part }) => {
+        if (part.type === 'reasoning-start') {
+          thinkingSince = Date.now()
+        } else if (part.type === 'reasoning-end' && thinkingSince !== null) {
+          const thoughtFor = (Date.now() - thinkingSince) / 1000
+          thinkingSince = null
+          return { thoughtFor }
+        }
+        return undefined
+      },
+    })
     res.writeHead(response.status, Object.fromEntries(response.headers))
     if (response.body) {
       const reader = response.body.getReader()

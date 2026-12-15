@@ -5,6 +5,9 @@ import { toMotetParts } from 'motet-ui/ai-sdk'
 
 // No mode chips: this example does not implement search, thinking or web modes.
 
+// Same rounding as the library's default label: whole seconds stay whole, else one decimal.
+const formatSeconds = (seconds: number) => (Number.isInteger(seconds) ? seconds : seconds.toFixed(1))
+
 export function App() {
   const { messages, sendMessage, status, stop, error } = useChat()
   const [input, setInput] = useState('')
@@ -36,6 +39,10 @@ export function App() {
             id={message.id}
             role={message.role === 'user' ? 'user' : 'assistant'}
             parts={toMotetParts(message)}
+            processLabels={{
+              formatDone: ({ durationSeconds }) =>
+                durationSeconds === null ? '思考完成' : `思考了 ${formatSeconds(durationSeconds)} 秒`,
+            }}
             streaming={busy && message.role === 'assistant' && message.id === last?.id}
           />
         ))}
