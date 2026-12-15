@@ -9,7 +9,7 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 
 ## 它解决什么问题 [#problem]
 
-一轮对话早就不只是一段文字：它是带类型的片段序列——推理、工具调用及结果、文本、代码、来源、文件。Motet 直接按这个结构建模：`ChatMessage` 接收 `parts`，每类片段对应一个组件（`ThinkingAccordion`、`ToolCallCard`、`SourceCitations`、`CodeBlock`）。这个形状与 AI SDK 的 UI 消息足够接近，[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能接上 `useChat`。
+一轮对话早就不只是一段文字：它是一个回答，加上回答背后的工作——推理、工具调用及其结果。Motet 直接按这个结构建模：`ChatMessage` 接收 `parts`，过程分段收着这一轮的各个步骤并由 `ProcessTimeline` 绘制，文本分段以 Markdown 呈现回答，围栏代码块交给 `CodeBlock`。[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能把 `useChat` 的消息映射成这些分段。
 
 另一半覆盖 AI 产品同样需要的页面：`UsageQuotaBar`、`MetricCard`、`DataTable`、`ApiKeyInput`、`Modal`、`SlideOverDrawer`。三个[区块](./blocks/chat-page.mdx)展示了用它们搭出的完整页面。
 
@@ -23,7 +23,7 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 ## 取舍 [#trade-offs]
 
 - **两半来自同一个依赖**，共用 `--mt-*` 令牌、字号层级、动效和键盘规则，样式限定在 `.motet` 内。
-- **核心不需要适配包。** [可选的 `motet-ui/ai-sdk` 入口](./ai-sdk.mdx#mapper)提供 `toMotetParts` / `toToolCall`，宿主自行安装 `ai`（optional peer）；Motet 不发网络请求，核心不依赖 AI SDK。
+- **核心不需要适配包。** [可选的 `motet-ui/ai-sdk` 入口](./ai-sdk.mdx#mapper)提供 `toMotetParts`，宿主自行安装 `ai`（optional peer）；Motet 不发网络请求，核心不依赖 AI SDK。
 - **换来的限制**：没有聊天运行时，也不负责消息持久化和 agent 状态。这些分别交给你的聊天运行时、你自己的存储，以及回复需要内置渲染器以外的方案时的 `renderText` 插槽。参见[什么时候不该用](#when-not)。
 
 ## 具体差异 [#differences]

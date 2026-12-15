@@ -56,7 +56,6 @@ describe('SSR smoke', () => {
         'ProcessTimeline',
         'ChatMessage',
         'PromptComposer',
-        'ModelSelector',
         'PromptStarterGrid',
         'DataTable',
         'Select',
@@ -83,6 +82,7 @@ describe('SSR smoke', () => {
       'StreamingCursor',
       'VoiceWave',
       'CommandPalette',
+      'ModelSelector',
     ]) {
       expect(api).not.toHaveProperty(name)
     }

@@ -24,14 +24,24 @@ describe('blocks', () => {
     beforeEach(() => vi.useFakeTimers())
     afterEach(() => vi.useRealTimers())
 
-    it('shows a composed thread: reasoning, tool call, code and sources, with the composer and model selector', () => {
+    it('shows a composed thread: one process part, the answer with its code, the composer and a model select', () => {
       render(<ChatPageBlock />)
-      expect(screen.getByRole('button', { name: /Thought for 2\.4s/ })).toBeInTheDocument()
-      expect(screen.getByText('query_usage')).toBeInTheDocument()
-      expect(screen.getByRole('region', { name: 'usage.ts' })).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /2 sources/ })).toBeInTheDocument()
+      // The finished turn is one process part (closed) plus one Markdown text part.
+      const process = screen.getByRole('button', { name: /Worked for 2\.4s/ })
+      expect(process).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(process)
+      expect(process).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByText('Limit to the last 7 days')).toBeInTheDocument()
+      expect(screen.getByText(/Ran query_usage: requests by key, 7 days/)).toBeInTheDocument()
+
+      // The fenced ts block in the answer renders through CodeBlock.
+      expect(screen.getByRole('region', { name: 'ts code' })).toBeInTheDocument()
+      expect(screen.getByText(/The production key made 1\.28M requests/)).toBeInTheDocument()
+
       expect(screen.getByRole('textbox')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: /Atlas/ })).toHaveAttribute('aria-haspopup', 'listbox')
+      const picker = screen.getByRole('combobox')
+      expect(picker).toHaveValue('Atlas')
+      expect(screen.queryByRole('listbox')).toBeNull()
     })
 
     it('sends a message, streams the reply, then settles into the thread', () => {
@@ -71,24 +81,31 @@ describe('blocks', () => {
       expect(vi.getTimerCount()).toBe(0)
     })
 
-    it('switches the model', () => {
+    it('switches the model through the native select', () => {
       render(<ChatPageBlock />)
-      fireEvent.click(screen.getByRole('button', { name: /Atlas/ }))
-      fireEvent.click(screen.getByRole('option', { name: /Atlas Fast/ }))
-      expect(screen.getByRole('button', { name: /Atlas Fast/ })).toBeInTheDocument()
+      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Atlas Fast' } })
+      expect(screen.getByRole('combobox')).toHaveValue('Atlas Fast')
+      // The header of every assistant turn follows the choice.
+      expect(screen.getAllByText('Atlas Fast').length).toBeGreaterThan(0)
+      expect(screen.getByRole('heading', { name: 'Usage by key' })).toBeInTheDocument()
     })
 
-    it('puts a name-only model picker in the composer toolbar', () => {
+    it('keeps the model select in the composer toolbar, beside the mode chips', () => {
       render(<ChatPageBlock />)
-      const picker = screen.getByRole('button', { name: /Atlas/ })
-      const chips = screen.getByRole('button', { name: 'Deep search' }).parentElement
-      expect(chips).toContainElement(picker)
+      const picker = screen.getByRole('combobox', { name: 'Model' })
+      expect(picker.tagName).toBe('SELECT')
+      expect(picker).not.toHaveAttribute('aria-haspopup')
+      // PromptComposer renders the toolbar slot in the same row as its chips.
+      expect(screen.getByRole('button', { name: 'Think' }).parentElement).toBe(
+        picker.parentElement!.parentElement,
+      )
 
-      fireEvent.click(picker)
-      const options = screen.getAllByRole('option')
+      const options = within(picker).getAllByRole('option')
       expect(options).toHaveLength(3)
       expect(options[0]).toHaveTextContent('Atlas Deep')
       expect(screen.queryByText('256K')).toBeNull()
+      // No "Deep search" chip: the composer's modes are think and web only.
+      expect(screen.queryByRole('button', { name: 'Deep search' })).toBeNull()
     })
   })
 

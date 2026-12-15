@@ -15,20 +15,20 @@ export { DEMO_SCRIPT, DEMO_SCRIPT_ZH, getDemoScript, type DemoScript } from './d
  * schedules `advance()` on a timer, using each frame's `hold` as the delay.
  */
 
-export type DemoPhase = 'idle' | 'typing' | 'thinking' | 'tool' | 'citations' | 'done'
+export type DemoPhase = 'idle' | 'typing' | 'thinking' | 'tool' | 'answer' | 'done'
 
 export const DEMO_PHASES: readonly DemoPhase[] = [
   'idle',
   'typing',
   'thinking',
   'tool',
-  'citations',
+  'answer',
   'done',
 ]
 
 export interface SimulatedTurn {
   phase: DemoPhase
-  /** `streaming` while the assistant is replying (thinking, tool, citations). */
+  /** `streaming` while the assistant is replying (thinking, tool, answer). */
   status: 'ready' | 'streaming'
   /** What the composer shows: the prompt as it is being typed. */
   input: string
@@ -51,7 +51,6 @@ export interface SimulatedTurnOptions {
   script?: DemoScript
 }
 
-
 interface Frame {
   phase: DemoPhase
   input: string
@@ -62,7 +61,7 @@ interface Frame {
 }
 
 const EMPTY_PARTS: ChatMessagePart[] = []
-const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'citations'])
+const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'answer'])
 
 /** Typing rhythm: a beat longer after spaces and punctuation, never random. */
 function typingHold(chunk: string): number {
@@ -85,6 +84,13 @@ const STREAM_CHUNK = new RegExp(`[${CJK}]{1,2}\\s*|[^\\s${CJK}]+\\s*|\\s+`, 'g')
 /** Splits text into the chunks it streams in: words, or character pairs for CJK. */
 export function splitStreamChunks(text: string): string[] {
   return text.match(STREAM_CHUNK) ?? []
+}
+
+/** The reply with the script's code block appended as fenced Markdown, which
+ * `ChatMessage` draws through `CodeBlock`. */
+function replyWithCode(script: DemoScript): string {
+  if (!script.code) return script.reply
+  return `${script.reply}\n\n\`\`\`${script.code.language}\n${script.code.code}\n\`\`\``
 }
 
 export function buildFrames(script: DemoScript): Frame[] {
@@ -141,27 +147,25 @@ export function buildFrames(script: DemoScript): Frame[] {
     )
   }
 
-  // citations: the reply streams a chunk at a time, citing as it goes.
-  const sources: ChatMessagePart[] = script.sources.length
-    ? [{ type: 'sources', sources: script.sources }]
-    : []
+  // answer: the reply streams a chunk at a time under the finished timeline.
   const words = splitStreamChunks(script.reply)
   let text = ''
   for (const word of words) {
     text += word
     frames.push({
-      phase: 'citations',
+      phase: 'answer',
       input: '',
       prompt,
-      parts: [...processDone, { type: 'text', text }, ...sources],
+      parts: [...processDone, { type: 'text', text }],
       hold: /\n/.test(word) ? 260 : 38,
     })
   }
 
-  // done: the code block, sources and actions settle in.
-  const reply: ChatMessagePart[] = script.reply ? [{ type: 'text', text: script.reply }] : []
-  const code: ChatMessagePart[] = script.code ? [{ type: 'code', ...script.code }] : []
-  const parts = [...processDone, ...reply, ...sources, ...code]
+  // done: the reply settles, its code block included.
+  const reply: ChatMessagePart[] = script.reply
+    ? [{ type: 'text', text: replyWithCode(script) }]
+    : []
+  const parts = [...processDone, ...reply]
   frames.push({
     phase: 'done',
     input: '',

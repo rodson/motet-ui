@@ -4,18 +4,13 @@ import { Check, Moon, RotateCcw, Sun } from 'lucide-react'
 import {
   Button,
   ChatMessage,
-  InlineCitation,
-  ModelSelector,
   MotetMark,
   PromptComposer,
   SegmentedControl,
   cn,
-  type AIModelOption,
-  type ChatMessagePart,
-  type CitationSource,
   type ComposerModes,
 } from 'motet-ui'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { MotetSurface } from '@/components/motet-surface'
 import { useMotetTheme, type MotetTheme } from '@/components/theme'
 import {
@@ -26,41 +21,6 @@ import {
   type SimulatedTurn,
 } from '@/lib/demo'
 import { getHomeCopy } from '@/lib/home-copy'
-
-type TextPart = Extract<ChatMessagePart, { type: 'text' }>
-
-const NO_SOURCES: CitationSource[] = []
-
-/** Neutral example models for the host-owned picker in the composer's toolbar. */
-const DEMO_MODELS: AIModelOption[] = [
-  { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro' },
-  { id: 'atlas', name: 'Atlas' },
-  { id: 'fast', name: 'Fast' },
-]
-
-/** Turns `[n]` markers into inline citation chips for `sources[n - 1]`. */
-function renderCited(text: string, sources: CitationSource[]): ReactNode[] {
-  const out: ReactNode[] = []
-  const marker = /\[(\d+)\]/g
-  let last = 0
-  for (let match = marker.exec(text); match; match = marker.exec(text)) {
-    const n = Number(match[1])
-    const source = sources[n - 1]
-    if (!source) continue
-    if (match.index > last) out.push(text.slice(last, match.index))
-    out.push(
-      <InlineCitation
-        key={match.index}
-        index={n}
-        title={source.title}
-        onClick={() => window.open(source.url, '_blank', 'noopener,noreferrer')}
-      />,
-    )
-    last = marker.lastIndex
-  }
-  if (last < text.length) out.push(text.slice(last))
-  return out
-}
 
 export interface ChatDemoViewProps {
   turn: SimulatedTurn
@@ -75,11 +35,8 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
   const copy = getHomeCopy(lang).demo
   const { theme, setTheme } = useMotetTheme()
   const [draft, setDraft] = useState('')
-  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: true, web: true })
+  const [modes, setModes] = useState<ComposerModes>({ think: true, web: true })
 
-  const sources =
-    turn.parts.find((p): p is Extract<ChatMessagePart, { type: 'sources' }> => p.type === 'sources')
-      ?.sources ?? NO_SOURCES
   const typing = turn.phase === 'typing'
   const streaming = turn.status === 'streaming'
 
@@ -167,11 +124,6 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
                 parts={turn.parts}
                 streaming={streaming}
                 modelName={copy.modelName}
-                renderText={(part: TextPart) => (
-                  <span className="whitespace-pre-line">{renderCited(part.text, sources)}</span>
-                )}
-                onVoteChange={() => {}}
-                onRegenerate={replay}
               />
             )}
           </div>
@@ -181,7 +133,6 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
       <div className="shrink-0 px-2 pb-2 pt-1 sm:px-4 sm:pb-4">
         <div className="mx-auto max-w-[680px]">
           <PromptComposer
-            compact
             value={typing ? turn.input : draft}
             onChange={(value) => {
               if (!typing) setDraft(value)
@@ -191,16 +142,6 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
             isStreaming={streaming}
             modes={modes}
             onModesChange={setModes}
-            visibleModes={{ deepSearch: false }}
-            disabledModes={{ web: streaming }}
-            toolbar={
-              <ModelSelector
-                models={DEMO_MODELS}
-                defaultValue="deepseek-v4-pro"
-                itemLayout="name-only"
-                compact
-              />
-            }
             placeholder={copy.placeholder}
           />
           <p className="mt-2 text-center text-[11px] text-[var(--mt-text-tertiary)]">{copy.caption}</p>

@@ -58,19 +58,12 @@ export const COMPONENT_PAGES = [
   page('Toast', 'foundation'),
   page('Tooltip', 'foundation'),
   page('Typography', 'foundation'),
-  // AI (11). InlineCitation is a section of SourceCitations, StreamingCursor of StreamingText.
+  // AI (5)
   page('ChatMessage', 'ai'),
   page('CodeBlock', 'ai'),
-  page('CommandPalette', 'ai'),
-  page('ModelSelector', 'ai'),
   page('ProcessTimeline', 'ai'),
   page('PromptComposer', 'ai'),
   page('PromptStarterGrid', 'ai'),
-  page('SourceCitations', 'ai'),
-  page('StreamingText', 'ai'),
-  page('ThinkingAccordion', 'ai'),
-  page('ToolCallCard', 'ai'),
-  page('VoiceWave', 'ai'),
   // Console (10)
   page('AlertBanner', 'console'),
   page('Breadcrumbs', 'console'),

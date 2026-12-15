@@ -50,7 +50,7 @@ describe('demo script per locale', () => {
     expect(DEMO_SCRIPT_ZH.process.steps.map((s) => s.id)).toEqual(
       DEMO_SCRIPT.process.steps.map((s) => s.id),
     )
-    expect(DEMO_SCRIPT_ZH.sources.map((s) => s.id)).toEqual(DEMO_SCRIPT.sources.map((s) => s.id))
+    expect(DEMO_SCRIPT_ZH.process.durationSeconds).toBe(DEMO_SCRIPT.process.durationSeconds)
     expect(DEMO_SCRIPT_ZH.modelName).toBe(DEMO_SCRIPT.modelName)
     // Code is code: identifiers and the code block stay as they are.
     expect(DEMO_SCRIPT_ZH.code).toEqual(DEMO_SCRIPT.code)
@@ -66,7 +66,7 @@ describe('demo script per locale', () => {
     const frames: string[] = []
     for (let i = 0; i < 3000 && result.current.phase !== 'done'; i++) {
       act(() => result.current.advance())
-      if (result.current.phase === 'citations') {
+      if (result.current.phase === 'answer') {
         const text = result.current.parts.find((p) => p.type === 'text')
         if (text && text.type === 'text') frames.push(text.text)
       }

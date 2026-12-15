@@ -48,20 +48,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'Tooltip',
     'Typography',
   ],
-  ai: [
-    'ChatMessage',
-    'CodeBlock',
-    'CommandPalette',
-    'ModelSelector',
-    'ProcessTimeline',
-    'PromptComposer',
-    'PromptStarterGrid',
-    'SourceCitations',
-    'StreamingText',
-    'ThinkingAccordion',
-    'ToolCallCard',
-    'VoiceWave',
-  ],
+  ai: ['ChatMessage', 'CodeBlock', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
   console: [
     'AlertBanner',
     'Breadcrumbs',
@@ -81,9 +68,6 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
  * documented on the page named here.
  */
 const NOT_PAGES: Record<string, string> = {
-  InlineCitation: 'a section of SourceCitations (rulings: no page of its own)',
-  StreamingCursor: 'a section of StreamingText',
-  DEFAULT_MODELS: 'a constant, documented on ModelSelector',
   DEFAULT_STARTERS: 'a constant, documented on PromptStarterGrid',
 }
 
@@ -128,7 +112,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(38)
+    expect(COMPONENT_PAGES).toHaveLength(31)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 
@@ -330,13 +314,27 @@ describe('blocks, changelog and contributing', () => {
 })
 
 describe('AI SDK adapter guide', () => {
-  const NOTICE = {
-    en: 'The adapter drops `data-*` parts unless you pass `mapData`',
-    zh: '适配器默认丢弃 `data-*` 片段，传入 `mapData` 才会'
+  // The guide documents the real mapper: one option, one process part, no `mapData`.
+  const MAPPER = {
+    en: [
+      'The entry exports `toMotetParts(message, options?)`',
+      'put into a single `process` part at the front of the message',
+    ],
+    zh: [
+      '该入口导出 `toMotetParts(message, options?)`',
+      '放进消息最前面的一个 `process` 分段',
+    ],
   } as const
 
-  it.each(LANGS)('%s tells hosts that the adapter drops data parts', (lang) => {
+  it.each(LANGS)('%s documents the mapper and the single process part', (lang) => {
     const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
-    expect(guide, `content/${lang}/ai-sdk.mdx`).toContain(NOTICE[lang])
+    for (const phrase of MAPPER[lang]) {
+      expect(guide, `content/${lang}/ai-sdk.mdx`).toContain(phrase)
+    }
+  })
+
+  it.each(LANGS)('%s no longer carries the old mapData notice', (lang) => {
+    const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
+    expect(guide, `content/${lang}/ai-sdk.mdx`).not.toContain('mapData')
   })
 })

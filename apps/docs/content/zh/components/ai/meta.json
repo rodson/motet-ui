@@ -3,15 +3,8 @@
   "pages": [
     "chat-message",
     "code-block",
-    "command-palette",
-    "model-selector",
     "process-timeline",
     "prompt-composer",
-    "prompt-starter-grid",
-    "source-citations",
-    "streaming-text",
-    "thinking-accordion",
-    "tool-call-card",
-    "voice-wave"
+    "prompt-starter-grid"
   ]
 }

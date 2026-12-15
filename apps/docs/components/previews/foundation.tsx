@@ -258,8 +258,8 @@ export function InputSlots() {
 
 export function KbdDemo() {
   const t = useText({
-    en: { open: 'Open the command palette', save: 'Save' },
-    zh: { open: '打开命令面板', save: '保存' },
+    en: { open: 'Open the search dialog', save: 'Save' },
+    zh: { open: '打开搜索面板', save: '保存' },
   })
   return (
     <div className="flex flex-col items-center gap-3 text-sm text-[var(--mt-text-secondary)]">

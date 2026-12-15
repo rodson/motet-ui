@@ -16,9 +16,9 @@
 
 ![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带过程时间线的实时对话演示](./docs/assets/hero.png)
 
-**九秒钟看完一轮对话**：问题被输入、思考与搜索步骤进入同一个过程块、回答带着引用和代码流式到达——每一块都是一个 Motet 组件。
+**九秒钟看完一轮对话**：问题被输入，思考与搜索步骤进入同一个过程块，回答以 Markdown 和代码块的形式流式到达——每一块都是一个 Motet 组件。
 
-![文档首页的实时演示播放一轮脚本化对话：输入、过程步骤、引用来源和代码块](./docs/assets/demo.gif)
+![文档首页的实时演示播放一轮脚本化对话：输入、过程步骤和代码块](./docs/assets/demo.gif)
 
 ## 快速开始
 
@@ -64,7 +64,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 为什么用 Motet
 
-- **两块界面，一套组件。** 带类型的消息片段、推理、工具调用和引用来源，与用量条、数据表格、API 密钥管理并列：一个依赖、一组令牌、一套键盘规则。
+- **两块界面，一套组件。** 带类型的消息片段（文本，以及一个收着思考与工具步骤的过程块）与用量条、数据表格、API 密钥管理并列：一个依赖、一组令牌、一套键盘规则。
 - **不侵入你的 CSS。** 所有样式都限定在 `.motet` 内。基础样式位于工具类之下，`className` 可以覆盖；悬停、聚焦样式在工具类之上，对 `className` 所在元素写同一变体即可替换。纯 CSS 或 Tailwind v4 都能用。
 - **两种拥有方式。** 安装编译好的包，只需引入一个样式表（不要求 Tailwind）；或者用 shadcn CLI 把源码复制进项目，当成自己的代码改。两种方式渲染出的 DOM 完全相同。
 - **回复直接可读。** 助手文本开箱即按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，表格、任务列表和删除线都支持，单个换行也会保留；用户文本保持纯文本。想换渲染器时用 `renderText` 接管两种角色；`CodeBlock` 自带常见语言的轻量分词高亮，另有 `highlight` 插槽接入 Shiki、Prism 等你已有的高亮库。
@@ -75,7 +75,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 38 个组件</strong> —— 基础 16 个、AI 12 个、控制台 10 个</summary>
+<summary><strong>全部 31 个组件</strong> —— 基础 16 个、AI 5 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -98,18 +98,11 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ### AI
 
-- [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由带类型的片段组成的一轮消息：文本、推理、工具调用、代码、来源和文件。
+- [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由两类带类型的片段组成的一轮消息，文本与过程；助手文本按 Markdown 渲染，过程片段收着这一轮的思考与工具步骤。
 - [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，带模式标签、附件，以及发送、停止和语音按钮。
-- [`ThinkingAccordion`](https://rodson.github.io/motet-ui/zh/docs/components/ai/thinking-accordion/)：模型的推理步骤，有思考中和已完成两种状态。
-- [`ToolCallCard`](https://rodson.github.io/motet-ui/zh/docs/components/ai/tool-call-card/)：一次工具调用的状态、耗时、参数和结果。
-- [`ProcessTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/ai/process-timeline/)：把一轮对话的推理与工具步骤收进一个可折叠的过程块，运行中展开，结束后收起。
-- [`SourceCitations`](https://rodson.github.io/motet-ui/zh/docs/components/ai/source-citations/)：回答所依据的来源，另有指向某个来源的行内编号标记。
-- [`StreamingText`](https://rodson.github.io/motet-ui/zh/docs/components/ai/streaming-text/)：正在流式输出的文本，保留换行，可在末尾显示光标。
+- [`ProcessTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/ai/process-timeline/)：把一轮对话的思考与工具步骤收进一个可折叠的过程块，运行中展开，结束后收起，完成标签形如“Worked for 47s”。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
-- [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：点开后列出模型的按钮，可显示说明、标签、上下文窗口和延迟，也可使用只显示名称的紧凑列表。
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
-- [`CommandPalette`](https://rodson.github.io/motet-ui/zh/docs/components/ai/command-palette/)：搜索并执行分组命令的对话框，支持过滤与键盘导航。
-- [`VoiceWave`](https://rodson.github.io/motet-ui/zh/docs/components/ai/voice-wave/)：语音模式的状态条，含波形、状态文字、静音和结束按钮。
 
 ### 控制台
 
@@ -131,7 +124,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 设计思路
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
-- `ChatMessage` 由带类型的片段组成，和 AI SDK 的 UI 消息一样；用 `motet-ui/ai-sdk` 一个导入就能接上 `useChat`。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
+- `ChatMessage` 由带类型的片段组成，文本与过程两类，和 AI SDK 的 UI 消息一样；可选的 `motet-ui/ai-sdk` 入口用 `toMotetParts` 把 `useChat` 的消息转成这些片段。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 - 助手文本默认按 Markdown（GFM）渲染，由内置的 `react-markdown` + `remark-gfm` 模块完成；用户文本保持纯文本，`renderText` 可覆盖两种角色。原始 HTML 不会被解析，图片会被丢弃，所以回复无法让浏览器发起请求。`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
 - 样式限定在 `.motet` 之内。基础样式位于比工具类更低的层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式在工具类之上，对 `className` 所在元素写同一变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。

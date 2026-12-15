@@ -9,7 +9,7 @@ This page is about scope and trade-offs. For the parts, props and live previews,
 
 ## The problem it solves [#problem]
 
-A chat turn is not a string anymore. It is an ordered list of typed parts: reasoning, a tool call and its result, text, code, sources, files. Motet models that directly — `ChatMessage` takes `parts`, and each kind has a component (`ThinkingAccordion`, `ToolCallCard`, `SourceCitations`, `CodeBlock`). The shape is close enough to the AI SDK's UI messages that the [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages in one import.
+A chat turn is not a string anymore. It is an answer plus the work behind it: reasoning, a tool call and its result. Motet models that directly — `ChatMessage` takes `parts`, where a `process` part holds the steps of the turn and a `ProcessTimeline` draws them, and text parts carry the answer as Markdown with `CodeBlock` for fenced code. The [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages onto those parts in one import.
 
 The console half covers the other screens an AI product needs: `UsageQuotaBar`, `MetricCard`, `DataTable`, `ApiKeyInput`, `Modal`, `SlideOverDrawer`. Three [blocks](./blocks/chat-page.mdx) show complete pages built from them.
 
@@ -23,7 +23,7 @@ The claim is not "more components" or "better primitives". It is that both halve
 ## Trade-offs [#trade-offs]
 
 - **One dependency** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
-- **No adapter in the core.** The [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper) ships `toMotetParts` / `toToolCall`; the host installs `ai` (optional peer). Motet makes no network requests and the core entries have no AI SDK dependency.
+- **No adapter in the core.** The [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper) ships `toMotetParts`; the host installs `ai` (optional peer). Motet makes no network requests and the core entries have no AI SDK dependency.
 - **What you give up:** no chat runtime, no message persistence or agent state. Those come from your chat runtime, your own storage, and the `renderText` slot when a reply needs a renderer other than the built-in one. See [When Motet is the wrong choice](#when-not).
 
 ## What makes it different [#differences]

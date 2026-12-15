@@ -1,17 +1,17 @@
 ---
 title: Chat page
-description: 完整的聊天界面：包含对话线程、推理、工具调用、代码与引用，以及输入框和模型选择器。
+description: 完整的聊天界面：包含对话线程、回答背后的推理与工具步骤、代码，以及带自定义控件的输入框。
 full: true
 ---
 
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-这是大多数 AI 产品最先做的界面，只用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有推理、工具调用、文本、代码和来源；`PromptComposer` 的工具栏里放着 `ModelSelector`；底部是输入框。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
+这是大多数 AI 产品最先做的界面，用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有一个 `process` 分段——推理与工具调用——以及含围栏代码的文本；底部是一个 `PromptComposer`，它的 `toolbar` 插槽里放着你自己的控件。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
 
 ## 预览 [#preview]
 
-先读第一条回答：展开推理、工具调用和来源。然后发送一条消息，看回复逐步流入。模型选择器可以使用，“停止”按钮也一样。
+先读第一条回答：展开过程块和里面的步骤。然后发送一条消息，看回复逐步流入。工具栏里的控件可以使用，“停止”按钮也一样。
 
 <Preview title="聊天页面" className="items-stretch p-3 sm:p-5">
   <ChatPageBlock />
@@ -19,10 +19,10 @@ import { BlockSource } from '@/components/docs/block-source'
 
 ## 展示了什么 [#shows]
 
-- 一条由 `parts` 组成的助手回答：`reasoning`、`tool`、`text`、`code` 和 `sources`，顺序与真实模型输出的一致。
-- 流式输出：文本到达期间，回复是设置了 `streaming` 的 `ChatMessage`；操作按钮、代码和来源在输出结束前保持隐藏，结束后再把完整文本写入对话。
+- 一条由 `parts` 组成的助手回答：一个收着这一轮各步骤的 `process` 分段，然后是一个 `text` 分段，其 Markdown 里带一段围栏代码。
+- 流式输出：文本到达期间，回复是设置了 `streaming` 的 `ChatMessage`；复制按钮在输出结束前保持隐藏，结束后再把完整文本写入对话。
 - 作为受控输入的 `PromptComposer`，按 Enter 发送，流式输出期间有“停止”按钮。
-- 放在 `PromptComposer` 的 `toolbar` 插槽里、采用 `itemLayout="name-only"` 的 `ModelSelector`，以及每条回复上显示的所选模型名称。
+- `PromptComposer` 的 `toolbar` 插槽里放着你自己的选择器，每条回复通过 `modelName` 显示所选模型名称。
 - 布局由你决定：侧边栏、标题栏、可滚动的对话和固定在底部的输入框，都只是组件周围的普通元素。驱动流式输出的计时器在 effect 中创建，并在清理函数中清除。
 
 ## 代码 [#code]
@@ -40,13 +40,12 @@ pnpm add motet-ui
 ```bash
 npx shadcn@latest add \
   https://rodson.github.io/motet-ui/r/chat-message.json \
-  https://rodson.github.io/motet-ui/r/model-selector.json \
   https://rodson.github.io/motet-ui/r/prompt-composer.json
 ```
   </Tab>
 </Tabs>
 
-这条 shadcn 命令还会一并装上它们所依赖的组件，例如 `code-block`、`source-citations`、`thinking-accordion` 和 `tool-call-card`。通过 shadcn 安装时，请从 `@/components/motet/<name>` 而不是 `motet-ui` 导入。前置条件见[快速开始](../getting-started.mdx)。
+这条 shadcn 命令还会一并装上它们所依赖的组件，例如 `process-timeline` 和 `code-block`。通过 shadcn 安装时，请从 `@/components/motet/<name>` 而不是 `motet-ui` 导入。前置条件见[快速开始](../getting-started.mdx)。
 
 ## 说明 [#notes]
 

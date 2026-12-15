@@ -4,26 +4,31 @@ import { ArrowRight } from 'lucide-react'
 import {
   Badge,
   Button,
+  ChatMessage,
   Kbd,
-  StreamingText,
+  ProcessTimeline,
   Switch,
-  ToolCallCard,
   UsageQuotaBar,
-  type ToolCallData,
+  type ChatMessagePart,
 } from 'motet-ui'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { MotetSurface } from '@/components/motet-surface'
 import type { ComponentGroup, HomeCopy } from '@/lib/home-copy'
 
-const QUERY_TOOL: ToolCallData = {
-  id: 'usage',
-  name: 'usage.query',
-  kind: 'api',
-  description: '7 days',
-  status: 'success',
-  durationMs: 186,
-}
+/** A short finished turn: two steps and an answer, at vignette size. */
+const VIGNETTE_TURN: ChatMessagePart[] = [
+  {
+    type: 'process',
+    status: 'done',
+    durationSeconds: 2,
+    steps: [
+      { id: 'query', kind: 'command', label: 'Ran usage.query, 7 days' },
+      { id: 'note', kind: 'note', label: 'Spend is down 12% since caching.' },
+    ],
+  },
+  { type: 'text', text: 'Spend dropped 12% after caching shipped.' },
+]
 
 /** A few live components per group, so the grid shows the look, not just names. */
 const VIGNETTES: Record<ComponentGroup['id'], ReactNode> = {
@@ -46,11 +51,11 @@ const VIGNETTES: Record<ComponentGroup['id'], ReactNode> = {
   ),
   ai: (
     <div className="flex w-full max-w-[300px] flex-col gap-3">
-      <ToolCallCard tool={QUERY_TOOL} />
-      <StreamingText
-        streaming
-        text="Spend is down 12% since caching"
-        className="px-1 text-[13px] text-[var(--mt-text-secondary)]"
+      <ChatMessage id="vignette" role="assistant" parts={VIGNETTE_TURN} className="text-[13px]" />
+      <ProcessTimeline
+        status="running"
+        durationSeconds={null}
+        steps={[{ id: 'fetch', kind: 'search', label: 'Searching the docs' }]}
       />
     </div>
   ),

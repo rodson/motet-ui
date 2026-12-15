@@ -60,8 +60,8 @@ Optional env vars:
 | `PORT` | `8787` | API server port; changing it also means changing the proxy target in `vite.config.ts`. |
 
 DeepSeek retired the `deepseek-chat` / `deepseek-reasoner` aliases in July 2026. Its V4
-models stream reasoning as `reasoning` parts, which the `motet-ui/ai-sdk` mapper renders
-in `ThinkingAccordion`.
+models stream reasoning as `reasoning` parts, which `toMotetParts` gathers into the one
+`process` part of the turn and `ChatMessage` draws in its `ProcessTimeline`.
 
 ## Verify without a key
 
@@ -90,8 +90,10 @@ local, not-yet-published build; its `./ai-sdk` entry needs `ai@^7.1.5`.
 `@ai-sdk/react@4` depends on exactly `ai@7.1.5`, and both providers share the same
 `@ai-sdk/provider` / `@ai-sdk/provider-utils` versions.
 
-For the mapper's `toolKinds` and `thoughtFor` options, tools, sources, message metadata,
-the route handler and Markdown rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
+`toMotetParts` keeps text parts in order and collects reasoning and tool parts into a
+single leading `process` part; sources, files and data parts are not drawn, so pass your
+own `parts` if you need them. For the mapper, tool steps, message metadata, the route
+handler and Markdown rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
 especially [the mapper section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper),
 [the route section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route)
 and [the sticky scroll section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#sticky-scroll).

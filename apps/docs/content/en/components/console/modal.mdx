@@ -70,7 +70,7 @@ The registry item also installs `overlay-shell` (the shared panel, focus trap an
 - Opening moves focus into the panel: to the first tabbable element, which is the close button, because the header comes first. If focus is already inside when the trap starts, as it is for an `autoFocus` field in the body, it stays there.
 - Tab and Shift+Tab are trapped: from the last tabbable element Tab wraps to the first, and from the first Shift+Tab wraps to the last. The trap counts buttons, links, inputs, selects, textareas and anything with a `tabindex` of 0 or more; disabled controls are skipped.
 - Closing returns focus to the element that had it when the dialog opened, if it is still on the page. Safari does not focus a button when it is clicked, so there may be nothing to return to there: focus the trigger yourself in that case.
-- Escape calls `onClose`. With layers stacked (a `Modal` over a `SlideOverDrawer`, a `CommandPalette`), only the top one reacts to Escape and to the Tab trap.
+- Escape calls `onClose`. With layers stacked (a `Modal` over a `SlideOverDrawer`, a `Modal` over a `Modal`), only the top one reacts to Escape and to the Tab trap.
 - A mouse press on the dimmed backdrop calls `onClose`; a press that starts inside the panel does not, even if it is released outside.
 - The close button is named "Close dialog". The name is English and fixed.
 - The page behind is not made inert or hidden: there is no `aria-hidden` on it, and it can still be scrolled with the wheel. `aria-modal` is what asks assistive technology to ignore it, and support for that varies. If you need a hard guarantee, mark your app root `inert` while `open` is true.

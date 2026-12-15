@@ -178,14 +178,14 @@ The absolute URL still works, whether or not the namespace is configured:
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 51 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
+`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 45 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
 
 ## Server rendering [#ssr]
 
 - Every component renders on the server without touching `window`, `document` or `navigator`. Browser-only work waits for an effect.
 - Every module is marked `'use client'`, in the package and in registry copies, so Next.js server components can import Motet directly. Props crossing that boundary must be serializable; anything with a callback (`onChange`, `renderText`…) belongs in a client component of your own.
 - `MotetProvider` has no effects. If you know the reader's theme on the server, from a cookie for example, pass it as `theme` and the first paint is already right.
-- Overlays (Modal, SlideOverDrawer, CommandPalette, Toast, Tooltip, and the Select and ModelSelector popups) mount on the client only, in a portal on `document.body`. The portal is a Motet root of its own and copies the theme of the root that opened it.
+- Overlays (Modal, SlideOverDrawer, Toast, Tooltip, and the Select popup) mount on the client only, in a portal on `document.body`. The portal is a Motet root of its own and copies the theme of the root that opened it.
 
 ## Sub-path imports [#subpaths]
 
@@ -193,15 +193,15 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | --------------------- | ------------------------------------------------------------------------------ |
 | `motet-ui`            | Everything below, plus `cn`, `useControllableState`, `useStickyScroll`                     |
 | `motet-ui/foundation` | Button, Input, Tabs, Tooltip, Toast, MotetProvider and the other primitives    |
-| `motet-ui/ai`         | ChatMessage, PromptComposer, ToolCallCard, StreamingText and the rest of AI    |
-| `motet-ui/ai-sdk`     | Optional AI SDK adapter: `toMotetParts`, `toToolCall` (needs `ai` installed)   |
+| `motet-ui/ai`         | ChatMessage, ProcessTimeline, PromptComposer, PromptStarterGrid and CodeBlock  |
+| `motet-ui/ai-sdk`     | Optional AI SDK adapter: `toMotetParts` (needs `ai` installed)                  |
 | `motet-ui/console`    | DataTable, Modal, Select, MetricCard and the rest of the console               |
 | `motet-ui/styles.css` | The stylesheet, shared by every entry point                                    |
 
 The root entry re-exports the component groups and tree-shakes: the package marks only its CSS as having side effects, so your bundler drops what you do not import. The sub-paths keep the module graph small in a dev server, or make a boundary explicit. `motet-ui/ai-sdk` is optional: `ai` is an optional peer that only the adapter entry needs, so the other entries stay free of it:
 
 ```tsx
-import { ChatMessage, ToolCallCard } from 'motet-ui/ai'
+import { ChatMessage, ProcessTimeline } from 'motet-ui/ai'
 import { DataTable } from 'motet-ui/console'
 ```
 
@@ -209,5 +209,5 @@ import { DataTable } from 'motet-ui/console'
 
 <Cards>
   <Card title="Theming" href="/en/docs/theming/" description="Obsidian and Paper, the tokens behind them, and safe overrides." />
-  <Card title="AI SDK" href="/en/docs/ai-sdk/" description="Render useChat messages, streaming text and tool calls." />
+  <Card title="AI SDK" href="/en/docs/ai-sdk/" description="Render useChat messages, with the reasoning and tool steps behind them." />
 </Cards>

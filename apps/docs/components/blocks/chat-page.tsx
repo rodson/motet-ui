@@ -3,59 +3,36 @@
 import { MessageSquarePlus } from 'lucide-react'
 import {
   ChatMessage,
-  ModelSelector,
   PromptComposer,
-  type AIModelOption,
   type ChatMessagePart,
   type ComposerModes,
 } from 'motet-ui'
 import { useEffect, useRef, useState } from 'react'
 
-const MODELS: AIModelOption[] = [
-  { id: 'deep', name: 'Atlas Deep', tag: 'Reasoning', description: 'Multi-step analysis', contextWindow: '256K', latency: '1.8s TTFT', icon: 'reasoning' },
-  { id: 'balanced', name: 'Atlas', tag: 'Flagship', description: 'A well-rounded default', contextWindow: '128K', latency: '0.4s TTFT', icon: 'flagship' },
-  { id: 'fast', name: 'Atlas Fast', tag: 'Cheap', description: 'Low latency for simple tasks', contextWindow: '64K', latency: '0.2s TTFT', icon: 'fast' },
-]
+const MODELS = ['Atlas Deep', 'Atlas', 'Atlas Fast']
 
 const THREADS = ['Usage by key', 'Retry policy', 'Webhook signing']
 
-/** A finished assistant turn: reasoning, a tool call, text, code and sources. */
+/** A finished assistant turn: the steps it took, then the answer. */
 const ANSWER: ChatMessagePart[] = [
   {
-    type: 'reasoning',
+    type: 'process',
     status: 'done',
     durationSeconds: 2.4,
     steps: [
-      { id: 'scope', label: 'Limit to the last 7 days' },
-      { id: 'group', label: 'Group requests by key' },
+      { id: 'scope', kind: 'thinking', label: 'Limit to the last 7 days' },
+      { id: 'group', kind: 'thinking', label: 'Group requests by key' },
+      {
+        id: 'query',
+        kind: 'command',
+        label: 'Ran query_usage: requests by key, 7 days',
+        detail: 'production  1,284,019\nstaging       96,442\nci            12,870',
+      },
     ],
   },
   {
-    type: 'tool',
-    tool: {
-      id: 'usage',
-      name: 'query_usage',
-      kind: 'api',
-      description: 'requests by key, 7 days',
-      status: 'success',
-      durationMs: 238,
-      input: '{ "groupBy": "key", "range": "7d" }',
-      output: 'production  1,284,019\nstaging       96,442\nci            12,870',
-    },
-  },
-  { type: 'text', text: 'The production key made 1.28M requests this week, about 92% of the total. Staging and CI together made under 110K.' },
-  {
-    type: 'code',
-    language: 'ts',
-    filename: 'usage.ts',
-    code: "const rows = await usage.query({ groupBy: 'key', range: '7d' })\nconsole.table(rows)",
-  },
-  {
-    type: 'sources',
-    sources: [
-      { id: 's1', title: 'Usage API reference', url: 'https://example.com/docs/usage' },
-      { id: 's2', title: 'Rate limits', url: 'https://example.com/docs/limits' },
-    ],
+    type: 'text',
+    text: 'The production key made 1.28M requests this week, about 92% of the total. Staging and CI together made under 110K.\n\n```ts\nconst rows = await usage.query({ groupBy: \'key\', range: \'7d\' })\nconsole.table(rows)\n```',
   },
 ]
 
@@ -75,9 +52,9 @@ const INITIAL: Turn[] = [
 
 export function ChatPageBlock() {
   const [turns, setTurns] = useState<Turn[]>(INITIAL)
-  const [model, setModel] = useState('balanced')
+  const [model, setModel] = useState('Atlas')
   const [value, setValue] = useState('')
-  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: false, web: false })
+  const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
   const [thread, setThread] = useState(0)
   const [shown, setShown] = useState<number | null>(null) // characters of the reply shown; null = idle
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -115,7 +92,6 @@ export function ChatPageBlock() {
   }
 
   const streaming = shown !== null
-  const modelName = MODELS.find((m) => m.id === model)?.name
 
   return (
     <div className="flex h-[680px] w-full overflow-hidden rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-canvas)] text-[var(--mt-text-primary)]">
@@ -160,14 +136,14 @@ export function ChatPageBlock() {
                 id={turn.id}
                 role={turn.role}
                 parts={turn.parts}
-                modelName={turn.role === 'assistant' ? modelName : undefined}
+                modelName={turn.role === 'assistant' ? model : undefined}
               />
             ))}
             {streaming && (
               <ChatMessage
                 id="streaming"
                 role="assistant"
-                modelName={modelName}
+                modelName={model}
                 streaming
                 parts={[{ type: 'text', text: STREAMED_REPLY.slice(0, shown) }]}
               />
@@ -188,13 +164,22 @@ export function ChatPageBlock() {
             modes={modes}
             onModesChange={setModes}
             toolbar={
-              <ModelSelector
-                models={MODELS}
-                value={model}
-                onChange={setModel}
-                itemLayout="name-only"
-                compact
-              />
+              // No model picker ships with the library: the toolbar slot is
+              // host-owned, so a plain select does the job here.
+              <label className="inline-flex items-center gap-1.5 text-xs text-[var(--mt-text-tertiary)]">
+                <span className="sr-only">Model</span>
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  className="h-8 rounded-full border border-[var(--mt-border-default)] bg-transparent px-2.5 text-xs text-[var(--mt-text-secondary)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                >
+                  {MODELS.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             }
           />
         </div>

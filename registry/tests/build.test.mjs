@@ -95,9 +95,8 @@ describe('coverage', () => {
     expect(items).not.toHaveProperty('utils')
   })
 
-  it('keeps DEFAULT_MODELS and DEFAULT_STARTERS inside their component files', async () => {
+  it('keeps DEFAULT_STARTERS inside its component file', async () => {
     const items = await readItems()
-    expect(items['model-selector'].files[0].content).toContain('export const DEFAULT_MODELS')
     expect(items['prompt-starter-grid'].files[0].content).toContain('export const DEFAULT_STARTERS')
   })
 })
@@ -129,7 +128,7 @@ describe('imports', () => {
     const files = Object.values(await readItems())
       .flatMap((item) => item.files ?? [])
       .filter((file) => /\bcn\(/.test(file.content))
-    expect(files.length).toBeGreaterThanOrEqual(30)
+    expect(files.length).toBeGreaterThanOrEqual(29)
     for (const file of files) expect(importSpecifiers(file.content), file.path).toContain('@/lib/utils')
   })
 

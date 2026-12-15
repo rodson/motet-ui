@@ -16,7 +16,6 @@ const EMPTY_SCRIPT: DemoScript = {
   prompt: '',
   modelName: 'DeepSeek V4 Pro',
   process: { steps: [], durationSeconds: 0 },
-  sources: [],
   reply: '',
 }
 
@@ -65,13 +64,13 @@ function renderDemo(script?: DemoScript) {
 }
 
 describe('useSimulatedTurn', () => {
-  it('walks idle → typing → thinking → tool → citations → done, in that order', () => {
+  it('walks idle → typing → thinking → tool → answer → done, in that order', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     expect(result.current.phase).toBe('idle')
 
     const phases = walk(result)
 
-    expect(collapse(phases)).toEqual(['idle', 'typing', 'thinking', 'tool', 'citations', 'done'])
+    expect(collapse(phases)).toEqual(['idle', 'typing', 'thinking', 'tool', 'answer', 'done'])
   })
 
   it('stays on done once it gets there', () => {
@@ -119,18 +118,23 @@ describe('useSimulatedTurn', () => {
     expect([...byPhase.get('typing')!]).toEqual(['ready'])
     expect([...byPhase.get('thinking')!]).toEqual(['streaming'])
     expect([...byPhase.get('tool')!]).toEqual(['streaming'])
-    expect([...byPhase.get('citations')!]).toEqual(['streaming'])
+    expect([...byPhase.get('answer')!]).toEqual(['streaming'])
     expect([...byPhase.get('done')!]).toEqual(['ready'])
   })
 
-  it('builds the reply as process steps, text, sources and code, in that order', () => {
+  it('builds the reply as one process part and one text part, in that order', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     walk(result)
-    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text', 'sources', 'code'])
+    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text'])
     const [process, text] = result.current.parts
     expect(process).toMatchObject({ type: 'process', status: 'done', durationSeconds: 9 })
     expect(process?.type === 'process' && process.steps).toHaveLength(5)
-    expect(text).toMatchObject({ type: 'text', text: DEMO_SCRIPT.reply })
+    // The code block is appended to the reply as fenced Markdown, so the answer
+    // stays a single text part.
+    expect(text?.type === 'text' && text.text.startsWith(DEMO_SCRIPT.reply)).toBe(true)
+    expect(text?.type === 'text' && text.text).toContain(
+      `\`\`\`${DEMO_SCRIPT.code!.language}\n${DEMO_SCRIPT.code!.code}`,
+    )
   })
 
   it('streams process steps into one running timeline, then marks it done', () => {
@@ -138,7 +142,7 @@ describe('useSimulatedTurn', () => {
     const statuses: string[] = []
     const counts: number[] = []
     until(
-      () => result.current.phase === 'citations',
+      () => result.current.phase === 'answer',
       () => result.current.advance(),
       () => {
         const process = result.current.parts.find((p) => p.type === 'process')
@@ -155,7 +159,7 @@ describe('useSimulatedTurn', () => {
 
   it('reset() mid-stream goes back to an empty idle turn', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
-    stepTo(result, 'citations')
+    stepTo(result, 'answer')
     act(() => result.current.advance())
 
     act(() => result.current.reset())
@@ -170,7 +174,7 @@ describe('useSimulatedTurn', () => {
       'typing',
       'thinking',
       'tool',
-      'citations',
+      'answer',
       'done',
     ])
   })
@@ -180,7 +184,8 @@ describe('useSimulatedTurn', () => {
     act(() => result.current.advance())
     act(() => result.current.finish())
     expect(result.current.phase).toBe('done')
-    expect(result.current.parts.at(-1)).toMatchObject({ type: 'code' })
+    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text'])
+    expect(result.current.parts.at(-1)).toMatchObject({ type: 'text' })
   })
 
   it('treats an empty script as idle → done', () => {
@@ -205,7 +210,7 @@ describe('useSimulatedTurn', () => {
         () => vi.advanceTimersToNextTimer(),
         () => seen.push(result.current.phase),
       )
-      expect(collapse(seen)).toEqual(['idle', 'typing', 'thinking', 'tool', 'citations', 'done'])
+      expect(collapse(seen)).toEqual(['idle', 'typing', 'thinking', 'tool', 'answer', 'done'])
       expect(vi.getTimerCount()).toBe(0)
     })
 
@@ -258,28 +263,34 @@ describe('home page chat demo', () => {
     step('tool')
     expect(screen.getByText(/Searched the web/)).toBeInTheDocument()
 
-    step('citations')
-    act(() => turn.current.advance())
+    step('answer')
     expect(container.textContent).toContain('Render')
+    // The reply is still arriving: the cursor sits at the end of the text part.
+    expect(container.querySelector('.motet-streaming-cursor')).not.toBeNull()
 
     step('done')
     expect(container.textContent).toContain(FIRST_SENTENCE)
     expect(screen.getByRole('button', { name: /Worked for 9s/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /3 sources/ })).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: DEMO_SCRIPT.code!.filename! })).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Source \d$/ })).toHaveLength(3)
+    expect(container.querySelector('.motet-streaming-cursor')).toBeNull()
+    // The script's code block arrives as fenced Markdown: a bare fence names no
+    // file, so CodeBlock labels the region by language.
+    const code = screen.getByRole('region', { name: `${DEMO_SCRIPT.code!.language} code` })
+    expect(code).toHaveTextContent('export function frameBatch')
+    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
   })
 
-  it('shows a host model picker in the toolbar and hides unsupported chips', () => {
+  it('leaves the composer toolbar to the host: mode chips only, no picker or extra chip', () => {
     const { turn } = renderDemo()
-    expect(screen.getByRole('button', { name: 'DeepSeek V4 Pro' })).toHaveAttribute(
-      'aria-haspopup',
-      'listbox',
-    )
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'DeepSeek V4 Pro' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Deep search' })).toBeNull()
+    for (const name of ['Think', 'Search']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    }
 
     stepTo(turn, 'thinking')
-    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    // Streaming never disables a mode chip.
+    expect(screen.getByRole('button', { name: 'Search' })).toBeEnabled()
   })
 
   it('renders nothing in the thread for an empty script', () => {

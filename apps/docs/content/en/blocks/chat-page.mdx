@@ -1,17 +1,17 @@
 ---
 title: Chat page
-description: A full chat screen with a thread, reasoning, tool calls, code and citations, a composer and a model selector.
+description: A full chat screen with a thread, the reasoning and tool steps behind an answer, code, and a composer with controls of your own.
 full: true
 ---
 
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-This is the screen most AI products start with, built only from the AI components: a thread of `ChatMessage`s where one answer carries reasoning, a tool call, text, code and sources; a `ModelSelector` in the composer's toolbar; and a `PromptComposer` at the bottom. Sending a message streams a canned reply, the way your own streaming hook would feed it.
+This is the screen most AI products start with, built from the AI components: a thread of `ChatMessage`s where one answer carries a `process` part — the reasoning and the tool call — and the text with fenced code in it; and a `PromptComposer` at the bottom, with a control of your own in its `toolbar` slot. Sending a message streams a canned reply, the way your own streaming hook would feed it.
 
 ## Preview [#preview]
 
-Read the first answer: open the reasoning, the tool call and the sources. Then send a message and watch the reply stream in. The model selector works, and so does Stop.
+Read the first answer: open the process block and its steps. Then send a message and watch the reply stream in. The toolbar control and Stop both work.
 
 <Preview title="Chat page" className="items-stretch p-3 sm:p-5">
   <ChatPageBlock />
@@ -19,10 +19,10 @@ Read the first answer: open the reasoning, the tool call and the sources. Then s
 
 ## What it shows [#shows]
 
-- One assistant answer made of `parts`: `reasoning`, `tool`, `text`, `code` and `sources`, in the order a real model emits them.
-- Streaming: the reply is a `ChatMessage` with `streaming` set while text arrives; actions, code and sources stay hidden until it settles, then the finished text is committed to the thread.
+- One assistant answer made of `parts`: a `process` part holding the steps the turn took, then a `text` part whose Markdown carries a fenced code block.
+- Streaming: the reply is a `ChatMessage` with `streaming` set while text arrives; the Copy action stays hidden until it settles, then the finished text is committed to the thread.
 - `PromptComposer` as a controlled input with Enter to send and a Stop button while streaming.
-- `ModelSelector` in `itemLayout="name-only"` inside `PromptComposer`'s `toolbar` slot, and the chosen model's name on each reply.
+- `PromptComposer`'s `toolbar` slot holding a picker of your own, and the chosen model's name passed as `modelName` on each reply.
 - Layout that is yours: a sidebar, a header, a scrolling thread and a pinned composer are ordinary elements around the components. The timer that drives the streaming is created in an effect and cleared in its cleanup.
 
 ## Code [#code]
@@ -40,13 +40,12 @@ pnpm add motet-ui
 ```bash
 npx shadcn@latest add \
   https://rodson.github.io/motet-ui/r/chat-message.json \
-  https://rodson.github.io/motet-ui/r/model-selector.json \
   https://rodson.github.io/motet-ui/r/prompt-composer.json
 ```
   </Tab>
 </Tabs>
 
-The shadcn command also brings in the components these depend on, such as `code-block`, `source-citations`, `thinking-accordion` and `tool-call-card`. With the shadcn install, import from `@/components/motet/<name>` instead of `motet-ui`. See [Getting started](../getting-started.mdx) for the prerequisites.
+The shadcn command also brings in the components these depend on, such as `process-timeline` and `code-block`. With the shadcn install, import from `@/components/motet/<name>` instead of `motet-ui`. See [Getting started](../getting-started.mdx) for the prerequisites.
 
 ## Notes [#notes]
 

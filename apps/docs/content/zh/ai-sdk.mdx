@@ -1,11 +1,11 @@
 ---
 title: AI SDK
-description: 用 ChatMessage 渲染 AI SDK 对话：映射消息片段、流式文本和工具调用。
+description: 用 ChatMessage 渲染 AI SDK 对话：把 UI 消息映射成分段，流式显示文本，并把每个工具调用显示为步骤。
 ---
 
-import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previews/guides'
+import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` 由片段（part）组成，和 AI SDK 的 UI 消息一样：一条消息是一个有序的类型化片段列表，每种片段对应一个组件。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入 mapper。
+`ChatMessage` 接收分段（part）：一条消息是一个由文本分段和过程分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
 
 本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
 
@@ -15,16 +15,14 @@ import { AiSdkMessage, StreamingTextDemo, ToolStates } from '@/components/previe
 
 ## 片段如何对应 [#parts]
 
-| AI SDK 片段                           | Motet 片段                           | 渲染组件                         |
-| ------------------------------------- | ------------------------------------ | -------------------------------- |
-| `text`                                | `{ type: 'text' }`                   | 默认 Markdown（`renderText`）    |
-| `reasoning`                           | `{ type: 'reasoning' }`              | `ThinkingAccordion`              |
-| `tool-<name>`、`dynamic-tool`         | `{ type: 'tool' }`                   | `ToolCallCard`                   |
-| `reasoning` 与 `tool-<name>`、`dynamic-tool` | 合并为一个 `{ type: 'process' }` | `ProcessTimeline`                |
-| 全部 `source-url`                     | 合并为一个 `{ type: 'sources' }`     | `SourceCitations`                |
-| `file`                                | `{ type: 'file' }`                   | 文件标签                         |
-| `data-<name>`                         | `{ type: 'data' }`，需自行映射       | 你的 `renderData`                |
-| `step-start`、`source-document` 等    | 无                                   | 不渲染                           |
+| AI SDK 片段                          | Motet 片段                                  | 渲染组件                         |
+| ------------------------------------ | ------------------------------------------- | -------------------------------- |
+| `text`                               | `{ type: 'text' }`                          | 默认 Markdown（`renderText`）    |
+| `reasoning`                          | 这一轮 `process` 分段中的一个 `thinking` 步骤 | `ProcessTimeline`              |
+| `tool-<name>`、`dynamic-tool`        | 同一个 `process` 分段中的一个步骤            | `ProcessTimeline`                |
+| `step-start`、`source-url`、`file`、`data-<name>` 等 | 无                             | 不渲染                           |
+
+适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
 ## 映射一条消息 [#mapper]
 
@@ -35,28 +33,23 @@ pnpm add ai
 ```
 
 ```ts title="lib/motet-ai-sdk.ts"
-import { toMotetParts, toToolCall, type ChatUIMessage, type ToMotetPartsOptions } from 'motet-ui/ai-sdk'
+import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
-/** 自己工具的图标映射；未列出的工具使用通用图标。 */
-export const options: ToMotetPartsOptions = {
-  toolKinds: { searchDocs: 'search', runQuery: 'code' },
-}
-
-export { toMotetParts, toToolCall, type ChatUIMessage }
+export { toMotetParts, type ChatUIMessage }
 ```
 
-该入口导出 `toMotetParts(message, options?)`、`toToolCall(part, options?)`，以及[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`）：
+该入口导出 `toMotetParts(message, options?)`，以及[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`）。可选项只有一个：
 
 | `options` 键 | 作用 |
 | --- | --- |
-| `toolKinds` | 工具名到 `kind` 的映射，或 `(name) => kind` 回调；没有匹配时回落到 `'api'` |
 | `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
-| `mapData` | 把 `data-*` 片段转成 `{ type: 'data' }` 片段供 `renderData` 使用的回调；不传时这些片段被忽略 |
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
-- 引用来源在末尾合并成一个 `sources` 片段，ChatMessage 只在回答下方显示一次。
-- 适配器默认丢弃 `data-*` 片段，传入 `mapData` 才会把它转成 `{ type: 'data' }` 片段，交给你的 `renderData` 渲染。
-- 推理时长来自消息元数据，由下文的[路由处理函数](#route)填入。
+- 每个 `reasoning` 片段变成一个 `thinking` 步骤，标签为 “Thinking”，推理文本作为该步骤的详情。
+- 每个工具片段变成一个步骤，标签是工具标题或名称，详情先是被格式化的输入，然后是结果。
+- 步骤按流中顺序收集，最后放进消息最前面的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
+- `durationSeconds` 取自 `options.thoughtFor` 或消息元数据，由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
+- 来源、文件和 `data-*` 片段 `ChatMessage` 并不绘制，所以适配器会丢弃它们。
 
 ## 渲染对话 [#chat]
 
@@ -67,12 +60,11 @@ import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, type ComposerModes } from 'motet-ui'
 import { useState } from 'react'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
-import { options } from '@/lib/motet-ai-sdk'
 
 export function Chat() {
-  const { messages, sendMessage, status, stop, regenerate } = useChat<ChatUIMessage>()
+  const { messages, sendMessage, status, stop } = useChat<ChatUIMessage>()
   const [input, setInput] = useState('')
-  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: true, web: false })
+  const [modes, setModes] = useState<ComposerModes>({ think: true, web: false })
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
@@ -95,9 +87,8 @@ export function Chat() {
                 key={message.id}
                 id={message.id}
                 role={message.role === 'user' ? 'user' : 'assistant'}
-                parts={toMotetParts(message, options)}
+                parts={toMotetParts(message)}
                 streaming={busy && message.role === 'assistant' && message.id === last?.id}
-                onRegenerate={() => void regenerate({ messageId: message.id })}
               />
             ))}
         </div>
@@ -118,8 +109,7 @@ export function Chat() {
 }
 ```
 
-- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本分段的末尾显示光标，并在这一轮结束之前暂不显示操作栏、`code` 分段和引用来源。
-- 每条消息都有自己的重新生成（Regenerate）操作，会以该消息的 id 调用 `regenerate`。
+- `streaming` 只加在最后一条助手消息上，并且仅在 `status` 为 `submitted` 或 `streaming` 时为 true。它会在最后一个文本分段的末尾显示光标，把过程分段显示为进行中，并在这一轮结束之前不显示复制操作。
 - 输入框里的模式开关由你自己定义，这里通过请求体传给路由。
 
 ## 路由处理函数 [#route]
@@ -139,8 +129,6 @@ export async function POST(req: Request) {
   /** @type {number | null} */
   let thinkingSince = null
   return result.toUIMessageStreamResponse<ChatUIMessage>({
-    // Reasoning is sent by default; sources are not.
-    sendSources: true,
     // AI SDK parts carry no timing, so measure the reasoning here.
     messageMetadata: ({ part }) => {
       if (part.type === 'reasoning-start') thinkingSince = Date.now()
@@ -155,8 +143,7 @@ export async function POST(req: Request) {
 }
 ```
 
-- 只有设置了 `sendSources: true` 才会产生 `source-url` 片段；推理默认就会发送。
-- AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，过程头部只显示 "Done"，不带时长；有了它，则显示 "Worked for 12s"。计时从 `reasoning-start` 到 `reasoning-end`。
+AI SDK 的片段不带计时信息，所以由处理函数测量推理时长，并作为消息元数据发送。没有它的话，过程头部只显示 “Done”，不带时长；有了它，则显示 “Worked for 12s”。计时从 `reasoning-start` 到 `reasoning-end`。
 
 ## Markdown 与 renderText [#render-text]
 
@@ -177,7 +164,7 @@ import { ChatMessage } from 'motet-ui'
 <ChatMessage id={id} role={role} parts={parts} renderText={(part) => <YourRenderer text={part.text} />} />
 ```
 
-想回到以前所有分段共用的纯文本，就在 `renderText` 里自己返回它：
+想回到纯文本，就在 `renderText` 里自己返回它：
 
 ```tsx title="components/chat.tsx"
 <ChatMessage
@@ -189,44 +176,14 @@ import { ChatMessage } from 'motet-ui'
 ```
 
 - ChatMessage 会把流式光标放在 `renderText` 返回内容的后面。使用默认渲染器时，如果最后是段落或标题，光标紧接在它的行内末尾，所以一句还没写完的话会从光标处继续，而不是换到光标下方；如果最后是列表、表格或代码块，光标落在它下面一行。
-- 回复流式输出期间，操作栏、引用来源和独立的 `code` 分段都要等到这一轮结束才显示。文本分段内的围栏代码不会被暂缓：回复流式输出时，内置渲染器就把它渲染成 `CodeBlock`，带复制按钮和语言头部。
+- 回复流式输出期间，复制操作要等到这一轮结束才显示。文本分段内的围栏代码不会被暂缓：回复流式输出时，内置渲染器就把它渲染成 `CodeBlock`，带复制按钮和语言头部。
 
-## 流式文本 [#streaming]
+## 流式输出 [#streaming]
 
-消息内部的流式输出由 ChatMessage 处理。对于单独流式输出的文本，比如一段摘要或一次补全，可以使用 `StreamingText`：它渲染目前已经收到的文本，并在 `streaming` 为 true 时在末尾显示光标。
+消息内部的流式输出由 `ChatMessage` 处理。回复到达期间把 `streaming` 设为 true，最后一个文本分段的末尾就会出现光标；过程分段显示为进行中，操作栏要等这一轮结束才出现。
 
-<Preview>
-  <StreamingTextDemo />
-</Preview>
-
-```tsx title="components/summary.tsx"
-'use client'
-
-import { useCompletion } from '@ai-sdk/react'
-import { Button, StreamingText } from 'motet-ui'
-
-export function Summary({ article }: { article: string }) {
-  const { completion, complete, isLoading, stop } = useCompletion({ api: '/api/summarize' })
-
-  return (
-    <div className="flex flex-col items-start gap-3">
-      <StreamingText text={completion} streaming={isLoading} />
-      {isLoading ? (
-        <Button size="sm" variant="secondary" onClick={stop}>
-          Stop
-        </Button>
-      ) : (
-        <Button size="sm" onClick={() => void complete(article)}>
-          Summarize
-        </Button>
-      )}
-    </div>
-  )
-}
-```
-
-- `StreamingCursor` 是单独的光标，供你自己写的渲染器使用。它只起装饰作用，对屏幕阅读器隐藏。
-- `StreamingText` 不会播报更新。如果需要在文本到达时朗读出来，请自行把它包在 `aria-live` 区域里。
+- 光标只起装饰作用：`ChatMessage` 没有设置 live region，消息本身也没有 `role`，所以屏幕阅读器不会被告知有新文本到达。若希望流式回复被朗读，请把消息列表放进你自己带 `role="log"`（或 `aria-live="polite"`）的容器里。
+- 过程分段跟随的是整条消息，而不是它的步骤：两个流片段之间所有步骤都可能已经完成，由步骤驱动的过程块会在一轮中途收起。`ProcessTimeline` 在标志为 true 时展开，标志清除后自行收起。
 
 ## 贴底滚动 [#sticky-scroll]
 
@@ -282,83 +239,33 @@ export function Thread() {
 
 - 只滚动挂载了 `ref` 的容器，不会滚动整个页面。
 - 是否跟随只看离底部的距离，不看滚动方向。读者向上滚动不足 `threshold` 时仍在跟随，下一次更新会把他们带回底部。可通过 `{ threshold }` 调整这个距离：调小后，稍微上滚就会暂停；调大后，小幅移动也不会中断跟随。
-- 对话列表可能变长时都要调用 `follow()`。effect 除了 `messages` 还依赖 `status` 和 `error`：一轮结束时出现的操作栏、引用来源和错误信息不会带来新的 `messages` 数组。
+- 对话列表可能变长时都要调用 `follow()`。effect 除了 `messages` 还依赖 `status` 和 `error`：一轮结束时出现的操作栏和错误信息不会带来新的 `messages` 数组。
 - 新一轮对话开始时调用 `follow(true)`，强制滚到底部。
 
-## 工具调用 [#tools]
+## 工具步骤 [#tools]
 
-`motet-ui/ai-sdk` 入口的 `toToolCall` 会把工具片段转换成 `ToolCallCard` 所需的 `ToolCallData`。卡片的状态跟随片段的 `state`：
+适配器把每个工具片段变成过程块里的一个步骤。步骤跟随片段的 `state`：
 
-| AI SDK `state`                               | `status`  |
-| -------------------------------------------- | --------- |
-| `input-streaming`、`input-available`         | `running` |
-| `approval-requested`、`approval-responded`   | `running` |
-| `output-available`                           | `success` |
-| `output-error`、`output-denied`              | `error`   |
+| AI SDK `state`                               | 步骤 `status` |
+| -------------------------------------------- | ------------- |
+| `input-streaming`、`input-available`         | `done`        |
+| `approval-requested`、`approval-responded`   | `done`        |
+| `output-available`                           | `done`        |
+| `output-error`                               | `error`       |
+| `output-denied`                              | `error`       |
 
-<Preview>
-  <ToolStates />
-</Preview>
+- 只有失败与已完成的步骤不同。这一轮是否仍在进行由消息的 `streaming` 决定，而不是步骤，所以模型继续工作时过程块保持展开。
+- 步骤的详情先是格式化为 JSON 的输入，然后是输出（或错误文本，或 “Denied by the user.”）。
+- `kind` 根据工具名决定图标：名称含 “search” 的是 `search` 步骤，含 “open” 或 “browse” 的是 `open` 步骤，含 “command”、“bash” 或 “exec” 的是 `command` 步骤，其余都是 `tool` 步骤。
+- 带详情的步骤是展开按钮，没有详情的只是一行文字。
 
-- 卡片把 `input` 和 `output` 作为预格式化文本显示，所以映射函数会把 JSON 格式化输出。
-- `kind` 决定图标：`search`、`code` 或 `api`。给 `toToolCall(part, { toolKinds })` / `toMotetParts(message, { toolKinds })` 传入 `toolKinds`（工具名到图标的映射或回调）；未匹配的工具回落到 `'api'`。
-- 卡片本身没有批准或拒绝按钮。如果你自己渲染工具片段，可以在片段处于 `approval-requested` 时，在卡片下方加上这两个按钮：
-
-```tsx title="components/tool-call.tsx"
-'use client'
-
-import type { UseChatHelpers } from '@ai-sdk/react'
-import type { DynamicToolUIPart, ToolUIPart } from 'ai'
-import { Button, ToolCallCard } from 'motet-ui'
-import { toToolCall, type ChatUIMessage } from 'motet-ui/ai-sdk'
-
-type Respond = UseChatHelpers<ChatUIMessage>['addToolApprovalResponse']
-
-const toolKinds = { searchDocs: 'search', runQuery: 'code' } as const
-
-export function ToolCall({ part, respond }: { part: ToolUIPart | DynamicToolUIPart; respond: Respond }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <ToolCallCard tool={toToolCall(part, { toolKinds })} defaultOpen={part.state === 'output-error'} />
-      {part.state === 'approval-requested' && (
-        <div className="flex gap-2">
-          <Button size="sm" onClick={() => void respond({ id: part.approval.id, approved: true })}>
-            Approve
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => void respond({ id: part.approval.id, approved: false })}
-          >
-            Deny
-          </Button>
-        </div>
-      )}
-    </div>
-  )
-}
-```
-
-把 `useChat` 返回的 `addToolApprovalResponse` 作为 `respond` 传入。
+过程块里没有批准或拒绝的入口。如果工具需要用户确认，请自己在消息旁边渲染这部分 UI，并在用户作答时调用 `useChat` 的 `addToolApprovalResponse`。
 
 ## 过程块 [#process]
 
-一轮对话里如果多次思考、多次调用工具，最后会叠出一长串卡片。发布出来的适配器不会生成 `process` 片段。想把它显示成一个可折叠的过程块，就自己写一个映射函数（或对适配器结果做后处理），把一个 `process` 片段放到最前面：
+一轮对话里如果多次思考、多次调用工具，最后会留下若干步骤。`ProcessTimeline` 把它们收进一个可折叠的块，头部说明这一轮工作了多久；在 `ChatMessage` 里，`process` 分段渲染的就是它。
 
-```ts title="lib/custom-mapper.ts"
-import { toMotetParts } from 'motet-ui/ai-sdk'
-
-const parts = toMotetParts(message)
-parts.unshift({
-  type: 'process',
-  status: streaming ? 'running' : 'done',
-  durationSeconds: message.metadata?.thoughtFor ?? null,
-  steps,
-})
-```
-
-- 每个 `reasoning` 片段变成一个 `thinking` 步骤，每个工具片段变成一个或多个步骤，顺序与流中一致。模型在回答之前写下的文本变成 `note` 步骤。没有推理或工具步骤的一轮不产生 `process` 分段。
-- `status` 跟随消息的流式状态，而不是步骤：两个流片段之间所有步骤都可能是完成状态，由步骤驱动的过程块会在一轮中途收起。
-- `durationSeconds` 来自消息 metadata。没有它时显示“Done”而不是时间。
-
-`ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。
+- `status` 跟随消息的流式状态，而不是步骤。
+- `durationSeconds` 来自消息元数据，或 `toMotetParts(message, { thoughtFor })`。没有它时显示 “Done” 而不是时间。
+- `ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。
+- `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 用来绘制步骤详情，替代纯文本主体。

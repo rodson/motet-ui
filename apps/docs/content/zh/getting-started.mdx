@@ -178,14 +178,14 @@ npx shadcn@latest add @motet/chat-message
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 51 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
+`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 45 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
 
 ## 服务端渲染 [#ssr]
 
 - 所有组件都能在服务端渲染，不会访问 `window`、`document` 或 `navigator`；只能在浏览器里做的事都放在 effect 中执行。
 - 每个模块都带有 `'use client'`，npm 包和 registry 复制的源码都是如此，所以 Next.js 的服务端组件可以直接导入 Motet。跨越这条边界的属性必须可序列化；带回调的属性（`onChange`、`renderText` 等）应放在你自己的客户端组件里。
 - `MotetProvider` 不含任何 effect。如果服务端已经知道读者的主题（比如来自 cookie），把它传给 `theme`，首次绘制就是正确的主题。
-- 浮层（Modal、SlideOverDrawer、CommandPalette、Toast、Tooltip，以及 Select 和 ModelSelector 的弹出层）只在客户端挂载，渲染到 `document.body` 上的 portal 中。portal 本身就是一个 Motet 根元素，沿用打开它的那个根元素的主题。
+- 浮层（Modal、SlideOverDrawer、Toast、Tooltip，以及 Select 的弹出层）只在客户端挂载，渲染到 `document.body` 上的 portal 中。portal 本身就是一个 Motet 根元素，沿用打开它的那个根元素的主题。
 
 ## 子路径导入 [#subpaths]
 
@@ -193,15 +193,15 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | --------------------- | ----------------------------------------------------------------- |
 | `motet-ui`            | 下面的全部内容，外加 `cn`、`useControllableState`、`useStickyScroll`           |
 | `motet-ui/foundation` | Button、Input、Tabs、Tooltip、Toast、MotetProvider 等基础组件      |
-| `motet-ui/ai`         | ChatMessage、PromptComposer、ToolCallCard、StreamingText 等 AI 组件 |
-| `motet-ui/ai-sdk`     | 可选的 AI SDK 适配入口：`toMotetParts`、`toToolCall`（需安装 `ai`） |
+| `motet-ui/ai`         | ChatMessage、ProcessTimeline、PromptComposer、PromptStarterGrid、CodeBlock |
+| `motet-ui/ai-sdk`     | 可选的 AI SDK 适配入口：`toMotetParts`（需安装 `ai`）              |
 | `motet-ui/console`    | DataTable、Modal、Select、MetricCard 等控制台组件                  |
 | `motet-ui/styles.css` | 样式表，所有入口共用                                              |
 
 根入口重新导出了各组件分组，并且支持 tree-shaking：包里只把 CSS 标记为有副作用，打包工具会去掉你没有导入的部分。子路径能让开发服务器里的模块图更小，也能让边界更明确。`motet-ui/ai-sdk` 是可选入口：`ai` 是只有它需要、且标记为 optional peer 的依赖，其他入口都不依赖它：
 
 ```tsx
-import { ChatMessage, ToolCallCard } from 'motet-ui/ai'
+import { ChatMessage, ProcessTimeline } from 'motet-ui/ai'
 import { DataTable } from 'motet-ui/console'
 ```
 
@@ -209,5 +209,5 @@ import { DataTable } from 'motet-ui/console'
 
 <Cards>
   <Card title="主题" href="/zh/docs/theming/" description="Obsidian 与 Paper、背后的设计令牌，以及安全的覆盖方式。" />
-  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="渲染 useChat 的消息、流式文本和工具调用。" />
+  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="渲染 useChat 的消息，以及背后的推理与工具步骤。" />
 </Cards>

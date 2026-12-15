@@ -58,18 +58,7 @@ const FOUNDATION = [
   'Badge',
   'Kbd',
 ]
-const AI = [
-  'ChatMessage',
-  'PromptComposer',
-  'ThinkingAccordion',
-  'ToolCallCard',
-  'SourceCitations',
-  'CodeBlock',
-  'StreamingText',
-  'ModelSelector',
-  'CommandPalette',
-  'VoiceWave',
-]
+const AI = ['ChatMessage', 'PromptComposer', 'PromptStarterGrid', 'ProcessTimeline', 'CodeBlock']
 const CONSOLE = [
   'DataTable',
   'MetricCard',
@@ -108,7 +97,7 @@ const en: HomeCopy = {
       typing: 'Typing',
       thinking: 'Thinking',
       tool: 'Calling a tool',
-      citations: 'Answering',
+      answer: 'Answering',
       done: 'Done',
     },
     scoreTitle: 'What you are watching',
@@ -117,11 +106,11 @@ const en: HomeCopy = {
       { phase: 'thinking', components: 'ProcessTimeline', text: 'Reasoning and tool steps stream into one block.' },
       { phase: 'tool', components: 'ProcessStep', text: 'A step expands to show its detail.' },
       {
-        phase: 'citations',
-        components: 'ChatMessage · InlineCitation',
-        text: 'The answer streams, citing as it goes.',
+        phase: 'answer',
+        components: 'ChatMessage',
+        text: 'The answer streams in under the timeline.',
       },
-      { phase: 'done', components: 'SourceCitations · CodeBlock', text: 'Sources and code settle in.' },
+      { phase: 'done', components: 'Markdown · CodeBlock', text: 'The reply settles, its code block included.' },
     ],
   },
   groups: {
@@ -138,7 +127,7 @@ const en: HomeCopy = {
       {
         id: 'ai',
         title: 'AI',
-        description: 'Messages, reasoning, tool calls, citations, code and voice: the surface people talk to.',
+        description: 'Messages, reasoning steps, code and starters: the surface people talk to.',
         components: AI,
       },
       {
@@ -176,7 +165,7 @@ const zh: HomeCopy = {
       typing: '输入中',
       thinking: '思考中',
       tool: '调用工具',
-      citations: '回答中',
+      answer: '回答中',
       done: '完成',
     },
     scoreTitle: '你正在看到的',
@@ -184,8 +173,8 @@ const zh: HomeCopy = {
       { phase: 'typing', components: 'PromptComposer', text: '输入并发送问题。' },
       { phase: 'thinking', components: 'ProcessTimeline', text: '推理与工具步骤逐条进入同一个过程块。' },
       { phase: 'tool', components: 'ProcessStep', text: '展开某一步可看到详细说明。' },
-      { phase: 'citations', components: 'ChatMessage · InlineCitation', text: '回答流式输出，并随文标注引用。' },
-      { phase: 'done', components: 'SourceCitations · CodeBlock', text: '引用来源与代码块最后呈现。' },
+      { phase: 'answer', components: 'ChatMessage', text: '回答在过程块下方流式输出。' },
+      { phase: 'done', components: 'Markdown · CodeBlock', text: '回复定型，代码块一并呈现。' },
     ],
   },
   groups: {
@@ -202,7 +191,7 @@ const zh: HomeCopy = {
       {
         id: 'ai',
         title: 'AI',
-        description: '消息、推理、工具调用、引用、代码与语音：用户与模型对话的界面。',
+        description: '消息、推理步骤、代码与起点提示：用户与模型对话的界面。',
         components: AI,
       },
       {

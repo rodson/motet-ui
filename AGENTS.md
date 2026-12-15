@@ -2,7 +2,7 @@
 
 ## What Motet is
 
-`motet-ui` is a pnpm monorepo for a presentation-only React component library: 38 monochrome components for AI chat surfaces and the developer console around them, on one set of `--mt-*` tokens. There is no chat runtime and no network requests, and no adapter in the core entries (`index`, `foundation`, `ai`, `console`). There is no AI SDK dependency in the core entries; `motet-ui/ai-sdk` is an optional adapter entry that ships `toMotetParts` / `toToolCall`; the host installs `ai` (optional peer, `^7.1.5`) and imports `toMotetParts` from `motet-ui/ai-sdk`. The en/zh AI SDK guides show that wiring; hosts can still write their own mapper.
+`motet-ui` is a pnpm monorepo for a presentation-only React component library: 31 monochrome components (16 foundation, 5 AI, 10 console) for AI chat surfaces and the developer console around them, on one set of `--mt-*` tokens. There is no chat runtime and no network requests, and no adapter in the core entries (`index`, `foundation`, `ai`, `console`). There is no AI SDK dependency in the core entries; `motet-ui/ai-sdk` is an optional adapter entry that ships `toMotetParts` (plus the `ChatUIMessage` type); the host installs `ai` (optional peer, `^7.1.5`) and imports `toMotetParts` from `motet-ui/ai-sdk`. The en/zh AI SDK guides show that wiring; hosts can still write their own mapper.
 
 **Hard rule, never violate it:** do not add a runtime, state manager, network layer, AI SDK / LLM dependency or adapter package to the core entries of `packages/motet-ui`. The `./ai-sdk` entry is the one allowed adapter: `ai` must stay an optional peer and must never be imported by `src/index.ts` or the group barrels. Components render the props they are given; fetching, streaming, persistence and agent state belong to the host app. Do not add an install command or CLI that does not exist in the repo or in shadcn's CLI.
 
@@ -10,10 +10,10 @@
 
 | Path | What lives there |
 | --- | --- |
-| `packages/motet-ui/src/` | The library: `components/{foundation,ai,console}/`, group barrels (`foundation.ts`, `ai.ts`, `console.ts`), `index.ts`, `styles.css`, plus the optional `ai-sdk.ts` barrel and its `adapters/ai-sdk/` mapper (not re-exported by `index.ts`). The adapter's declaration file references `./ai.js` for `ChatMessagePart` / `ToolCallData` types; keep its type imports local so the core entries never depend on `ai`. |
+| `packages/motet-ui/src/` | The library: `components/{foundation,ai,console}/`, group barrels (`foundation.ts`, `ai.ts`, `console.ts`), `index.ts`, `styles.css`, plus the optional `ai-sdk.ts` barrel and its `adapters/ai-sdk/` mapper (not re-exported by `index.ts`). The adapter's declaration file references `./ai.js` for the `ChatMessagePart` type; keep its type imports local so the core entries never depend on `ai`. |
 | `apps/docs/` | Next.js 16 + Fumadocs static export (`output: 'export'`, basePath `/motet-ui`). `content/en/` and `content/zh/` hold MDX; `components/` holds previews; `lib/install.ts` owns install commands; `tests/` is vitest; `scripts/check-export.mjs` is the postbuild check. |
 | `apps/docs/public/` | Files copied into `out/` by the export: `r/` (shadcn registry JSON), `index.html` (the `/` → `./en/` redirect), `llms.txt`. |
-| `registry/` | `build.mjs` generates 51 registry items + `r/registry.json` from library source; `apps/docs/scripts/sync-registry.mjs` copies them to `apps/docs/public/r/`. |
+| `registry/` | `build.mjs` generates 45 registry items + `r/registry.json` from library source; `apps/docs/scripts/sync-registry.mjs` copies them to `apps/docs/public/r/`. |
 | `examples/starter/` | A runnable chat + console app with no server or API key. |
 | `examples/ai-sdk-chat/` | A standalone real-model example: Vite client + tiny Node `/api/chat` server using AI SDK 7; the key stays in `OPENAI_API_KEY` on the server. |
 
