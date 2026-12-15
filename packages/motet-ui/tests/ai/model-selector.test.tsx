@@ -83,6 +83,41 @@ describe('ModelSelector', () => {
     expect(screen.getByRole('combobox')).toHaveAccessibleName('Model')
   })
 
+  it('leaves the name to a host label when one is wired up', () => {
+    const { unmount } = render(
+      <>
+        <label htmlFor="model">Chat model</label>
+        <ModelSelector id="model" models={models} />
+      </>,
+    )
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Chat model')
+    unmount()
+
+    render(
+      <>
+        <span id="model-caption">Answer model</span>
+        <ModelSelector aria-labelledby="model-caption" models={models} />
+      </>,
+    )
+    expect(screen.getByRole('combobox')).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('combobox')).toHaveAccessibleName('Answer model')
+  })
+
+  it('submits the picked id under its name', async () => {
+    const user = userEvent.setup()
+    render(
+      <form aria-label="Settings">
+        <ModelSelector name="model" models={models} />
+      </form>,
+    )
+    const select = screen.getByRole('combobox')
+    expect(select).toHaveAttribute('name', 'model')
+
+    await user.selectOptions(select, 'b')
+    expect(new FormData(screen.getByRole<HTMLFormElement>('form')).get('model')).toBe('b')
+  })
+
   it('reports the picked id and merges className', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

@@ -22,7 +22,7 @@ export const DEFAULT_MODELS: AIModelOption[] = [
 export interface ModelSelectorProps
   extends Omit<
     SelectHTMLAttributes<HTMLSelectElement>,
-    'name' | 'value' | 'defaultValue' | 'onChange' | 'children'
+    'value' | 'defaultValue' | 'onChange' | 'children'
   > {
   models?: AIModelOption[]
   value?: string
@@ -49,7 +49,7 @@ export const ModelSelector = forwardRef<HTMLSelectElement, ModelSelectorProps>(
       compact: _compact,
       itemLayout: _itemLayout,
       className,
-      'aria-label': ariaLabel = 'Select model',
+      'aria-label': ariaLabel,
       ...props
     },
     ref,
@@ -59,13 +59,15 @@ export const ModelSelector = forwardRef<HTMLSelectElement, ModelSelectorProps>(
       defaultValue: defaultValue ?? models[0]?.id ?? '',
       onChange,
     })
+    // The fallback name would override a host `<label htmlFor>` or `aria-labelledby`.
+    const hostLabelled = props.id !== undefined || props['aria-labelledby'] !== undefined
 
     return (
       <select
         ref={ref}
         value={value}
         onChange={(event) => setValue(event.target.value)}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? (hostLabelled ? undefined : 'Select model')}
         className={cn(
           'inline-flex h-8 cursor-pointer items-center gap-2 rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-3 text-xs font-medium text-[var(--mt-text-primary)] transition-colors hover:border-[var(--mt-border-strong)] hover:bg-[var(--mt-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
           className,
