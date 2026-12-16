@@ -77,7 +77,7 @@ describe('toMotetParts', () => {
       ),
     )
 
-    expect(parts.map((part) => part.type)).toEqual(['process', 'text'])
+    expect(parts.map((part) => part.type)).toEqual(['process', 'text', 'sources'])
     const process = parts[0]
     if (process.type !== 'process') throw new Error('expected process part')
     expect(process.steps.map((s) => [s.id, s.kind, s.status])).toEqual([
@@ -111,7 +111,10 @@ describe('toMotetParts', () => {
         { type: 'text', text: 'Answer' },
       ),
     )
-    expect(parts).toEqual([{ type: 'text', text: 'Answer' }])
+    expect(parts).toEqual([
+      { type: 'text', text: 'Answer' },
+      { type: 'sources', sources: [{ id: 's1', title: 'https://example.com/a', url: 'https://example.com/a' }] },
+    ])
   })
 
   it('always emits a done process part, even while reasoning streams', () => {
@@ -170,6 +173,172 @@ describe('toMotetParts', () => {
       parts: [{ type: 'text', text: 'Hi' }],
     }
     expect(toMotetParts(typed)[0]).toEqual({ type: 'text', text: 'Hi' })
+  })
+
+  it('emits a sources part from source-url parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+        { type: 'source-url', sourceId: '', url: 'https://x.test/b' },
+      ),
+    )
+    expect(parts.at(-1)).toEqual({
+      type: 'sources',
+      sources: [
+        { id: 's1', title: 'A', url: 'https://x.test/a' },
+        { id: 'https://x.test/b', title: 'https://x.test/b', url: 'https://x.test/b' },
+      ],
+    })
+  })
+
+  it('deduplicates source-url parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+        { type: 'source-url', sourceId: 's2', url: 'https://x.test/a', title: 'A again' },
+      ),
+    )
+    expect(parts.at(-1)).toMatchObject({ type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://x.test/a' }] })
+  })
+
+  it('skips non-http source urls', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 'bad', url: 'javascript:alert(1)' },
+        { type: 'source-url', sourceId: 'rel', url: '/relative' },
+      ),
+    )
+    expect(parts.some((part) => part.type === 'sources')).toBe(false)
+  })
+
+  it('passes the part index to a reasoning rule', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'A' }, { type: 'reasoning', text: 'x', state: 'done' }),
+      { rules: { reasoning: (_part, index) => ({ id: `custom-${index}`, kind: 'thinking', label: 'x' }) } },
+    )
+    expect(parts[0]).toMatchObject({ type: 'process', steps: [{ id: 'custom-1' }] })
+  })
+
+  it('lets rules own the reasoning step', () => {
+    const parts = toMotetParts(
+      message({ type: 'reasoning', text: 'First line\n\nSecond', state: 'streaming' }, { type: 'text', text: 'Answer' }),
+      {
+        rules: {
+          reasoning: (part) => ({
+            id: 'mine',
+            kind: 'thinking',
+            label: `Thought: ${part.text.split('\n')[0]}`,
+            detail: part.text,
+            status: part.state === 'streaming' ? 'running' : undefined,
+          }),
+        },
+      },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [
+          { id: 'mine', kind: 'thinking', label: 'Thought: First line', detail: 'First line\n\nSecond', status: 'running' },
+        ],
+      },
+      { type: 'text', text: 'Answer' },
+    ])
+  })
+
+  it('lets rules map a tool part into steps and citations', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'Answer.' }, { ...toolPart('output-available', 'webSearch'), toolCallId: 't9' }),
+      {
+        rules: {
+          tool: (part) => ({
+            steps: [{ id: `${part.toolCallId}-q0`, kind: 'search', label: 'Searched the web: x' }],
+            sources: [
+              { id: '', title: 'X', url: 'https://x.test/p', favicon: 'https://cdn.test/f.ico' },
+              { id: '', title: 'Bad', url: 'javascript:alert(1)' },
+            ],
+          }),
+        },
+      },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [{ id: 't9-q0', kind: 'search', label: 'Searched the web: x' }],
+      },
+      { type: 'text', text: 'Answer.' },
+      {
+        type: 'sources',
+        sources: [{ id: 'https://x.test/p', title: 'X', url: 'https://x.test/p', favicon: 'https://cdn.test/f.ico' }],
+      },
+    ])
+  })
+
+  it('lets rules pick one answer and turn earlier text into notes', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { type: 'text', text: 'Looking it up.' },
+        { type: 'text', text: '   ' },
+        { type: 'text', text: 'Done.' },
+      ),
+      { rules: { answer: (texts) => texts.reduce((last, text, index) => (text.trim() ? index : last), -1) } },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [
+          { id: 'reasoning-0', kind: 'thinking', label: 'Thinking', detail: 'Plan', status: 'done' },
+          { id: 'note-1', kind: 'note', label: 'Looking it up.' },
+        ],
+      },
+      { type: 'text', text: 'Done.' },
+    ])
+  })
+
+  it('drops notes and keeps the text when a turn has no real steps', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'One' }, { type: 'text', text: '  ' }, { type: 'text', text: 'Two' }),
+      { rules: { answer: (texts) => texts.reduce((last, text, index) => (text.trim() ? index : last), -1) } },
+    )
+    expect(parts).toEqual([{ type: 'text', text: 'One' }, { type: 'text', text: 'Two' }])
+  })
+
+  it('normalizes urls before validation and deduplication', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 'a', url: 'https://x.test/p#one', title: 'A' },
+        { type: 'source-url', sourceId: 'b', url: 'https://x.test/p#two', title: 'B' },
+        { type: 'source-url', sourceId: 'c', url: 'javascript:alert(1)' },
+      ),
+      { rules: { url: (url) => url.split('#')[0] } },
+    )
+    expect(parts.at(-1)).toEqual({
+      type: 'sources',
+      sources: [{ id: 'a', title: 'A', url: 'https://x.test/p' }],
+    })
+  })
+
+  it('reads a host-defined duration from metadata', () => {
+    const reasoning: Part = { type: 'reasoning', text: 'x', state: 'done' }
+    const rules = {
+      duration: (metadata: unknown) => {
+        const seconds = (metadata as { durationSeconds?: unknown } | null | undefined)?.durationSeconds
+        return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0 ? seconds : null
+      },
+    }
+    const durationOf = (parts: ReturnType<typeof toMotetParts>) =>
+      parts[0].type === 'process' ? parts[0].durationSeconds : undefined
+
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: 7.5 }, reasoning), { rules }))).toBe(7.5)
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: 7.5 }, reasoning), { rules, thoughtFor: 3 }))).toBe(3)
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: '7' }, reasoning), { rules }))).toBeNull()
   })
 
   it('exports only toMotetParts at runtime', () => {

@@ -58,7 +58,7 @@ const FOUNDATION = [
   'Badge',
   'Kbd',
 ]
-const AI = ['ChatMessage', 'PromptComposer', 'PromptStarterGrid', 'ProcessTimeline', 'CodeBlock']
+const AI = ['ChatMessage', 'ModelSelector', 'PromptComposer', 'PromptStarterGrid', 'ProcessTimeline', 'CodeBlock']
 const CONSOLE = [
   'DataTable',
   'MetricCard',

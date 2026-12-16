@@ -1,6 +1,6 @@
 ---
 title: SlideOverDrawer
-description: 占满窗口右侧的面板，覆盖在变暗的遮罩上，用于查看详情，含标题、正文和底栏。
+description: 占满窗口一侧的面板，覆盖在变暗的遮罩上，用于查看详情，含标题、正文和底栏。
 ---
 
 import { SlideOverDrawerDemo } from '@/components/previews/console'
@@ -41,6 +41,22 @@ import { Badge, Button } from 'motet-ui/foundation'
 
 最常见的用法是从表格行打开抽屉：把选中的行存在状态里，像上面那样用 `open={selected !== null}`。抽屉只在打开时才挂载，所以每次打开其内容都是全新创建的。
 
+做导航面板时传 `side="left"` 和 `hideHeader`：遮罩朝左对齐，内置标题行与关闭按钮消失，正文也不再有内边距，宿主自己的列表可以铺满面板。`title` 仍是必填的，它作为对话框的无障碍名称。`backdropClassName` 给 portal 遮罩追加类名，配合 `className` 可以让面板和遮罩按断点隐藏：
+
+```tsx
+<SlideOverDrawer
+  open={menuOpen}
+  onClose={() => setMenuOpen(false)}
+  title="Navigation"
+  side="left"
+  hideHeader
+  className="md:hidden w-60"
+  backdropClassName="md:hidden"
+>
+  <SidebarNav />
+</SlideOverDrawer>
+```
+
 ## 安装 [#install]
 
 <InstallTabs component="SlideOverDrawer" />
@@ -55,11 +71,11 @@ import { Badge, Button } from 'motet-ui/foundation'
 
 ## 无障碍 [#accessibility]
 
-- 面板是 `role="dialog"` 且带 `aria-modal="true"`，名称来自标题（`aria-labelledby`），描述来自 `subtitle`（`aria-describedby`，仅在有副标题时设置）。id 是自动生成的。
-- 打开时，焦点会移到面板内第一个可聚焦元素（关闭按钮）上，除非焦点已经在面板内。Tab 和 Shift+Tab 会在面板内循环；被禁用的控件会被跳过。
+- 面板是 `role="dialog"` 且带 `aria-modal="true"`，名称来自标题（默认 `aria-labelledby`，`hideHeader` 时用 `aria-label`），描述来自 `subtitle`（`aria-describedby`，仅在有副标题且显示标题行时设置）。id 是自动生成的。
+- 打开时，焦点会移到面板内第一个可聚焦元素——关闭按钮，或 `hideHeader` 时宿主的第一个控件——除非焦点已经在面板内。Tab 和 Shift+Tab 会在面板内循环；被禁用的控件会被跳过。
 - 关闭时，焦点会回到抽屉打开前持有焦点的元素（如果它仍在页面上）。如果你从会被重新渲染的表格行打开抽屉，这个元素可能已经不存在：请在 `onClose` 里自行聚焦某处。Safari 在点击按钮时不会让它获得焦点，所以那里同样可能没有可返回的元素。
-- Escape 会调用 `onClose`。多层叠加时，只有最上面的一层处理 Escape 和 Tab 锁定。在左侧变暗区域按下鼠标会调用 `onClose`；在面板内按下则不会。
-- 关闭按钮的名称是“Close drawer”，这个名称是英文的，不能修改。
+- Escape 会调用 `onClose`。多层叠加时，只有最上面的一层处理 Escape 和 Tab 锁定。在面板旁边变暗区域按下鼠标会调用 `onClose`；在面板内按下则不会。
+- 关闭按钮的名称是“Close drawer”，这个名称是英文的，不能修改。`hideHeader` 时没有关闭按钮，宿主需要自己提供一个，或者依赖 Escape 与遮罩关闭。
 - 背后的页面不是 inert，也没有 `aria-hidden`，仍然可以滚动。`aria-modal` 是请辅助技术忽略它的手段，各家支持程度不一；需要保证时，请在应用根节点上使用 `inert`。
 - 正文自己可以滚动（`overflow-y: auto`）。滚动区域只有在内部有可聚焦元素时才能用键盘到达；对于很长的只读内容，请放入一个可聚焦元素，或给它设置 `tabindex="0"`。
 

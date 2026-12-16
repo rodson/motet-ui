@@ -1,12 +1,12 @@
 ---
 title: ChatMessage
-description: "One turn of a conversation: text parts, plus one process part that collects the reasoning and tool steps behind the answer."
+description: "One turn of a conversation: text parts, one process part for the reasoning and tool steps, and an interactive sources part."
 ---
 
-import { ChatMessageDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
+import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message.
+`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message. A `sources` part adds an interactive "N sources" popover after the answer, with favicons, titles and domains supplied by the host.
 
 ## Preview [#preview]
 
@@ -30,15 +30,19 @@ const parts: ChatMessagePart[] = [
     ],
   },
   { type: 'text', text: 'Pass the turn as parts.' },
+  {
+    type: 'sources',
+    sources: [{ id: 's1', title: 'Message parts', url: 'https://example.com/docs/message' }],
+  },
 ]
 
 <ChatMessage id="u1" role="user" content="How do I show a reply?" />
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-There are two part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label, detail?, status? }`. A user message shows only its text parts; use `content="…"` for the common one-string case.
+There are three part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label, detail?, status? }`. A `sources` part is `{ type: 'sources', sources: CitationSource[] }`, each source `{ id, title, url, favicon?, domain? }`; only http(s) urls become links, and a `favicon` is browser-loaded only when it is an http(s) URL, otherwise a domain-initial badge stands in. The popover is keyboard accessible, closes with Escape or an outside click, and is held back while `streaming`. A user message shows only its text parts; use `content="…"` for the common one-string case.
 
-Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and images are dropped, so a reply cannot make the browser fetch anything. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles.
+Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and Markdown images are dropped, so a reply cannot make the browser fetch anything; the only image the library renders is a host-supplied `favicon` on a `sources` part. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles.
 
 ## Variants [#variants]
 
@@ -46,6 +50,10 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 
 <Preview title="streaming">
   <ChatMessageStreamingDemo />
+</Preview>
+
+<Preview title="sources">
+  <ChatMessageSourcesDemo />
 </Preview>
 
 ## Install [#install]
@@ -65,6 +73,7 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 - The action bar sits in a `role="group"` named "Message actions". Its button is a native `<button>` with an `aria-label` and a `title`: Copy. After a copy it is relabelled "Copied" for 1.8 seconds, which is not announced.
 - Actions are not rendered while `streaming` is true, and Copy only renders when there is text to copy.
 - The `process` part keeps the keyboard behaviour of `ProcessTimeline`: the header and every step with a detail are disclosure buttons with `aria-expanded`.
+- The `sources` trigger is a native button with `aria-expanded` / `aria-controls`; its portalled panel has `aria-label="Sources"`, Escape returns focus to the trigger, and each entry is a link with `rel="noreferrer noopener"`.
 
 ## Notes [#notes]
 

@@ -6,7 +6,7 @@
 
 面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
 
-两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：不发网络请求，核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
+两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：库自身不发网络请求（`sources` 分段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -75,7 +75,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 31 个组件</strong> —— 基础 16 个、AI 5 个、控制台 10 个</summary>
+<summary><strong>全部 32 个组件</strong> —— 基础 16 个、AI 6 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -99,10 +99,11 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ### AI
 
 - [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由两类带类型的片段组成的一轮消息，文本与过程；助手文本按 Markdown 渲染，过程片段收着这一轮的思考与工具步骤。
-- [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，带模式标签、附件，以及发送、停止和语音按钮。
+- [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，用声明式 props 渲染两个模式标签与可选的模型选择器，带发送与停止按钮；`toolbar` 仍保留为逃生口。
 - [`ProcessTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/ai/process-timeline/)：把一轮对话的思考与工具步骤收进一个可折叠的过程块，运行中展开，结束后收起，完成标签形如“Worked for 47s”。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
+- [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：胶囊按钮展开 portalled 列表框，选项带图标、说明与标签，有「N available」计数，宿主可用 `disabled` 选项标记未启用的模型。
 
 ### 控制台
 
@@ -111,7 +112,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`UsageQuotaBar`](https://rodson.github.io/motet-ui/zh/docs/components/console/usage-quota-bar/)：计量额度的已用量与上限，在 75% 和 90% 处变色。
 - [`AlertBanner`](https://rodson.github.io/motet-ui/zh/docs/components/console/alert-banner/)：行内提示横幅，有四种语气，可带操作按钮和关闭按钮。
 - [`Modal`](https://rodson.github.io/motet-ui/zh/docs/components/console/modal/)：含标题、正文和操作栏的对话框；锁定焦点，按 Esc 调用 `onClose`。
-- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/zh/docs/components/console/slide-over-drawer/)：从右侧展开的详情面板，焦点陷阱和 Esc 行为与 `Modal` 相同。
+- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/zh/docs/components/console/slide-over-drawer/)：贴住窗口一侧的详情面板，焦点陷阱和 Esc 行为与 `Modal` 相同。
 - [`Select`](https://rodson.github.io/motet-ui/zh/docs/components/console/select/)：点开后显示选项列表的按钮，每项可带等宽备注。
 - [`Pagination`](https://rodson.github.io/motet-ui/zh/docs/components/console/pagination/)：上一页、下一页夹着一排页码，可选显示“1–10 of 78”这样的范围。
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/zh/docs/components/console/breadcrumbs/)：当前页面之上的各级页面，以链接或按钮呈现。

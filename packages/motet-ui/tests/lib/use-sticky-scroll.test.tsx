@@ -71,7 +71,45 @@ function mountThread(initial: ThreadProps = {}) {
   }
 }
 
+/** A host that hands the hook the values that mean new content. */
+function depsThread(step: number) {
+  let api!: Api
+  function Thread({ step }: { step: number }) {
+    api = useStickyScroll<HTMLDivElement>({ deps: [step] })
+    return <div data-testid="box" ref={api.ref} />
+  }
+  const utils = render(<Thread step={step} />)
+  return {
+    api: () => api,
+    update: (next: number) => utils.rerender(<Thread step={next} />),
+    el: measure(utils.getByTestId('box')),
+  }
+}
+
 describe('useStickyScroll', () => {
+  it('follows when a content dep changes', () => {
+    const t = depsThread(0)
+    t.el.scrollHeight = 1200
+    t.update(1)
+    expect(t.el.scrollTop).toBe(1200)
+  })
+
+  it('leaves the reader alone when deps are unchanged', () => {
+    const t = depsThread(0)
+    scroll(t.el, 100)
+    t.el.scrollHeight = 1200
+    t.update(0)
+    expect(t.el.scrollTop).toBe(100)
+  })
+
+  it('does not steal scroll on a dep change after the reader scrolls up', () => {
+    const t = depsThread(0)
+    scroll(t.el, 100)
+    t.el.scrollHeight = 1200
+    t.update(1)
+    expect(t.el.scrollTop).toBe(100)
+  })
+
   it('follows when the container is at the bottom', () => {
     const { api, el } = setup()
     el.scrollHeight = 1200

@@ -20,7 +20,8 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 | `text`                             | `{ type: 'text' }`                               | Markdown by default (`renderText`) |
 | `reasoning`                        | one `thinking` step of the turn's `process` part | `ProcessTimeline`                  |
 | `tool-<name>`, `dynamic-tool`      | one step of the same `process` part              | `ProcessTimeline`                  |
-| `step-start`, `source-url`, `file`, `data-<name>` and others | none                             | Not drawn                          |
+| `source-url`                       | one deduplicated `sources` part at the end         | `ChatMessage` sources popover       |
+| `step-start`, `file`, `data-<name>` and others | none                    | Not drawn                          |
 
 The adapter emits at most one `process` part, placed before the text, plus one `text` part for every text part in the message. A turn that neither reasoned nor called a tool gets no `process` part and is just its text.
 
@@ -38,18 +39,32 @@ import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 export { toMotetParts, type ChatUIMessage }
 ```
 
-The entry exports `toMotetParts(message, options?)` and the `ChatUIMessage` alias (`UIMessage<{ thoughtFor?: number }>`) that the [route handler](#route) uses. One option:
+The entry exports `toMotetParts(message, options?)`, the `ChatUIMessage` alias (`UIMessage<{ thoughtFor?: number }>`) that the [route handler](#route) uses, and the `MotetPartRules` / `ToolPartMapping` / `ToMotetPartsOptions` types. Two options:
 
 | `options` key | What it does |
 | --- | --- |
 | `thoughtFor` | Overrides the reasoning duration read from message metadata |
+| `rules` | Host-owned content policy: `reasoning`, `tool`, `answer`, `url` and `duration` |
 
 - Inside the adapter, tool parts are checked first with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
-- Every `reasoning` part becomes a `thinking` step, labelled "Thinking", with the reasoning text as its detail.
-- Every tool part becomes one step whose label is the tool's title or name, and whose detail is the input followed by the outcome.
+- By default every `reasoning` part becomes a `thinking` step labelled "Thinking", and every tool part one step whose label is its title or name. `rules.reasoning` and `rules.tool` replace those decisions; `rules.tool` can also return citations from a tool's output, and an empty `steps` array means "draw nothing".
+- By default every text part becomes a `text` part. `rules.answer(texts)` instead returns the index of the one text that answers the turn: earlier non-empty text becomes `note` steps in the same process part, in stream order, and only the answer is emitted after it. A turn with no real steps stays plain text, notes included.
+- Hosts that record a duration under their own metadata key pass `rules.duration(metadata)`; `rules.url(url)` normalizes URLs before validation and deduplication. Rules never bypass the adapter's http(s)-only, deduplicated sources part.
+
+```ts title="lib/chat-parts.ts"
+import { toMotetParts, type MotetPartRules } from 'motet-ui/ai-sdk'
+
+const rules: MotetPartRules = {
+  answer: (texts) => texts.reduce((last, text, i) => (text.trim() ? i : last), -1),
+  duration: (metadata) => (metadata as { seconds?: number })?.seconds ?? null,
+}
+
+export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotetParts(message, { rules })
+```
+
 - The steps are collected in stream order and put into a single `process` part at the front of the message. `status` on that part is always `done`: liveness comes from `ChatMessage`'s `streaming` flag, so an aborted or failed stream cannot leave the block stuck open.
-- `durationSeconds` comes from `options.thoughtFor` or the message metadata, which [the route handler](#route) fills in. Without either it is `null`, and the header reads "Done" with no time.
-- Sources, files and `data-*` parts are not drawn by `ChatMessage`, so the adapter drops them.
+- `durationSeconds` comes from `options.thoughtFor`, `rules.duration` or the `thoughtFor` field in message metadata, which [the route handler](#route) fills in. Without either it is `null`, and the header reads "Done" with no time.
+- `source-url` parts are collected into one deduplicated, http(s)-only `sources` part at the end; `ChatMessage` renders it as an interactive "N sources" popover. Files and `data-*` parts are not drawn.
 
 ## Render the chat [#chat]
 
@@ -187,27 +202,23 @@ To go back to plain text, return it from `renderText` yourself:
 
 ## Sticky scroll [#sticky-scroll]
 
-A streamed reply grows below the fold. `useStickyScroll` keeps a scrollable thread pinned to the bottom while content arrives. Following pauses once the reader is more than `threshold` (48px by default) from the bottom, and resumes when they scroll back within it.
+A streamed reply grows below the fold. `useStickyScroll` keeps a scrollable thread pinned to the bottom while content arrives. Pass the values that mean new content as `deps` and the hook follows whenever one of them changes; `follow(true)` is only for a new turn, where the reader should be pulled back even after scrolling up. Following pauses once the reader is more than `threshold` (48px by default) from the bottom, and resumes when they scroll back within it.
 
 ```tsx title="components/thread.tsx"
 'use client'
 
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, PromptComposer, useStickyScroll } from 'motet-ui'
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export function Thread() {
   const { messages, sendMessage, status, stop, error } = useChat<ChatUIMessage>()
   const [input, setInput] = useState('')
-  const { ref: thread, follow } = useStickyScroll<HTMLElement>()
+  const { ref: thread, follow } = useStickyScroll<HTMLElement>({ deps: [messages, status, error] })
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
-
-  useLayoutEffect(() => {
-    follow()
-  }, [messages, status, error, follow])
 
   const send = () => {
     const text = input.trim()

@@ -1,10 +1,38 @@
 import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
-import type { ChatMessagePart } from '../../components/ai/chat-message'
+import type { ChatMessagePart, CitationSource } from '../../components/ai/chat-message'
 import type { ProcessStep } from '../../components/ai/process-timeline'
 
-interface ToMotetPartsOptions {
+/** What one tool part contributes. An empty `steps` array means "draw nothing". */
+export interface ToolPartMapping {
+  steps?: ProcessStep[]
+  sources?: CitationSource[]
+}
+
+/**
+ * Host-owned content policy. Every rule is optional: without rules the adapter
+ * keeps every text part, labels reasoning "Thinking" and gives each tool one
+ * generic step. Rules replace those decisions, not the assembly around them
+ * (one process part, one sources part, http(s) validation and dedup).
+ */
+export interface MotetPartRules<METADATA = unknown> {
+  /** Step for a reasoning part; `undefined` skips it. The index is its position in `message.parts`. */
+  reasoning?: (part: { id?: string; text: string; state?: 'streaming' | 'done' }, index: number) => ProcessStep | undefined
+  /** Steps and citations for a tool part. */
+  tool?: (part: ToolUIPart | DynamicToolUIPart) => ToolPartMapping
+  /** Index of the text that answers the turn; earlier text becomes `note` steps.
+   * Return -1 for "no answer". */
+  answer?: (texts: string[]) => number
+  /** Normalizes a URL before validation and deduplication. */
+  url?: (url: string) => string
+  /** Turn duration from host-defined metadata. */
+  duration?: (metadata: METADATA | undefined) => number | null | undefined
+}
+
+export interface ToMotetPartsOptions<METADATA = unknown> {
   /** Overrides a `thoughtFor` duration carried in the message metadata. */
   thoughtFor?: number
+  /** Host-owned content policy; see `MotetPartRules`. */
+  rules?: MotetPartRules<METADATA>
 }
 
 /** Convenience alias for hosts that attach reasoning time to assistant messages;
@@ -32,6 +60,16 @@ function json(value: unknown): string | undefined {
   return value === undefined ? undefined : JSON.stringify(value)
 }
 
+/** Model output can carry arbitrary URLs; only web URLs may become citations. */
+function isWebUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /** One tool part becomes one step; detail is the input followed by the outcome.
  * Only failures differ from `done`: liveness comes from the host's `streaming` flag. */
 function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
@@ -57,43 +95,97 @@ function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
 /** Turns an AI SDK UI message into the parts `ChatMessage` renders. */
 export function toMotetParts<METADATA = unknown>(
   message: UIMessage<METADATA>,
-  options: ToMotetPartsOptions = {},
+  options: ToMotetPartsOptions<METADATA> = {},
 ): ChatMessagePart[] {
+  const { thoughtFor, rules = {} } = options
+  const texts: string[] = []
   const parts: ChatMessagePart[] = []
   const steps: ProcessStep[] = []
+  const sources: CitationSource[] = []
+  const seen = new Set<string>()
 
+  // An answer rule needs the whole text of the turn before any part is mapped.
   for (const part of message.parts) {
+    if (!isToolUIPart(part) && part.type === 'text') texts.push(part.text)
+  }
+  const answerPolicy = rules.answer !== undefined
+  const picked = answerPolicy ? rules.answer!(texts) : -1
+  const answerIndex = Number.isInteger(picked) && picked >= 0 && picked < texts.length ? picked : -1
+
+  const addSource = (source: { id?: string; title?: string; url: string; favicon?: string }) => {
+    const url = rules.url?.(source.url) ?? source.url
+    if (!isWebUrl(url) || seen.has(url)) return
+    seen.add(url)
+    const citation: CitationSource = { id: source.id || url, title: source.title || url, url }
+    if (source.favicon && isWebUrl(source.favicon)) citation.favicon = source.favicon
+    sources.push(citation)
+  }
+
+  let textCount = 0
+  message.parts.forEach((part, index) => {
     // Tool parts carry `tool-<name>` types, so they cannot go through the switch.
     if (isToolUIPart(part)) {
-      steps.push(toolStep(part))
-      continue
+      const mapped = rules.tool?.(part) ?? { steps: [toolStep(part)] }
+      steps.push(...(mapped.steps ?? []))
+      for (const source of mapped.sources ?? []) addSource(source)
+      return
+    }
+    if (part.type === 'source-url') {
+      addSource({ id: part.sourceId, title: part.title, url: part.url })
+      return
     }
     switch (part.type) {
       case 'text':
-        parts.push({ type: 'text', text: part.text })
+        if (answerPolicy && textCount !== answerIndex && part.text.trim() !== '') {
+          steps.push({ id: `note-${index}`, kind: 'note', label: part.text })
+        }
+        textCount++
         break
-      case 'reasoning':
-        steps.push({
-          id: `reasoning-${steps.length}`,
-          kind: 'thinking',
-          label: 'Thinking',
-          detail: part.text || undefined,
-          status: 'done',
-        })
+      case 'reasoning': {
+        const step = rules.reasoning
+          ? rules.reasoning(part, index)
+          : {
+              id: `reasoning-${steps.length}`,
+              kind: 'thinking' as const,
+              label: 'Thinking',
+              detail: part.text || undefined,
+              status: 'done' as const,
+            }
+        if (step) steps.push(step)
         break
+      }
       // step-start, source, file, data-* and the rest are not drawn.
     }
+  })
+
+  const duration = (): number | null => {
+    if (typeof thoughtFor === 'number') return thoughtFor
+    const fromRules = rules.duration?.(message.metadata as METADATA | undefined)
+    if (typeof fromRules === 'number' && Number.isFinite(fromRules) && fromRules >= 0) return fromRules
+    return readThoughtFor(message.metadata) ?? null
   }
 
-  if (steps.length > 0) {
-    parts.unshift({
+  // Notes alone are not a process: a turn with only text stays plain text.
+  const hasProcess = steps.length > 0 && (!answerPolicy || steps.some((step) => step.kind !== 'note'))
+  if (hasProcess) {
+    parts.push({
       type: 'process',
       // Always `done`: `ChatMessage`'s `streaming` flag owns liveness. Part states are not
       // trusted for it — an aborted or failed stream leaves reasoning at `streaming`.
       status: 'done',
-      durationSeconds: options.thoughtFor ?? readThoughtFor(message.metadata) ?? null,
+      durationSeconds: duration(),
       steps,
     })
   }
+  if (answerPolicy && hasProcess) {
+    if (answerIndex !== -1) parts.push({ type: 'text', text: texts[answerIndex] })
+  } else {
+    for (const text of texts) {
+      if (answerPolicy && text.trim() === '') continue
+      parts.push({ type: 'text', text })
+    }
+  }
+
+  if (sources.length > 0) parts.push({ type: 'sources', sources })
   return parts
 }

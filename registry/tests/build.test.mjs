@@ -99,6 +99,11 @@ describe('coverage', () => {
     const items = await readItems()
     expect(items['prompt-starter-grid'].files[0].content).toContain('export const DEFAULT_STARTERS')
   })
+
+  it('keeps DEFAULT_MODELS inside its component file', async () => {
+    const items = await readItems()
+    expect(items['model-selector'].files[0].content).toContain('export const DEFAULT_MODELS')
+  })
 })
 
 describe('imports', () => {
@@ -128,7 +133,7 @@ describe('imports', () => {
     const files = Object.values(await readItems())
       .flatMap((item) => item.files ?? [])
       .filter((file) => /\bcn\(/.test(file.content))
-    expect(files.length).toBeGreaterThanOrEqual(29)
+    expect(files.length).toBeGreaterThanOrEqual(30)
     for (const file of files) expect(importSpecifiers(file.content), file.path).toContain('@/lib/utils')
   })
 

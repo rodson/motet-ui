@@ -20,7 +20,8 @@ import { AiSdkMessage } from '@/components/previews/guides'
 | `text`                               | `{ type: 'text' }`                          | 默认 Markdown（`renderText`）    |
 | `reasoning`                          | 这一轮 `process` 分段中的一个 `thinking` 步骤 | `ProcessTimeline`              |
 | `tool-<name>`、`dynamic-tool`        | 同一个 `process` 分段中的一个步骤            | `ProcessTimeline`                |
-| `step-start`、`source-url`、`file`、`data-<name>` 等 | 无                             | 不渲染                           |
+| `source-url`                        | 末尾一个去重的 `sources` 分段                   | `ChatMessage` 来源浮层                |
+| `step-start`、`file`、`data-<name>` 等 | 无                              | 不渲染                               |
 
 适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
@@ -38,18 +39,32 @@ import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 export { toMotetParts, type ChatUIMessage }
 ```
 
-该入口导出 `toMotetParts(message, options?)`，以及[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`）。可选项只有一个：
+该入口导出 `toMotetParts(message, options?)`、[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`），以及 `MotetPartRules` / `ToolPartMapping` / `ToMotetPartsOptions` 类型。可选项有两个：
 
 | `options` 键 | 作用 |
 | --- | --- |
 | `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
+| `rules` | 宿主自己的内容策略：`reasoning`、`tool`、`answer`、`url`、`duration` |
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
-- 每个 `reasoning` 片段变成一个 `thinking` 步骤，标签为 “Thinking”，推理文本作为该步骤的详情。
-- 每个工具片段变成一个步骤，标签是工具标题或名称，详情先是被格式化的输入，然后是结果。
+- 默认每个 `reasoning` 片段变成标签为 “Thinking” 的 `thinking` 步骤，每个工具片段变成一个标签为工具标题或名称的步骤。`rules.reasoning` 与 `rules.tool` 可以替换这些决定；`rules.tool` 还能从工具输出里返回引用来源，返回空 `steps` 表示「不绘制」。
+- 默认每个文本片段都变成 `text` 分段。`rules.answer(texts)` 则给出唯一作为回答的文本下标：之前的非空文本按流中顺序变成同一个过程分段里的 `note` 步骤，后面只输出回答。没有真实步骤的一轮仍是纯文本，note 也不显示。
+- 宿主若把耗时记在自己的元数据字段上，传 `rules.duration(metadata)`；`rules.url(url)` 在校验与去重前规范化 URL。规则不会绕过适配器「只放行 http(s) 且去重」的 sources 分段。
+
+```ts title="lib/chat-parts.ts"
+import { toMotetParts, type MotetPartRules } from 'motet-ui/ai-sdk'
+
+const rules: MotetPartRules = {
+  answer: (texts) => texts.reduce((last, text, i) => (text.trim() ? i : last), -1),
+  duration: (metadata) => (metadata as { seconds?: number })?.seconds ?? null,
+}
+
+export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotetParts(message, { rules })
+```
+
 - 步骤按流中顺序收集，最后放进消息最前面的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
-- `durationSeconds` 取自 `options.thoughtFor` 或消息元数据，由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
-- 来源、文件和 `data-*` 片段 `ChatMessage` 并不绘制，所以适配器会丢弃它们。
+- `durationSeconds` 取自 `options.thoughtFor`、`rules.duration` 或消息元数据里的 `thoughtFor` 字段，后者由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
+- `source-url` 片段会汇总成末尾一个去重、只放行 http(s) 的 `sources` 分段，由 `ChatMessage` 渲染成可交互的「N sources」浮层；文件和 `data-*` 片段不绘制。
 
 ## 渲染对话 [#chat]
 
@@ -187,27 +202,23 @@ import { ChatMessage } from 'motet-ui'
 
 ## 贴底滚动 [#sticky-scroll]
 
-流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底。读者离底部超过 `threshold`（默认 48px）时跟随暂停，滚回这个距离以内时恢复。
+流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底：把代表「有新内容」的值放进 `deps`，任一变化就自动 `follow()`；只有新回合才需要 `follow(true)`，即使读者上滚过也要拉回底部。读者离底部超过 `threshold`（默认 48px）时普通跟随暂停，滚回这个距离以内时恢复。
 
 ```tsx title="components/thread.tsx"
 'use client'
 
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, PromptComposer, useStickyScroll } from 'motet-ui'
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export function Thread() {
   const { messages, sendMessage, status, stop, error } = useChat<ChatUIMessage>()
   const [input, setInput] = useState('')
-  const { ref: thread, follow } = useStickyScroll<HTMLElement>()
+  const { ref: thread, follow } = useStickyScroll<HTMLElement>({ deps: [messages, status, error] })
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
-
-  useLayoutEffect(() => {
-    follow()
-  }, [messages, status, error, follow])
 
   const send = () => {
     const text = input.trim()

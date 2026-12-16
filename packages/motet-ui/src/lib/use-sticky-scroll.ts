@@ -1,11 +1,16 @@
 'use client'
 
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
+
+/** `useLayoutEffect` warns on the server in React 18; it is a no-op there anyway. */
+const useIsoLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 export interface UseStickyScrollOptions {
   /** Distance from the bottom (px) within which the container keeps following. Default 48. */
   threshold?: number
+  /** Values that mean new content: a change in any of them calls `follow()`. */
+  deps?: readonly unknown[]
 }
 
 interface Binding {
@@ -18,7 +23,7 @@ const UNBOUND: Binding = { el: null, off: () => {} }
 export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
   options: UseStickyScrollOptions = {},
 ): { ref: RefObject<T | null>; follow: (force?: boolean) => void } {
-  const { threshold = 48 } = options
+  const { threshold = 48, deps } = options
   const ref = useRef<T | null>(null)
   const stick = useRef(true)
   // The listener reads the latest threshold from here, so a new value needs no rebind.
@@ -68,6 +73,21 @@ export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
     },
     [bind],
   )
+
+  // A change in one of the host's content deps is a new reason to follow. It is
+  // still a plain follow(), so a reader who scrolled up is left alone.
+  const seenDeps = useRef<readonly unknown[] | undefined>(undefined)
+  useIsoLayoutEffect(() => {
+    const previous = seenDeps.current
+    seenDeps.current = deps
+    if (!deps) return
+    if (
+      previous &&
+      previous.length === deps.length &&
+      previous.every((value, index) => Object.is(value, deps[index]))
+    ) return
+    follow()
+  })
 
   return { ref, follow }
 }

@@ -178,7 +178,7 @@ The absolute URL still works, whether or not the namespace is configured:
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 45 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
+`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 46 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
 
 ## Server rendering [#ssr]
 
@@ -193,7 +193,7 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | --------------------- | ------------------------------------------------------------------------------ |
 | `motet-ui`            | Everything below, plus `cn`, `useControllableState`, `useStickyScroll`                     |
 | `motet-ui/foundation` | Button, Input, Tabs, Tooltip, Toast, MotetProvider and the other primitives    |
-| `motet-ui/ai`         | ChatMessage, ProcessTimeline, PromptComposer, PromptStarterGrid and CodeBlock  |
+| `motet-ui/ai`         | ChatMessage, ModelSelector, ProcessTimeline, PromptComposer, PromptStarterGrid and CodeBlock  |
 | `motet-ui/ai-sdk`     | Optional AI SDK adapter: `toMotetParts` (needs `ai` installed)                  |
 | `motet-ui/console`    | DataTable, Modal, Select, MetricCard and the rest of the console               |
 | `motet-ui/styles.css` | The stylesheet, shared by every entry point                                    |

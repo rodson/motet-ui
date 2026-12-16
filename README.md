@@ -6,7 +6,7 @@
 
 React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 
-Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no network requests and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
+Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -75,7 +75,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 31 components</strong> — 16 foundation, 5 AI, 10 console</summary>
+<summary><strong>All 32 components</strong> — 16 foundation, 6 AI, 10 console</summary>
 
 ### Foundation
 
@@ -99,10 +99,11 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ### AI
 
 - [`ChatMessage`](https://rodson.github.io/motet-ui/en/docs/components/ai/chat-message/): one turn built from typed parts of two kinds, text and process; assistant text renders as Markdown, and a process part holds the turn's thinking and tool steps.
-- [`PromptComposer`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-composer/): auto-growing chat input with mode chips, attachments, and Send, Stop and Voice buttons.
+- [`PromptComposer`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-composer/): auto-growing chat input that renders two mode chips and an optional model picker from declarative props, plus Send and Stop buttons; `toolbar` remains an escape hatch.
 - [`ProcessTimeline`](https://rodson.github.io/motet-ui/en/docs/components/ai/process-timeline/): a turn's thinking and tool steps in one collapsible block, open while it runs and closed when it finishes, with "Worked for 47s" as its done label.
 - [`CodeBlock`](https://rodson.github.io/motet-ui/en/docs/components/ai/code-block/): code panel with a language header, line numbers, Copy, and an optional Run button with output.
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-starter-grid/): suggested prompts for an empty chat, as cards or pills.
+- [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): pill button opening a portalled listbox of AI models, with rich option rows, an "N available" count and disabled options for ones the host has not enabled.
 
 ### Console
 
@@ -111,7 +112,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`UsageQuotaBar`](https://rodson.github.io/motet-ui/en/docs/components/console/usage-quota-bar/): used and limit figures for a metered quota, changing colour at 75% and 90%.
 - [`AlertBanner`](https://rodson.github.io/motet-ui/en/docs/components/console/alert-banner/): inline notice in four tones, with an optional action and dismiss button.
 - [`Modal`](https://rodson.github.io/motet-ui/en/docs/components/console/modal/): dialog with a title, body and action bar; traps focus, and Escape calls `onClose`.
-- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/en/docs/components/console/slide-over-drawer/): panel on the right edge for details, with the same focus trap and Escape as `Modal`.
+- [`SlideOverDrawer`](https://rodson.github.io/motet-ui/en/docs/components/console/slide-over-drawer/): edge-anchored panel for details, with the same focus trap and Escape as `Modal`.
 - [`Select`](https://rodson.github.io/motet-ui/en/docs/components/console/select/): button that opens a list of options, each with an optional monospace note.
 - [`Pagination`](https://rodson.github.io/motet-ui/en/docs/components/console/pagination/): previous and next around numbered pages, with an optional “1–10 of 78” range.
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/en/docs/components/console/breadcrumbs/): the pages above the current one, as links or buttons.

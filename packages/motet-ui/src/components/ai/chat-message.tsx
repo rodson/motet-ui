@@ -1,21 +1,39 @@
 'use client'
 
-import { Check, Copy } from 'lucide-react'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import {
   forwardRef,
+  useCallback,
   useEffect,
+  useId,
   useRef,
   useState,
   type HTMLAttributes,
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { MotetPortal } from '../../lib/portal'
+import { usePosition } from '../../lib/position'
+import { useEscape } from '../../lib/use-escape'
+import { useOutsideClick } from '../../lib/use-outside-click'
+import { usePaintLayer } from '../../lib/use-paint-layer'
 import { Markdown } from './markdown'
 import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
 
+export interface CitationSource {
+  id: string
+  title: string
+  url: string
+  /** Browser-loaded only when it is an http(s) URL; a letter badge stands in otherwise. */
+  favicon?: string
+  /** Shown instead of the URL hostname when given. */
+  domain?: string
+}
+
 export type ChatMessagePart =
   | { type: 'text'; text: string }
+  | { type: 'sources'; sources: CitationSource[] }
   | {
       type: 'process'
       status: 'running' | 'done'
@@ -153,6 +171,10 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             {streaming && index === lastTextIndex && <StreamingCursor />}
           </div>
         )
+      case 'sources':
+        return streaming || part.sources.length === 0 ? null : (
+          <SourcePopover key={index} sources={part.sources} />
+        )
       case 'process':
         return (
           <ProcessTimeline
@@ -207,7 +229,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           <div
             role="group"
             aria-label="Message actions"
-            className="flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
+            className="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
           >
             <ActionButton
               onClick={handleCopy}
@@ -226,6 +248,147 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     </div>
   )
 })
+
+/** Only web URLs may reach `href` or a favicon `<img src>`. */
+function isWebUrl(url: string): boolean {
+  try {
+    const { protocol } = new URL(url)
+    return protocol === 'http:' || protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
+function getCitationDomain(source: Pick<CitationSource, 'url' | 'domain'>): string {
+  if (source.domain) return source.domain
+  try {
+    return new URL(source.url).hostname.replace(/^www\./, '')
+  } catch {
+    return source.url
+  }
+}
+
+function SourceFavicon({ source }: { source: CitationSource }) {
+  const [failed, setFailed] = useState(false)
+  const favicon = source.favicon && isWebUrl(source.favicon) ? source.favicon : undefined
+  const domain = getCitationDomain(source)
+  if (favicon && !failed) {
+    return (
+      <img
+        src={favicon}
+        alt=""
+        aria-hidden="true"
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="h-4 w-4 shrink-0 rounded-sm"
+      />
+    )
+  }
+  return (
+    <span
+      aria-hidden="true"
+      className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-[var(--mt-bg-surface)] bg-[var(--mt-bg-subtle)] font-mono text-[9px] font-semibold uppercase text-[var(--mt-text-primary)]"
+    >
+      {domain[0] ?? '?'}
+    </span>
+  )
+}
+
+/** The default interactive citation list for a `sources` part. */
+function SourcePopover({ sources }: { sources: CitationSource[] }) {
+  const [open, setOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const panelRef = useRef<HTMLDivElement | null>(null)
+  const panelId = `${useId()}-sources`
+  const safe = sources.filter((source) => isWebUrl(source.url))
+  const { floatingStyles } = usePosition(triggerRef, panelRef, { placement: 'bottom-start', offset: 8 })
+  const zIndex = usePaintLayer(open)
+  const close = () => {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }
+  useEscape(open, close)
+  useOutsideClick([triggerRef, panelRef], () => setOpen(false), open)
+  // Keyboard users can open another popover without a pointer press; close
+  // this one as soon as focus leaves the trigger and the panel.
+  useEffect(() => {
+    if (!open) return
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target
+      if (!(target instanceof Node)) return
+      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setOpen(false)
+    }
+    document.addEventListener('focusin', onFocusIn)
+    return () => document.removeEventListener('focusin', onFocusIn)
+  }, [open])
+  // The portal mounts a render after `open` flips, so focus from the ref.
+  const setPanelRef = useCallback((node: HTMLDivElement | null) => {
+    panelRef.current = node
+    node?.querySelector('a')?.focus()
+  }, [])
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={open ? panelId : undefined}
+        onClick={() => setOpen((value) => !value)}
+        className="inline-flex w-fit items-center gap-2 rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--mt-text-secondary)] transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+      >
+        <span className="flex -space-x-1.5" aria-hidden="true">
+          {sources.slice(0, 3).map((source) => (
+            <SourceFavicon key={source.id} source={source} />
+          ))}
+        </span>
+        <span>
+          {sources.length} {sources.length === 1 ? 'source' : 'sources'}
+        </span>
+        <ChevronDown
+          className={cn(
+            'h-3.5 w-3.5 text-[var(--mt-text-tertiary)] transition-transform duration-150',
+            open && 'rotate-180',
+          )}
+          aria-hidden="true"
+        />
+      </button>
+      {open && (
+        <MotetPortal themeFrom={triggerRef}>
+          <div
+            ref={setPanelRef}
+            id={panelId}
+            role="dialog"
+            aria-label="Sources"
+            style={{ ...floatingStyles, zIndex, boxShadow: 'var(--mt-shadow-popover)' }}
+            className="w-[320px] rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in"
+          >
+            <div className="flex max-h-[min(50vh,320px)] flex-col gap-0.5 overflow-y-auto">
+              {safe.map((source) => (
+                <a
+                  key={source.id}
+                  href={source.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="flex items-center gap-2 rounded-lg px-2 py-1.5 transition-colors hover:bg-[var(--mt-bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                >
+                  <SourceFavicon source={source} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex truncate text-xs text-[var(--mt-text-primary)]">{source.title}</span>
+                    <span className="flex truncate font-mono text-[10px] text-[var(--mt-text-tertiary)]">
+                      {getCitationDomain(source)}
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </MotetPortal>
+      )}
+    </>
+  )
+}
 
 function ActionButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
   return (

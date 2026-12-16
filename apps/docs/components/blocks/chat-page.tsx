@@ -163,24 +163,9 @@ export function ChatPageBlock() {
             isStreaming={streaming}
             modes={modes}
             onModesChange={setModes}
-            toolbar={
-              // No model picker ships with the library: the toolbar slot is
-              // host-owned, so a plain select does the job here.
-              <label className="inline-flex items-center gap-1.5 text-xs text-[var(--mt-text-tertiary)]">
-                <span className="sr-only">Model</span>
-                <select
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  className="h-8 rounded-full border border-[var(--mt-border-default)] bg-transparent px-2.5 text-xs text-[var(--mt-text-secondary)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
-                >
-                  {MODELS.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            }
+            models={MODELS.map((name) => ({ id: name, name }))}
+            model={model}
+            onModelChange={setModel}
           />
         </div>
       </section>

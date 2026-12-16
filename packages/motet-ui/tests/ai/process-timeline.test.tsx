@@ -261,6 +261,14 @@ describe('ProcessTimeline', () => {
     expect(screen.queryByText('custom')).toBeNull()
   })
 
+  it('caps the step body height and lets it scroll', () => {
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Thought: check the docs/ }))
+    const region = screen.getByRole('region', { name: /Thought: check the docs/ })
+    expect(region).toHaveClass('max-h-[min(50vh,320px)]')
+    expect(region).toHaveClass('overflow-y-auto')
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />)
     expect(await axe(container)).toHaveNoViolations()

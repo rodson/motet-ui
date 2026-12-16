@@ -322,11 +322,149 @@ describe('ChatMessage', () => {
     expect(avatarCenter).toBe(rowHeight / 2)
   })
 
+  it('aligns the process header and copy icon with the text column when there is no avatar', () => {
+    const { container } = render(
+      <div className="motet">
+        <ChatMessage
+          id="m"
+          role="assistant"
+          parts={[
+            { type: 'process', status: 'done', durationSeconds: 7.2, steps: [{ id: 's1', kind: 'search', label: 'Searched the web: nba' }] },
+            { type: 'text', text: 'Answer.' },
+          ]}
+        />
+      </div>,
+    )
+    const header = screen.getByRole('button', { name: /Worked for 7.2s/ })
+    const headerStyle = getComputedStyle(header)
+    const headerInset = parseFloat(headerStyle.marginLeft || '0') + parseFloat(headerStyle.paddingLeft || '0')
+    expect(headerInset).toBe(0)
+
+    const actions = screen.getByRole('group', { name: 'Message actions' })
+    const copy = within(actions).getByRole('button', { name: 'Copy' })
+    const copyStyle = getComputedStyle(copy)
+    // A 28px square button with a 14px icon centres it 7px in; the group's
+    // negative margin cancels that so the icon starts at the text edge too.
+    const iconInset = parseFloat(getComputedStyle(actions).marginLeft || '0') +
+      (parseFloat(copyStyle.width || '0') - 14) / 2
+    expect(Math.abs(iconInset)).toBeLessThanOrEqual(2)
+    expect(container.querySelector('[data-slot="avatar"]')).toBeNull()
+  })
+
   it('forwards ref and merges className on the root', () => {
     const ref = { current: null as HTMLDivElement | null }
     render(<ChatMessage ref={ref} id="m" role="assistant" content="x" className="extra" data-x="1" />)
     expect(ref.current).toHaveClass('extra')
     expect(ref.current).toHaveAttribute('data-x', '1')
+  })
+
+  const sources: ChatMessagePart = {
+    type: 'sources',
+    sources: [
+      { id: 's1', title: 'ESPN scores', url: 'https://www.espn.com/nba', favicon: 'https://cdn.test/espn.png' },
+      { id: 's2', title: 'NBA schedule', url: 'https://www.nba.com/schedule', domain: 'nba.com' },
+      { id: 's3', title: 'A third page', url: 'https://example.org/page' },
+    ],
+  }
+
+  it('renders a sources trigger and opens a portalled panel', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[{ type: 'text', text: 'Answer.' }, sources]} />)
+
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await user.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const panel = screen.getByRole('dialog', { name: 'Sources' })
+    expect(panel.closest('[data-motet-portal]')).not.toBeNull()
+    const links = within(panel).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      expect.stringContaining('ESPN scores'),
+      expect.stringContaining('NBA schedule'),
+      expect.stringContaining('A third page'),
+    ])
+    expect(links[0]).toHaveAttribute('href', 'https://www.espn.com/nba')
+    expect(links[0]).toHaveAttribute('target', '_blank')
+    expect(links[0]).toHaveAttribute('rel', 'noreferrer noopener')
+    const favicon = within(panel).getByRole('link', { name: /ESPN scores/ }).querySelector('img')
+    expect(favicon).toHaveAttribute('referrerpolicy', 'no-referrer')
+    expect(within(panel).getByText('espn.com')).toBeInTheDocument()
+    expect(within(panel).getByText('nba.com')).toBeInTheDocument()
+  })
+
+  it('does not render sources for a user message', () => {
+    render(<ChatMessage id="m" role="user" parts={[{ type: 'text', text: 'Hi' }, sources]} />)
+    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
+  })
+
+  it('holds back the sources trigger while streaming', () => {
+    render(<ChatMessage id="m" role="assistant" streaming parts={[{ type: 'text', text: 'Partial' }, sources]} />)
+    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
+  })
+
+  it('skips unsafe source urls', async () => {
+    const user = userEvent.setup()
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{
+          type: 'sources',
+          sources: [
+            { id: 'a', title: 'Bad', url: 'javascript:alert(1)' },
+            { id: 'b', title: 'Relative', url: '/relative' },
+            { id: 'c', title: 'Safe', url: 'https://safe.test/p' },
+          ],
+        }]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /3 sources/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Sources' })).getAllByRole('link')).toHaveLength(1)
+  })
+
+  it('closes the sources popover with Escape and outside clicks', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[sources]} />)
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    await user.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Sources' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+    await user.click(trigger)
+    await user.click(document.body)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull())
+  })
+
+  it('focuses the first source link on open and restores focus on Escape', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[sources]} />)
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    await user.click(trigger)
+    const first = within(screen.getByRole('dialog', { name: 'Sources' })).getAllByRole('link')[0]
+    expect(first).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes an open popover when keyboard focus moves to another message', async () => {
+    const user = userEvent.setup()
+    const two: ChatMessagePart = { type: 'sources', sources: (sources as Extract<ChatMessagePart, { type: 'sources' }>).sources.slice(0, 2) }
+    render(
+      <>
+        <ChatMessage id="a" role="assistant" parts={[sources]} />
+        <ChatMessage id="b" role="assistant" parts={[two]} />
+      </>,
+    )
+    const firstTrigger = screen.getByRole('button', { name: /3 sources/ })
+    const secondTrigger = screen.getByRole('button', { name: /2 sources/ })
+    await user.click(firstTrigger)
+    expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
+    fireEvent.focusIn(secondTrigger)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull())
+    await user.click(secondTrigger)
+    expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
   })
 
   it('has no a11y violations (assistant)', async () => {

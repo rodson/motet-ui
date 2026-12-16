@@ -1,6 +1,6 @@
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, MotetProvider, PromptComposer, useStickyScroll } from 'motet-ui'
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { toMotetParts } from 'motet-ui/ai-sdk'
 
 // No mode chips: this example does not implement search, thinking or web modes.
@@ -11,14 +11,10 @@ const formatSeconds = (seconds: number) => (Number.isInteger(seconds) ? seconds 
 export function App() {
   const { messages, sendMessage, status, stop, error } = useChat()
   const [input, setInput] = useState('')
-  const { ref: thread, follow } = useStickyScroll<HTMLDivElement>()
+  const { ref: thread, follow } = useStickyScroll<HTMLDivElement>({ deps: [messages, status, error] })
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
-
-  useLayoutEffect(() => {
-    follow()
-  }, [messages, status, error, follow])
 
   const send = () => {
     const text = input.trim()

@@ -20,10 +20,13 @@ import {
   ChatMessage,
   CodeBlock,
   ProcessTimeline,
+  ModelSelector,
   PromptComposer,
   PromptStarterGrid,
   Typography,
+  DEFAULT_MODELS,
   DEFAULT_STARTERS,
+  type AIModelOption,
   type ChatMessagePart,
   type ComposerModes,
   type ProcessStep,
@@ -161,6 +164,23 @@ export function ChatMessageDemo() {
       </div>
     </div>
   )
+}
+
+/** The default interactive citation list, driven by a `sources` part. */
+export function ChatMessageSourcesDemo() {
+  const parts: ChatMessagePart[] = [
+    { type: 'text', text: 'Here is what the sources say.' },
+    {
+      type: 'sources',
+      sources: [
+        { id: 's1', title: 'Message parts', url: 'https://example.com/docs/message', domain: 'example.com' },
+        { id: 's2', title: 'Process timeline', url: 'https://example.com/docs/timeline', domain: 'example.com' },
+        { id: 's3', title: 'AI SDK adapter', url: 'https://example.com/docs/ai-sdk', domain: 'example.com' },
+        { id: 's4', title: 'Theming tokens', url: 'https://example.com/docs/tokens', domain: 'example.com' },
+      ],
+    },
+  ]
+  return <ChatMessage id="sources-demo" role="assistant" parts={parts} />
 }
 
 export function ChatMessageStreamingDemo() {
@@ -323,8 +343,8 @@ export function PromptComposerDemo() {
         onModesChange={setModes}
         isStreaming={streaming}
         toolbar={
-          // No model picker component ships with the library: the toolbar slot
-          // is host-owned, so a plain set of buttons does the job.
+          // The toolbar slot is host-owned; this plain button group shows one
+          // way a host can fill it. The library also ships ModelSelector.
           <div
             role="group"
             aria-label={t.model}
@@ -367,6 +387,94 @@ export function PromptComposerDemo() {
           </ul>
         )}
       </div>
+    </div>
+  )
+}
+
+export function PromptComposerControlsDemo() {
+  const t = useText({
+    en: { disable: 'Disable search', empty: 'Toggle empty models' },
+    zh: { disable: '禁用联网', empty: '切换空列表' },
+  })
+  const [value, setValue] = useState('')
+  const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
+  const [model, setModel] = useState('deep-reasoning')
+  const [webDisabled, setWebDisabled] = useState(false)
+  const [empty, setEmpty] = useState(false)
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setWebDisabled((v) => !v)} className="text-xs text-[var(--mt-text-secondary)]">
+          {t.disable}
+        </button>
+        <button type="button" onClick={() => setEmpty((v) => !v)} className="text-xs text-[var(--mt-text-secondary)]">
+          {t.empty}
+        </button>
+      </div>
+      <PromptComposer
+        value={value}
+        onChange={setValue}
+        onSubmit={() => setValue('')}
+        modes={modes}
+        onModesChange={setModes}
+        disabledModes={webDisabled ? { web: true } : undefined}
+        models={empty ? [] : DEFAULT_MODELS}
+        model={model}
+        onModelChange={setModel}
+      />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* ModelSelector                                                             */
+/* ------------------------------------------------------------------------ */
+
+const ZH_MODEL_TEXT: Record<string, string> = {
+  'deep-reasoning': '面向复杂分析、架构设计和数学的多步规划',
+  balanced: '均衡的通用模型，适合写作、视觉和长上下文',
+  compute: '为代码和结构化输出调优的高效推理',
+  fast: '低延迟响应，适合搜索、编辑和日常任务',
+}
+
+function useModels(): AIModelOption[] {
+  const lang = useDocsLang()
+  return lang === 'zh'
+    ? DEFAULT_MODELS.map((m) => ({ ...m, description: ZH_MODEL_TEXT[m.id] ?? m.description }))
+    : DEFAULT_MODELS
+}
+
+export function ModelSelectorDemo() {
+  const t = useText({ en: { selected: 'Selected id:' }, zh: { selected: '当前 id：' } })
+  const models = useModels()
+  const [value, setValue] = useState('deep-reasoning')
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <ModelSelector models={models} value={value} onChange={setValue} />
+      <Typography variant="caption">
+        {t.selected} <span data-testid="model-value">{value}</span>
+      </Typography>
+    </div>
+  )
+}
+
+export function ModelSelectorVariants() {
+  const models = useModels()
+  const custom: AIModelOption[] = [
+    { id: 'small', name: 'Small', tag: 'Cheap', icon: 'fast' },
+    { id: 'large', name: 'Large', tag: 'Accurate', icon: 'reasoning' },
+  ]
+  // The name-only layout also shows a disabled option: it stays in the list,
+  // is skipped by the keyboard and is left out of the "available" count.
+  const gated: AIModelOption[] = models.map((model, index) =>
+    index === 2 ? { ...model, disabled: true } : model,
+  )
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <ModelSelector models={models} defaultValue="fast" compact />
+      <ModelSelector models={models} defaultValue="balanced" align="right" />
+      <ModelSelector models={custom} />
+      <ModelSelector models={gated} defaultValue="fast" itemLayout="name-only" />
     </div>
   )
 }

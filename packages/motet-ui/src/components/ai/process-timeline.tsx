@@ -124,7 +124,7 @@ function Row({
               role="region"
               aria-labelledby={buttonId}
               className={cn(
-                'mb-1 pl-[22px] text-xs leading-relaxed',
+                'mb-1 max-h-[min(50vh,320px)] overflow-y-auto pl-[22px] text-xs leading-relaxed',
                 custom == null && 'whitespace-pre-line text-[var(--mt-text-tertiary)]',
               )}
             >
@@ -192,7 +192,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
           touched.current = true
           setOpen(!open)
         }}
-        className="group flex w-full items-center rounded-lg px-1.5 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+        className="group -ml-1.5 flex w-full items-center rounded-lg px-1.5 py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
       >
         {/* The whole button stays clickable, but the chevron follows the label
             instead of sitting at the far edge of the content column. Hover

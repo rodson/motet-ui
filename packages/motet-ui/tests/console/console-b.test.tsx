@@ -375,6 +375,40 @@ describe('SlideOverDrawer', () => {
     expect(dialog).toHaveClass('p-10', 'max-w-xl')
   })
 
+  it('anchors a left-side drawer to the left edge', async () => {
+    render(<SlideOverDrawer open onClose={() => {}} title="History" side="left">nav</SlideOverDrawer>)
+    const dialog = await screen.findByRole('dialog', { name: 'History' })
+    expect(dialog.parentElement).toHaveClass('justify-start')
+    expect(dialog.parentElement).not.toHaveClass('justify-end')
+    expect(dialog).toHaveClass('border-r')
+    expect(dialog).not.toHaveClass('border-l')
+  })
+
+  it('keeps a headerless drawer named, focusable and closable with Escape', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <SlideOverDrawer open onClose={onClose} title="Conversation history" side="left" hideHeader>
+        <button>New chat</button>
+      </SlideOverDrawer>,
+    )
+    const dialog = await screen.findByRole('dialog', { name: 'Conversation history' })
+    expect(dialog).toHaveAttribute('aria-label', 'Conversation history')
+    expect(screen.queryByRole('button', { name: 'Close drawer' })).toBeNull()
+    expect(dialog.firstElementChild).not.toHaveClass('px-5')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New chat' })).toHaveFocus())
+    expect(await axe(dialog)).toHaveNoViolations()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('lets the host style the portalled backdrop', async () => {
+    render(<SlideOverDrawer open onClose={() => {}} title="T" backdropClassName="md:hidden">x</SlideOverDrawer>)
+    const backdrop = (await screen.findByRole('dialog')).parentElement
+    expect(backdrop).toHaveClass('md:hidden')
+    expect(backdrop).toHaveClass('bg-black/55')
+  })
+
   it('has no axe violations', async () => {
     render(<SlideOverDrawer open onClose={() => {}} title="T" subtitle="S">x</SlideOverDrawer>)
     expect(await axe(await screen.findByRole('dialog'))).toHaveNoViolations()

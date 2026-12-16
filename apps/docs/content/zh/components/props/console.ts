@@ -90,6 +90,9 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'headerBadge', type: 'ReactNode', description: '显示在标题旁，例如状态 `Badge`。' },
     { name: 'footer', type: 'ReactNode', description: '操作栏，其子元素分布在两端。不传则不渲染。' },
     { name: 'width', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '最大宽度：24rem、28rem 或 36rem。' },
+    { name: 'side', type: "'left' | 'right'", default: "'right'", description: '面板贴住窗口的哪一侧，遮罩也朝同一侧对齐。' },
+    { name: 'hideHeader', type: 'boolean', default: 'false', description: '隐藏标题行、其关闭按钮以及正文内边距。`title` 仍是无障碍名称，宿主自行提供界面结构。' },
+    { name: 'backdropClassName', type: 'string', description: '追加到 portal 遮罩上的类名，与默认样式合并。' },
     { name: 'children', type: 'ReactNode', required: true, description: '正文，比面板高时可滚动。' },
   ],
   UsageQuotaBar: [

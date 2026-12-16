@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { ModelSelector, type AIModelOption } from './model-selector'
 
 export interface ComposerModes {
   think: boolean
@@ -27,8 +28,16 @@ export interface PromptComposerProps
   /** Both `modes` and `onModesChange` are needed to show the chips at all. */
   modes?: ComposerModes
   onModesChange?: (next: ComposerModes) => void
-  /** Renders in the bottom toolbar beside the mode chips. */
+  /** Optional slot after the chips and picker, for one more control of your own. */
   toolbar?: ReactNode
+  /** With `onModelChange`, renders a `ModelSelector` from these options. */
+  models?: AIModelOption[]
+  model?: string
+  onModelChange?: (id: string) => void
+  disabledModes?: Partial<Record<keyof ComposerModes, boolean>>
+  noModelsLabel?: string
+  /** Host-owned submit gate: the field and chips stay usable when false. */
+  canSubmit?: boolean
 }
 
 const MAX_HEIGHT = 180
@@ -48,6 +57,12 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       modes,
       onModesChange,
       toolbar,
+      models,
+      model,
+      onModelChange,
+      disabledModes,
+      noModelsLabel = 'No models configured',
+      canSubmit = true,
       className,
       style,
       ...props
@@ -66,8 +81,9 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       el.style.height = next > 0 ? `${next}px` : ''
     }, [value])
 
-    const canSend = value.trim().length > 0
+    const canSend = value.trim().length > 0 && canSubmit
     const showModes = modes !== undefined && onModesChange !== undefined
+    const showPicker = models !== undefined && onModelChange !== undefined
 
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -76,7 +92,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     }
 
     const toggleMode = (key: keyof ComposerModes) => {
-      if (!modes || !onModesChange) return
+      if (!modes || !onModesChange || disabledModes?.[key]) return
       onModesChange({ ...modes, [key]: !modes[key] })
     }
 
@@ -109,18 +125,38 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
               <>
                 <ModeChip
                   active={modes.think}
+                  disabled={disabledModes?.think}
                   onClick={() => toggleMode('think')}
                   icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
                   label="Think"
                 />
                 <ModeChip
                   active={modes.web}
+                  disabled={disabledModes?.web}
                   onClick={() => toggleMode('web')}
                   icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
                   label="Search"
                 />
               </>
             )}
+            {showPicker &&
+              (models.length === 0 ? (
+                <button
+                  type="button"
+                  disabled
+                  className="inline-flex h-8 items-center rounded-full border border-[var(--mt-border-default)] bg-transparent px-3 text-xs font-medium text-[var(--mt-text-secondary)] opacity-45 cursor-not-allowed"
+                >
+                  {noModelsLabel}
+                </button>
+              ) : (
+                <ModelSelector
+                  compact
+                  itemLayout="name-only"
+                  models={models}
+                  value={model}
+                  onChange={onModelChange}
+                />
+              ))}
             {toolbar}
           </div>
 
@@ -154,11 +190,13 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
 
 function ModeChip({
   active,
+  disabled = false,
   onClick,
   icon,
   label,
 }: {
   active: boolean
+  disabled?: boolean
   onClick: () => void
   icon: ReactNode
   label: string
@@ -166,6 +204,7 @@ function ModeChip({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       aria-pressed={active}
       className={cn(
@@ -173,6 +212,8 @@ function ModeChip({
         active
           ? 'bg-[var(--mt-accent-solid)] text-[var(--mt-accent-solid-fg)] border-transparent shadow-xs'
           : 'bg-transparent text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',
+        disabled && 'opacity-45 cursor-not-allowed',
+        disabled && !active && 'hover:bg-transparent hover:text-[var(--mt-text-secondary)]',
       )}
     >
       {icon}

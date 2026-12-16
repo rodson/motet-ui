@@ -120,6 +120,33 @@ describe('PromptComposer', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('lets the host veto submission without disabling typing', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const onChange = vi.fn()
+    render(<PromptComposer value="hello" onChange={onChange} onSubmit={onSubmit} canSubmit={false} />)
+
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled()
+    await user.type(screen.getByRole('textbox'), '!')
+    expect(onChange).toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('submits again once the host allows it', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const { rerender } = render(
+      <PromptComposer value="hello" onChange={() => {}} onSubmit={onSubmit} canSubmit={false} />,
+    )
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+
+    rerender(<PromptComposer value="hello" onChange={() => {}} onSubmit={onSubmit} canSubmit />)
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+  })
+
   it('does not submit while an IME composition is active', () => {
     const onSubmit = vi.fn()
     render(<Harness value="x" onSubmit={onSubmit} />)
@@ -145,8 +172,121 @@ describe('PromptComposer', () => {
     expect(box.style.height).toBe('180px')
   })
 
+  it('renders a model selector from models, model and onModelChange', async () => {
+    const user = userEvent.setup()
+    const onModelChange = vi.fn()
+    render(
+      <Harness
+        models={[{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }]}
+        model="a"
+        onModelChange={onModelChange}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    expect(trigger).toHaveAttribute('aria-haspopup', 'listbox')
+    await user.click(trigger)
+    await user.click(screen.getByRole('option', { name: /Beta/ }))
+    expect(onModelChange).toHaveBeenCalledWith('b')
+  })
+
+  it('does not render a picker without both models and onModelChange', () => {
+    const { container, unmount } = render(<Harness models={[{ id: 'a', name: 'Alpha' }]} />)
+    expect(screen.queryByRole('button', { name: /Alpha/ })).toBeNull()
+    expect(container.querySelector('[aria-haspopup]')).toBeNull()
+    unmount()
+    const second = render(<Harness onModelChange={() => {}} />)
+    expect(second.container.querySelector('[aria-haspopup]')).toBeNull()
+  })
+
+  it('renders the built-in picker in the name-only compact layout by default', async () => {
+    const user = userEvent.setup()
+    render(
+      <Harness
+        models={[{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta' }]}
+        model="a"
+        onModelChange={() => {}}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    expect(trigger.className).toContain('h-8')
+    await user.click(trigger)
+    expect(screen.getByRole('listbox').closest('[class*="w-[240px]"]')).not.toBeNull()
+  })
+
+  it('disables the built-in picker when every option is disabled', async () => {
+    const user = userEvent.setup()
+    const onModelChange = vi.fn()
+    render(
+      <Harness
+        models={[{ id: 'a', name: 'Alpha', disabled: true }, { id: 'b', name: 'Beta', disabled: true }]}
+        model="a"
+        onModelChange={onModelChange}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    expect(trigger).toBeDisabled()
+    await user.click(trigger)
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(onModelChange).not.toHaveBeenCalled()
+  })
+
+  it('shows a disabled no-models label for an empty list', () => {
+    const { container, unmount } = render(<Harness models={[]} onModelChange={() => {}} />)
+    expect(screen.getByRole('button', { name: 'No models configured' })).toBeDisabled()
+    expect(container.querySelector('[aria-haspopup]')).toBeNull()
+    unmount()
+    render(<Harness models={[]} onModelChange={() => {}} noModelsLabel="暂无模型" />)
+    expect(screen.getByRole('button', { name: '暂无模型' })).toBeDisabled()
+  })
+
+  it('disables a mode chip with disabledModes and does not toggle it', async () => {
+    const user = userEvent.setup()
+    const onModesChange = vi.fn()
+    render(<Harness modes={modes} onModesChange={onModesChange} disabledModes={{ web: true }} />)
+    const search = screen.getByRole('button', { name: 'Search' })
+    expect(search).toBeDisabled()
+    await user.click(search)
+    expect(onModesChange).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Think' }))
+    expect(onModesChange).toHaveBeenLastCalledWith({ think: true, web: false })
+  })
+
+  it('keeps an active disabled chip filled on hover', () => {
+    render(<Harness modes={{ think: true, web: false }} disabledModes={{ think: true }} />)
+    const think = screen.getByRole('button', { name: 'Think' })
+    expect(think).toBeDisabled()
+    expect(think).toHaveAttribute('aria-pressed', 'true')
+    expect(think.className).not.toContain('hover:bg-transparent')
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<Harness value="hello" modes={modes} />)
     expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('has no a11y violations with the declarative controls', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <Harness
+        value="hello"
+        modes={modes}
+        disabledModes={{ web: true }}
+        models={[{ id: 'a', name: 'Alpha' }, { id: 'b', name: 'Beta', disabled: true }]}
+        model="a"
+        onModelChange={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Alpha/ })).toHaveAttribute('aria-haspopup', 'listbox')
+    expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations()
+
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations()
+    unmount()
+
+    render(<Harness value="hello" modes={modes} models={[]} onModelChange={() => {}} />)
+    expect(screen.getByRole('button', { name: 'No models configured' })).toBeDisabled()
+    expect(await axe(document.body, { rules: { region: { enabled: false } } })).toHaveNoViolations()
   })
 })

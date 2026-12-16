@@ -1,46 +1,60 @@
 ---
 title: PromptComposer
-description: 聊天输入框：可自动增高的输入区，带两个模式标签、由宿主自管的工具栏，以及发送和停止按钮。
+description: "聊天输入框：自动增高的输入区、两个模式标签、可选的模型选择器与发送/停止按钮，全部由 props 驱动。"
 ---
 
-import { PromptComposerDemo } from '@/components/previews/ai'
+import { PromptComposerDemo, PromptComposerControlsDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`PromptComposer` 是聊天底部的输入组件。它自己不保存任何状态：文字、模式标签和流式标志都由你掌管。回复流式输出期间，它会把发送按钮换成停止按钮。
+`PromptComposer` 是聊天底部的输入框，自身不持有状态：文字、模式标签、模型列表和流式标志都由宿主提供。回复流式输出期间，Send 会变成 Stop。传入 `models` 与 `onModelChange`，它会自己在标签旁渲染 `ModelSelector`，无需宿主拼装工具栏。
 
 ## 预览 [#preview]
 
-输入一条消息、切换一个模式、在工具栏里选一个模型，然后按 Enter 或点击发送。脚本回复需要几秒钟；点击停止可以提前结束。
+输入一条消息、切换模式、选择模型，然后按 Enter 或 Send。预置回复要几秒钟，按 Stop 可提前停止。
 
 <Preview title="输入、发送、停止与宿主控件">
   <PromptComposerDemo />
 </Preview>
 
+<Preview title="声明式的标签与选择器">
+  <PromptComposerControlsDemo />
+</Preview>
+
 ## 用法 [#usage]
 
 ```tsx
-import { PromptComposer, type ComposerModes } from 'motet-ui/ai'
+import { PromptComposer, type AIModelOption, type ComposerModes } from 'motet-ui/ai'
 
 const [value, setValue] = useState('')
 const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
+const [model, setModel] = useState('small')
+const models: AIModelOption[] = [
+  { id: 'small', name: 'Small' },
+  { id: 'large', name: 'Large', disabled: true },
+]
 
 <PromptComposer
   value={value}
   onChange={setValue}
   onSubmit={() => {
-    send(value, modes)
+    send(value, modes, model)
     setValue('')
   }}
   onStop={abort}
   isStreaming={isStreaming}
   modes={modes}
   onModesChange={setModes}
+  disabledModes={{ web: !webAllowed }}
+  models={models}
+  model={model}
+  onModelChange={setModel}
+  canSubmit={Boolean(model)}
 />
 ```
 
-组件在提交时不会清空输入框，请在 `onSubmit` 中自行处理。输入区会随内容增高，最高 180px，之后出现滚动；每当 `value` 变化（包括由你设置，例如从起点填入）时都会重新适配高度。
+组件不会在提交后清空输入框，请在 `onSubmit` 里处理。输入框随内容增高到 180px 后滚动；`value` 每次变化都会重新适配，包括你用 starter 之类的方式设置它。
 
-只有同时传入 `modes` 与 `onModesChange` 时才会渲染两个模式标签；缺任何一个，输入框就没有标签。文字为空白时发送按钮是禁用的，`toolbar` 把你自己的控件放在标签旁边。
+两个模式标签只在同时传入 `modes` 与 `onModesChange` 时渲染；缺一个就完全没有标签。`disabledModes` 可以禁用其中一个并阻止它上报切换。选择器只在同时传入 `models` 与 `onModelChange` 时渲染，内置选择器默认紧凑、只显示名称，没有可选模型时自动禁用。文字为空时 Send 禁用；`canSubmit={false}` 让宿主否决提交，但输入框和 chip 仍可使用（例如还没选好模型）；`toolbar` 仍是可选插槽，可再放一个自己的控件。
 
 ## 安装 [#install]
 
@@ -48,19 +62,21 @@ const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
 
 ## 属性 [#props]
 
-`PromptComposer` 接受 `<div>` 的属性（`onChange`、`onSubmit` 和 `children` 除外），把 ref 转发到根元素，并把 `className` 与 `style` 合并到根元素上。
+`PromptComposer` 接受 `<div>` 的属性（`onChange`、`onSubmit` 与 `children` 除外），ref 指向根元素，`className` 与 `style` 合并到根元素上。
 
 <PropsTable props={PROPS.PromptComposer} id="props" />
 
 ## 无障碍 [#accessibility]
 
-- 输入区是原生 `<textarea>`，无障碍名称固定为“Message”；`placeholder` 只是提示，并不是名称。
-- Enter 提交，Shift+Enter 插入换行。输入法组词期间、`isStreaming` 为 true 时以及文字为空白时，Enter 都会被忽略。
-- 模式标签是带可见文字的原生按钮，并设置 `aria-pressed`。
-- 仅含图标的按钮带有 `aria-label`：“Send message”和“Stop generating”。文字为空白时发送按钮是 `disabled`，因此会退出 Tab 顺序。
-- 没有发送提示文字，也没有任何机制播报回复已开始或已停止，请使用你自己的 live region。
-- 这些标签都是英文且不可更改；只有 `placeholder` 可以本地化。
+- 输入区是原生 `<textarea>`，无障碍名称固定为 "Message"；`placeholder` 只是提示，不作为名称。
+- Enter 提交，Shift+Enter 换行。输入法组合期间、`isStreaming` 为 true、文字为空或 `canSubmit` 为 false 时，Enter 不生效。
+- 模式标签是带可见文字的原生按钮，用 `aria-pressed` 表达状态。`disabledModes` 里的键对应按钮带原生 `disabled`，会退出 tab 顺序且不上报任何切换。
+- 内置 `ModelSelector` 是带 `aria-haspopup="listbox"` 与 `aria-expanded` 的按钮；菜单通过 portal 渲染到 `document.body`，取最近的 `.motet` 祖先主题。键盘操作与「N available」计数来自该组件。
+- `models` 为空数组时改为渲染带 `noModelsLabel` 的禁用按钮，未配置的宿主不会看到一个空菜单。
+- 只有图标的按钮带 `aria-label`："Send message" 与 "Stop generating"。文字为空或 `canSubmit` 为 false 时 Send 带 `disabled`，退出 tab 顺序。
+- 没有发送提示，也不会播报回复开始或结束；需要的话请用自己的 live region。
+- 上述文案都是固定英文；`placeholder` 与 `noModelsLabel` 可本地化。
 
 ## 备注 [#notes]
 
-模式的键是 `think` 与 `web`，分别显示为“Think”和“Search”。组件只负责上报它们，其含义由你的请求代码决定。`toolbar` 渲染在同一行、标签之后，模型选择器或其他你自己的控件就放在这里。
+模式的键是 `think` 与 `web`，显示为 "Think" 和 "Search"。组件只负责上报，含义由你的请求代码决定。模型 id、名称、`disabled` 选项以及选择器是否 `disabled` 都来自宿主自己的列表与可用性；组件不发请求，也不感知 API key。`models={[]}` 表示空态；非空列表里选项全部 `disabled` 时会自动禁用触发器，宿主不需要再传加载标志。`toolbar` 仍渲染在同一行的标签与选择器之后，用来放 props 覆盖不到的控件。

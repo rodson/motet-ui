@@ -7,11 +7,11 @@ full: true
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-这是大多数 AI 产品最先做的界面，用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有一个 `process` 分段——推理与工具调用——以及含围栏代码的文本；底部是一个 `PromptComposer`，它的 `toolbar` 插槽里放着你自己的控件。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
+这是大多数 AI 产品最先做的界面，用 AI 组件搭成：一串 `ChatMessage` 组成的对话，其中一条回答带有一个 `process` 分段——推理与工具调用——以及含围栏代码的文本；底部是一个 `PromptComposer`，通过 `models` / `model` / `onModelChange` 等声明式 props 在模式 chip 旁渲染库的 `ModelSelector`。发送消息后会流式输出一段预置的回复，就像你自己的流式 hook 会做的那样。
 
 ## 预览 [#preview]
 
-先读第一条回答：展开过程块和里面的步骤。然后发送一条消息，看回复逐步流入。工具栏里的控件可以使用，“停止”按钮也一样。
+先读第一条回答：展开过程块和里面的步骤。然后发送一条消息，看回复逐步流入。模型选择器可以使用，“停止”按钮也一样。
 
 <Preview title="聊天页面" className="items-stretch p-3 sm:p-5">
   <ChatPageBlock />
@@ -22,7 +22,7 @@ import { BlockSource } from '@/components/docs/block-source'
 - 一条由 `parts` 组成的助手回答：一个收着这一轮各步骤的 `process` 分段，然后是一个 `text` 分段，其 Markdown 里带一段围栏代码。
 - 流式输出：文本到达期间，回复是设置了 `streaming` 的 `ChatMessage`；复制按钮在输出结束前保持隐藏，结束后再把完整文本写入对话。
 - 作为受控输入的 `PromptComposer`，按 Enter 发送，流式输出期间有“停止”按钮。
-- `PromptComposer` 的 `toolbar` 插槽里放着你自己的选择器，每条回复通过 `modelName` 显示所选模型名称。
+- `PromptComposer` 用声明式 props 渲染库 `ModelSelector` 的 portalled 弹层；每条回复通过 `modelName` 显示所选模型名称。
 - 布局由你决定：侧边栏、标题栏、可滚动的对话和固定在底部的输入框，都只是组件周围的普通元素。驱动流式输出的计时器在 effect 中创建，并在清理函数中清除。
 
 ## 代码 [#code]
@@ -40,7 +40,8 @@ pnpm add motet-ui
 ```bash
 npx shadcn@latest add \
   https://rodson.github.io/motet-ui/r/chat-message.json \
-  https://rodson.github.io/motet-ui/r/prompt-composer.json
+  https://rodson.github.io/motet-ui/r/prompt-composer.json \
+  https://rodson.github.io/motet-ui/r/model-selector.json
 ```
   </Tab>
 </Tabs>
