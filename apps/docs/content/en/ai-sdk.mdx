@@ -5,7 +5,7 @@ description: Render AI SDK chats with ChatMessage. Map UI messages to parts, str
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` takes parts: a message is an ordered list of text and process parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts.
+`ChatMessage` takes parts: a message is an ordered list of text, process, file and sources parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts.
 
 The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/react@4`).
 
@@ -21,9 +21,10 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 | `reasoning`                        | one `thinking` step of the turn's `process` part | `ProcessTimeline`                  |
 | `tool-<name>`, `dynamic-tool`      | one step of the same `process` part              | `ProcessTimeline`                  |
 | `source-url`                       | one deduplicated `sources` part at the end         | `ChatMessage` sources popover       |
-| `step-start`, `file`, `data-<name>` and others | none                    | Not drawn                          |
+| `file`                             | `{ type: 'file', mediaType, filename?, url? }`     | `ChatMessage` file chip             |
+| `step-start`, `data-<name>` and others | none                    | Not drawn                          |
 
-The adapter emits at most one `process` part, placed before the text, plus one `text` part for every text part in the message. A turn that neither reasoned nor called a tool gets no `process` part and is just its text.
+The adapter emits at most one `process` part, placed before the text, plus one `text` part for every text part in the message. `file` parts are emitted first, before the `process` part, the text and any `sources` part, in stream order. A turn that neither reasoned nor called a tool gets no `process` part and is just its text.
 
 ## Map a message [#mapper]
 
@@ -64,7 +65,7 @@ export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotet
 
 - The steps are collected in stream order and put into a single `process` part at the front of the message. `status` on that part is always `done`: liveness comes from `ChatMessage`'s `streaming` flag, so an aborted or failed stream cannot leave the block stuck open.
 - `durationSeconds` comes from `options.thoughtFor`, `rules.duration` or the `thoughtFor` field in message metadata, which [the route handler](#route) fills in. Without either it is `null`, and the header reads "Done" with no time.
-- `source-url` parts are collected into one deduplicated, http(s)-only `sources` part at the end; `ChatMessage` renders it as an interactive "N sources" popover. Files and `data-*` parts are not drawn.
+- `source-url` parts are collected into one deduplicated, http(s)-only `sources` part at the end; `ChatMessage` renders it as an interactive "N sources" popover. `file` parts become `file` parts placed before every other part; `ChatMessage` draws each as an attachment chip with its filename and media type and never loads `url`. `data-*` parts are not drawn.
 
 ## Render the chat [#chat]
 

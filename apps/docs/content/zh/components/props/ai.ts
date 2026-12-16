@@ -9,8 +9,8 @@ import type { PropDoc } from '@/components/docs/props-table'
 export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: '消息的标识，会作为 `data-message-id` 渲染在根元素上。' },
-    { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示其中的文本分段；助手消息显示全部分段，并带复制操作；除非传入 `avatar`，否则不显示头像。' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }` 或 `{ type: \'process\', status, durationSeconds?, steps }`。`process` 分段渲染成 `ProcessTimeline`。' },
+    { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示其中的文本与文件分段；助手消息显示全部分段，并带复制操作；除非传入 `avatar`，否则不显示头像。' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }`、`{ type: \'process\', status, durationSeconds?, steps }`、`{ type: \'sources\', sources }` 或 `{ type: \'file\', mediaType, filename?, url? }`。`process` 分段渲染成 `ProcessTimeline`；`file` 分段绘制文件图标、文件名（缺省用 `mediaType`）与类型徽标，不会加载 `url`。' },
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
@@ -70,7 +70,11 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'disabledModes', type: 'Partial<Record<keyof ComposerModes, boolean>>', description: '按键禁用某个模式 chip，并阻止它上报切换。' },
     { name: 'noModelsLabel', type: 'string', default: "'No models configured'", description: '`models` 为空数组时禁用按钮上的文案，也是唯一可本地化的控件文案。' },
     { name: 'canSubmit', type: 'boolean', default: 'true', description: '由宿主决定的发送开关。为 false 时发送按钮禁用、Enter 不触发，但输入框和 chip 仍可使用。' },
-    { name: 'toolbar', type: 'ReactNode', description: '可选插槽，渲染在 chip 与选择器之后，用于再放一个你自己的控件。' },
+    { name: 'attachments', type: 'ComposerAttachment[]', description: '宿主已选好的附件列表：`{ id, name, size?, mediaType? }`。与 `onAttach` 同时给出时才渲染回形针按钮、隐藏的文件输入框和附件条；缺一都不渲染。列表与文件读取都由宿主自己负责。' },
+    { name: 'onAttach', type: '(files: File[]) => void', description: '通过回形针按钮选中文件时以这些文件调用。与 `attachments` 同时给出时显示回形针按钮与隐藏的 `<input type="file" multiple>`。组件不保存列表也不读取文件内容，请在此回调里更新你的 `attachments`。' },
+    { name: 'onRemoveAttachment', type: '(id: string) => void', description: '给出后，每个附件 chip 会带一个移除按钮，点击时以附件 id 调用。请从你自己的列表里过滤掉该文件。' },
+    { name: 'accept', type: 'string', description: '透传给隐藏文件输入框的可接受文件类型，例如 `image/*,.pdf`。仅在附件控件渲染时生效。' },
+    { name: 'toolbar', type: 'ReactNode', description: '可选插槽，渲染在 chip 与选择器之后，用于再放一个你自己的控件；声明式 props 覆盖不到的东西仍可放这里。' },
   ],
   PromptStarterGrid: [
     { name: 'starters', type: 'PromptStarter[]', default: 'DEFAULT_STARTERS', description: '起点列表，每项为 `{ id, title, prompt, tag?, icon? }`。`DEFAULT_STARTERS` 只是中性的示例数据。' },

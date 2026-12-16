@@ -1,12 +1,12 @@
 ---
 title: ChatMessage
-description: "One turn of a conversation: text parts, one process part for the reasoning and tool steps, and an interactive sources part."
+description: "One turn of a conversation: text parts, one process part for the reasoning and tool steps, file parts and an interactive sources part."
 ---
 
 import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message. A `sources` part adds an interactive "N sources" popover after the answer, with favicons, titles and domains supplied by the host.
+`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message. A `sources` part adds an interactive "N sources" popover after the answer, with favicons, titles and domains supplied by the host. A `file` part draws an attachment chip with a file icon, its filename or media type, and a type badge.
 
 ## Preview [#preview]
 
@@ -36,11 +36,16 @@ const parts: ChatMessagePart[] = [
   },
 ]
 
-<ChatMessage id="u1" role="user" content="How do I show a reply?" />
+const userParts: ChatMessagePart[] = [
+  { type: 'file', mediaType: 'text/markdown', filename: 'brief.md' },
+  { type: 'text', text: 'Summarize this brief.' },
+]
+
+<ChatMessage id="u1" role="user" parts={userParts} />
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-There are three part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label, detail?, status? }`. A `sources` part is `{ type: 'sources', sources: CitationSource[] }`, each source `{ id, title, url, favicon?, domain? }`; only http(s) urls become links, and a `favicon` is browser-loaded only when it is an http(s) URL, otherwise a domain-initial badge stands in. The popover is keyboard accessible, closes with Escape or an outside click, and is held back while `streaming`. A user message shows only its text parts; use `content="…"` for the common one-string case.
+There are four part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label, detail?, status? }`. A `sources` part is `{ type: 'sources', sources: CitationSource[] }`, each source `{ id, title, url, favicon?, domain? }`; only http(s) urls become links, and a `favicon` is browser-loaded only when it is an http(s) URL, otherwise a domain-initial badge stands in. The popover is keyboard accessible, closes with Escape or an outside click, and is held back while `streaming`. A `file` part is `{ type: 'file', mediaType, filename?, url? }`: it draws a file icon, the `filename` (or `mediaType` when there is no filename) and a type badge, and never loads `url` — no `<img>` or `<a>` is rendered, so a part cannot make the browser fetch or open anything. User messages show their text and file parts; use `content="…"` for the common one-string case.
 
 Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and Markdown images are dropped, so a reply cannot make the browser fetch anything; the only image the library renders is a host-supplied `favicon` on a `sources` part. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles.
 
@@ -74,6 +79,7 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 - Actions are not rendered while `streaming` is true, and Copy only renders when there is text to copy.
 - The `process` part keeps the keyboard behaviour of `ProcessTimeline`: the header and every step with a detail are disclosure buttons with `aria-expanded`.
 - The `sources` trigger is a native button with `aria-expanded` / `aria-controls`; its portalled panel has `aria-label="Sources"`, Escape returns focus to the trigger, and each entry is a link with `rel="noreferrer noopener"`.
+- A `file` part is a static row: its icon is `aria-hidden`, the name and type badge are plain text, and no link or image is rendered from `url`.
 
 ## Notes [#notes]
 

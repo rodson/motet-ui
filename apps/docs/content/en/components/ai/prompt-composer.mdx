@@ -1,12 +1,12 @@
 ---
 title: PromptComposer
-description: "The chat input: an auto-growing field, two mode chips, an optional model picker and Send and Stop buttons, all from props."
+description: "The chat input: an auto-growing field, two mode chips, an optional model picker, declarative attachments and Send and Stop buttons, all from props."
 ---
 
-import { PromptComposerDemo, PromptComposerControlsDemo } from '@/components/previews/ai'
+import { PromptComposerDemo, PromptComposerControlsDemo, PromptComposerAttachmentsDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`PromptComposer` is the input at the bottom of a chat. It holds no state of its own: the text, the mode chips, the model list and the streaming flag are all yours. While a reply is streaming it turns Send into Stop. Give it `models` and `onModelChange` and it renders a `ModelSelector` beside the chips; there is no need to compose the toolbar yourself.
+`PromptComposer` is the input at the bottom of a chat. It holds no state of its own: the text, the mode chips, the model list, the attachments and the streaming flag are all yours. While a reply is streaming it turns Send into Stop. Give it `models` and `onModelChange` and it renders a `ModelSelector` beside the chips; there is no need to compose the toolbar yourself. Give it `attachments` and `onAttach` and it draws the paperclip button, the hidden file input and the attachment chips; the host only supplies and updates `ComposerAttachment[]`.
 
 ## Preview [#preview]
 
@@ -20,14 +20,24 @@ Type a message, toggle a mode, pick a model and press Enter or Send. The scripte
   <PromptComposerControlsDemo />
 </Preview>
 
+<Preview title="Attachments from props">
+  <PromptComposerAttachmentsDemo />
+</Preview>
+
 ## Usage [#usage]
 
 ```tsx
-import { PromptComposer, type AIModelOption, type ComposerModes } from 'motet-ui/ai'
+import {
+  PromptComposer,
+  type AIModelOption,
+  type ComposerAttachment,
+  type ComposerModes,
+} from 'motet-ui/ai'
 
 const [value, setValue] = useState('')
 const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
 const [model, setModel] = useState('small')
+const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
 const models: AIModelOption[] = [
   { id: 'small', name: 'Small' },
   { id: 'large', name: 'Large', disabled: true },
@@ -37,7 +47,7 @@ const models: AIModelOption[] = [
   value={value}
   onChange={setValue}
   onSubmit={() => {
-    send(value, modes, model)
+    send(value, modes, model, attachments)
     setValue('')
   }}
   onStop={abort}
@@ -49,12 +59,28 @@ const models: AIModelOption[] = [
   model={model}
   onModelChange={setModel}
   canSubmit={Boolean(model)}
+  attachments={attachments}
+  onAttach={(files) =>
+    setAttachments((current) => [
+      ...current,
+      ...files.map((file) => ({
+        id: crypto.randomUUID(),
+        name: file.name,
+        size: file.size,
+        mediaType: file.type || undefined,
+      })),
+    ])
+  }
+  onRemoveAttachment={(id) => setAttachments((current) => current.filter((file) => file.id !== id))}
+  accept="image/*,.pdf"
 />
 ```
 
 The component does not clear the field on submit; do it in `onSubmit`. The field grows with its content up to 180px and then scrolls; it refits whenever `value` changes, including when you set it, for example from a starter.
 
-The two mode chips only render when both `modes` and `onModesChange` are passed; leave either out and the field has no chips at all. `disabledModes` disables one of them and stops it from reporting a toggle. The picker renders only when both `models` and `onModelChange` are passed; the built-in picker is compact, shows names only, and disables itself when no option can be chosen. The Send button is disabled while the text is blank, and `canSubmit={false}` lets a host veto submission while the field and chips stay usable (for example while no model is selected). `toolbar` remains an optional slot for one more control of your own.
+The two mode chips only render when both `modes` and `onModesChange` are passed; leave either out and the field has no chips at all. `disabledModes` disables one of them and stops it from reporting a toggle. The picker renders only when both `models` and `onModelChange` are passed; the built-in picker is compact, shows names only, and disables itself when no option can be chosen. The Send button is disabled while the text is blank, and `canSubmit={false}` lets a host veto submission while the field and chips stay usable (for example while no model is selected).
+
+Attachments render only when both `attachments` and `onAttach` are passed. The library draws the paperclip button, the hidden `<input type="file" multiple>` and the chip row; it keeps no list and reads no file contents. `onAttach` reports the chosen `File[]` so the host can map them into `ComposerAttachment` entries; `accept` is forwarded to the file input. Remove buttons appear on each chip only when `onRemoveAttachment` is given, which receives the attachment `id`; the host filters its own list. With none of these props, the composer looks exactly as before. `toolbar` remains an optional slot for one more control of your own.
 
 ## Install [#install]
 
@@ -73,10 +99,11 @@ The two mode chips only render when both `modes` and `onModesChange` are passed;
 - The mode chips are native buttons with visible text that set `aria-pressed`. A key in `disabledModes` gets the native `disabled` attribute, so it leaves the tab order and reports nothing.
 - The built-in `ModelSelector` is a button with `aria-haspopup="listbox"` and `aria-expanded`; its menu is portalled to `document.body` and takes the theme of the nearest `.motet` ancestor. Keyboard handling and the "N available" count come from the component.
 - An empty `models` array renders a disabled button with `noModelsLabel` instead of a picker, so an unconfigured host never shows an empty menu.
-- The icon-only buttons carry `aria-label`: "Send message" and "Stop generating". Send is `disabled` while blank or while `canSubmit` is false, which takes it out of the tab order.
+- The icon-only buttons carry `aria-label`: "Send message", "Stop generating" and, when attachments are enabled, "Attach files". Send is `disabled` while blank or while `canSubmit` is false, which takes it out of the tab order.
+- With attachments enabled, the file input is visually hidden, `aria-hidden` and out of the tab order; the paperclip button opens it. Each chip shows the name, optional size and media type, and a remove button labelled "Remove" followed by the file name when `onRemoveAttachment` is passed.
 - There is no send hint, and nothing announces that a reply started or stopped; use your own live region for that.
 - All of the labels above are English and fixed; `placeholder` and `noModelsLabel` are localizable.
 
 ## Notes [#notes]
 
-The mode keys are `think` and `web`, shown as "Think" and "Search". The component only reports them, so what they mean is up to your request code. Model ids, names, `disabled` options and whether the picker is `disabled` all come from the host's own list and availability; the component makes no requests and knows nothing about API keys. `models={[]}` is the empty state; a non-empty list whose options are all `disabled` disables the trigger automatically, so the host does not need a loading flag. `toolbar` is rendered after the chips and picker in the same row and is still there for controls the props do not cover.
+The mode keys are `think` and `web`, shown as "Think" and "Search". The component only reports them, so what they mean is up to your request code. Model ids, names, `disabled` options and whether the picker is `disabled` all come from the host's own list and availability; the component makes no requests and knows nothing about API keys. `models={[]}` is the empty state; a non-empty list whose options are all `disabled` disables the trigger automatically, so the host does not need a loading flag. Attachments follow the same host-owned pattern: the library renders the controls and chips from `ComposerAttachment[]`, exposes the chosen `File[]` through `onAttach` and never reads file contents or makes requests; the host builds previews, uploads files and decides what a submit does with them. `toolbar` is rendered after the chips and picker in the same row and is still there for controls the props do not cover.

@@ -259,6 +259,100 @@ describe('PromptComposer', () => {
     expect(think.className).not.toContain('hover:bg-transparent')
   })
 
+  it('renders an attach button and attachment chips from props', async () => {
+    const user = userEvent.setup()
+    const onRemoveAttachment = vi.fn()
+    render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'notes.txt', size: 2048, mediaType: 'text/plain' }]}
+        onAttach={vi.fn()}
+        onRemoveAttachment={onRemoveAttachment}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument()
+    expect(screen.getByText('notes.txt')).toBeInTheDocument()
+    expect(screen.getByText('2.0 KB')).toBeInTheDocument()
+    expect(screen.getByText('text/plain')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Remove notes.txt' }))
+    expect(onRemoveAttachment).toHaveBeenCalledWith('f1')
+  })
+
+  it('reports the selected files and resets the input', async () => {
+    const user = userEvent.setup()
+    const onAttach = vi.fn()
+    const { container } = render(<Harness attachments={[]} onAttach={onAttach} />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['hello'], 'a.txt', { type: 'text/plain' })
+
+    await user.upload(input, file)
+
+    expect(onAttach).toHaveBeenCalledTimes(1)
+    const files = onAttach.mock.calls[0][0] as File[]
+    expect(files).toHaveLength(1)
+    expect(files[0].name).toBe('a.txt')
+    expect(input.value).toBe('')
+  })
+
+  it('re-selecting the same file reports it again', async () => {
+    const user = userEvent.setup()
+    const onAttach = vi.fn()
+    const { container } = render(<Harness attachments={[]} onAttach={onAttach} />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['hello'], 'a.txt', { type: 'text/plain' })
+
+    await user.upload(input, file)
+    await user.upload(input, file)
+
+    expect(onAttach).toHaveBeenCalledTimes(2)
+  })
+
+  it('forwards accept to the file input', () => {
+    const { container } = render(<Harness attachments={[]} onAttach={vi.fn()} accept="image/*,.docx" />)
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+
+    expect(input).toHaveAttribute('accept', 'image/*,.docx')
+    expect(input).toHaveProperty('multiple', true)
+    expect(input.className).toContain('hidden')
+  })
+
+  it('does not render attachments without both attachments and onAttach', () => {
+    const first = render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'notes.txt', size: 12, mediaType: 'text/plain' }]}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull()
+    expect(first.container.querySelector('input[type="file"]')).toBeNull()
+    first.unmount()
+
+    const second = render(<Harness onAttach={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull()
+    expect(second.container.querySelector('input[type="file"]')).toBeNull()
+    second.unmount()
+
+    render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'notes.txt', size: 12, mediaType: 'text/plain' }]}
+        onAttach={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Remove notes.txt' })).toBeNull()
+  })
+
+  it('has no a11y violations with attachments', async () => {
+    const { container } = render(
+      <Harness
+        value="hello"
+        modes={modes}
+        attachments={[{ id: 'f1', name: 'a.txt', size: 12, mediaType: 'text/plain' }]}
+        onAttach={() => {}}
+        onRemoveAttachment={() => {}}
+      />,
+    )
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<Harness value="hello" modes={modes} />)
     expect(await axe(container)).toHaveNoViolations()

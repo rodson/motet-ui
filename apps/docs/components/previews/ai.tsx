@@ -28,11 +28,12 @@ import {
   DEFAULT_STARTERS,
   type AIModelOption,
   type ChatMessagePart,
+  type ComposerAttachment,
   type ComposerModes,
   type ProcessStep,
   type PromptStarter,
 } from 'motet-ui'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
 
 /** Picks the string for the page locale. */
@@ -422,6 +423,50 @@ export function PromptComposerControlsDemo() {
         model={model}
         onModelChange={setModel}
       />
+    </div>
+  )
+}
+
+export function PromptComposerAttachmentsDemo() {
+  const t = useText({
+    en: {
+      placeholder: 'Ask anything, or attach a file…',
+      hint: 'The host owns the attachment list and reads the files; the library renders the button, input, chips and remove buttons.',
+    },
+    zh: {
+      placeholder: '随便问点什么，也可以附上文件…',
+      hint: '附件列表与文件读取由宿主负责；按钮、输入框、附件条与移除按钮都由库渲染。',
+    },
+  })
+  const [value, setValue] = useState('')
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
+  const nextId = useRef(0)
+  return (
+    <div className={col}>
+      <PromptComposer
+        value={value}
+        onChange={setValue}
+        placeholder={t.placeholder}
+        onSubmit={() => setValue('')}
+        attachments={attachments}
+        onAttach={(files) =>
+          setAttachments((current) => [
+            ...current,
+            ...files.map((file) => {
+              nextId.current += 1
+              return {
+                id: `file-${nextId.current}`,
+                name: file.name,
+                size: file.size,
+                mediaType: file.type || undefined,
+              }
+            }),
+          ])
+        }
+        onRemoveAttachment={(id) => setAttachments((current) => current.filter((f) => f.id !== id))}
+        accept="image/*,.pdf,.md,.txt"
+      />
+      <Typography variant="caption">{t.hint}</Typography>
     </div>
   )
 }

@@ -5,7 +5,7 @@ description: 用 ChatMessage 渲染 AI SDK 对话：把 UI 消息映射成分段
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` 接收分段（part）：一条消息是一个由文本分段和过程分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
+`ChatMessage` 接收分段（part）：一条消息是一个由文本、过程、文件与来源分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
 
 本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
 
@@ -21,9 +21,10 @@ import { AiSdkMessage } from '@/components/previews/guides'
 | `reasoning`                          | 这一轮 `process` 分段中的一个 `thinking` 步骤 | `ProcessTimeline`              |
 | `tool-<name>`、`dynamic-tool`        | 同一个 `process` 分段中的一个步骤            | `ProcessTimeline`                |
 | `source-url`                        | 末尾一个去重的 `sources` 分段                   | `ChatMessage` 来源浮层                |
-| `step-start`、`file`、`data-<name>` 等 | 无                              | 不渲染                               |
+| `file`                               | `{ type: 'file', mediaType, filename?, url? }` | `ChatMessage` 文件条目 |
+| `step-start`、`data-<name>` 等 | 无                              | 不渲染                               |
 
-适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
+适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，位于 `process` 分段、文本与 `sources` 分段之前，并保持流中顺序。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
 ## 映射一条消息 [#mapper]
 
@@ -64,7 +65,7 @@ export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotet
 
 - 步骤按流中顺序收集，最后放进消息最前面的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
 - `durationSeconds` 取自 `options.thoughtFor`、`rules.duration` 或消息元数据里的 `thoughtFor` 字段，后者由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
-- `source-url` 片段会汇总成末尾一个去重、只放行 http(s) 的 `sources` 分段，由 `ChatMessage` 渲染成可交互的「N sources」浮层；文件和 `data-*` 片段不绘制。
+- `source-url` 片段会汇总成末尾一个去重、只放行 http(s) 的 `sources` 分段，由 `ChatMessage` 渲染成可交互的「N sources」浮层；`file` 片段会变成放在最前面的 `file` 分段，由 `ChatMessage` 画成带文件名与媒体类型的附件条目，且从不加载 `url`。`data-*` 片段不绘制。
 
 ## 渲染对话 [#chat]
 

@@ -101,6 +101,48 @@ describe('toMotetParts', () => {
     expect(process.steps[8].detail).toContain('Denied by the user.')
   })
 
+  it('maps file parts before text', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+        { type: 'text', text: 'What is this?' },
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+      { type: 'text', text: 'What is this?' },
+    ])
+  })
+
+  it('maps a file part with only mediaType and url', () => {
+    const parts = toMotetParts(
+      message({ type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' }),
+    )
+    expect(parts).toEqual([{ type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' }])
+  })
+
+  it('keeps file parts alongside process and sources', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/report.pdf' },
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 's1', url: 'https://example.com/a', title: 'A' },
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/report.pdf' },
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [{ id: 'reasoning-0', kind: 'thinking', label: 'Thinking', detail: 'Plan', status: 'done' }],
+      },
+      { type: 'text', text: 'Answer.' },
+      { type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://example.com/a' }] },
+    ])
+  })
+
   it('omits the process part when there are no reasoning or tool parts', () => {
     const parts = toMotetParts(
       message(
@@ -112,6 +154,7 @@ describe('toMotetParts', () => {
       ),
     )
     expect(parts).toEqual([
+      { type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' },
       { type: 'text', text: 'Answer' },
       { type: 'sources', sources: [{ id: 's1', title: 'https://example.com/a', url: 'https://example.com/a' }] },
     ])

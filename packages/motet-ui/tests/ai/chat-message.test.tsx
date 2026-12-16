@@ -467,6 +467,76 @@ describe('ChatMessage', () => {
     expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
   })
 
+  it('renders a file part with its name and media type', () => {
+    const { rerender } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'text', text: 'Done' },
+        ]}
+      />,
+    )
+    const name = screen.getByText('report.pdf')
+    expect(screen.getByText('application/pdf')).toBeInTheDocument()
+    const done = screen.getByText('Done')
+    expect(before(name, done)).toBe(true)
+
+    rerender(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'file', mediaType: 'text/csv' }, { type: 'text', text: 'Done' }]}
+      />,
+    )
+    // Without a filename the media type stands in for it and remains the badge.
+    const fallback = screen.getAllByText('text/csv')
+    expect(fallback).toHaveLength(2)
+    expect(before(fallback[0], screen.getByText('Done'))).toBe(true)
+  })
+
+  it('renders file parts for a user message', () => {
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          {
+            type: 'file',
+            mediaType: 'image/png',
+            filename: 'shot.png',
+            url: 'data:image/png;base64,AAAA',
+          },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    expect(screen.getByText('shot.png')).toBeInTheDocument()
+    expect(screen.getByText('What is this?')).toBeInTheDocument()
+  })
+
+  it('never loads a file url', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'file', mediaType: 'image/png', url: 'https://example.com/a.png' },
+          { type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAAA' },
+          { type: 'text', text: 'Done' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('a')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('Done')
+  })
+
   it('has no a11y violations (assistant)', async () => {
     const { container } = render(
       <ChatMessage

@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronDown, Copy } from 'lucide-react'
+import { Check, ChevronDown, Copy, Paperclip } from 'lucide-react'
 import {
   forwardRef,
   useCallback,
@@ -40,8 +40,10 @@ export type ChatMessagePart =
       durationSeconds?: number | null
       steps: ProcessStep[]
     }
+  | { type: 'file'; mediaType: string; filename?: string; url?: string }
 
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
+type FilePart = Extract<ChatMessagePart, { type: 'file' }>
 
 export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'content'> {
   id: string
@@ -136,6 +138,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 
   if (role === 'user') {
     const texts = parts.filter((p): p is TextPart => p.type === 'text')
+    const files = parts.filter((p): p is FilePart => p.type === 'file')
     return (
       <div
         ref={ref}
@@ -143,6 +146,13 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         className={cn('flex flex-col items-end gap-2 motet-animate-fade-in', className)}
         {...props}
       >
+        {files.length > 0 && (
+          <div className="flex max-w-[82%] flex-col items-end gap-1.5">
+            {files.map((part, i) => (
+              <FileChip key={i} part={part} />
+            ))}
+          </div>
+        )}
         {texts.length > 0 && (
           <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
             {texts.map((part, i) => (
@@ -187,6 +197,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             renderDetail={renderStepDetail}
           />
         )
+      case 'file':
+        return <FileChip key={index} part={part} />
     }
   }
 
@@ -248,6 +260,22 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     </div>
   )
 })
+
+/** Visual attachment row for a `file` part. Never renders `url` as a resource. */
+function FileChip({ part }: { part: FilePart }) {
+  return (
+    <div
+      data-slot="file-part"
+      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--mt-text-primary)]"
+    >
+      <Paperclip className="h-3.5 w-3.5 shrink-0 text-[var(--mt-text-secondary)]" aria-hidden="true" />
+      <span className="truncate">{part.filename ?? part.mediaType}</span>
+      <span className="shrink-0 rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--mt-text-tertiary)]">
+        {part.mediaType}
+      </span>
+    </div>
+  )
+}
 
 /** Only web URLs may reach `href` or a favicon `<img src>`. */
 function isWebUrl(url: string): boolean {

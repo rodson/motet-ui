@@ -218,6 +218,24 @@ describe('ai previews', () => {
     })
   })
 
+  describe('PromptComposer attachments', () => {
+    it('adds a file through the attach control and removes it again', () => {
+      render(<previews.PromptComposerAttachmentsDemo />)
+      expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument()
+
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement
+      expect(input).not.toBeNull()
+      fireEvent.change(input, {
+        target: { files: [new File(['x'], 'brief.md', { type: 'text/markdown' })] },
+      })
+
+      expect(screen.getByText('brief.md')).toBeInTheDocument()
+      const remove = screen.getByRole('button', { name: 'Remove brief.md' })
+      fireEvent.click(remove)
+      expect(screen.queryByText('brief.md')).toBeNull()
+    })
+  })
+
   describe('ModelSelector', () => {
     it('opens, switches the model with the mouse, and closes', () => {
       render(<previews.ModelSelectorDemo />)

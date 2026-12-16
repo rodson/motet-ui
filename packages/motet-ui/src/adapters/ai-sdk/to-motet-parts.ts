@@ -100,6 +100,7 @@ export function toMotetParts<METADATA = unknown>(
   const { thoughtFor, rules = {} } = options
   const texts: string[] = []
   const parts: ChatMessagePart[] = []
+  const files: ChatMessagePart[] = []
   const steps: ProcessStep[] = []
   const sources: CitationSource[] = []
   const seen = new Set<string>()
@@ -154,7 +155,17 @@ export function toMotetParts<METADATA = unknown>(
         if (step) steps.push(step)
         break
       }
-      // step-start, source, file, data-* and the rest are not drawn.
+      case 'file': {
+        const file: Extract<ChatMessagePart, { type: 'file' }> = {
+          type: 'file',
+          mediaType: part.mediaType,
+          ...(part.filename !== undefined ? { filename: part.filename } : {}),
+          ...(part.url !== undefined ? { url: part.url } : {}),
+        }
+        files.push(file)
+        break
+      }
+      // step-start, source, data-* and the rest are not drawn.
     }
   })
 
@@ -164,6 +175,8 @@ export function toMotetParts<METADATA = unknown>(
     if (typeof fromRules === 'number' && Number.isFinite(fromRules) && fromRules >= 0) return fromRules
     return readThoughtFor(message.metadata) ?? null
   }
+
+  parts.push(...files)
 
   // Notes alone are not a process: a turn with only text stays plain text.
   const hasProcess = steps.length > 0 && (!answerPolicy || steps.some((step) => step.kind !== 'note'))

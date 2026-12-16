@@ -10,8 +10,8 @@ import type { PropDoc } from '@/components/docs/props-table'
 export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: 'Identifies the message. Rendered as `data-message-id` on the root.' },
-    { name: 'role', type: "'user' | 'assistant'", required: true, description: 'A user message is a right-aligned bubble that shows only its text parts. An assistant message shows every part, plus the Copy action. No avatar is shown unless you pass `avatar`.' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: 'The message body: an ordered list of parts, either `{ type: \'text\', text }` or `{ type: \'process\', status, durationSeconds?, steps }`. A `process` part renders a `ProcessTimeline`.' },
+    { name: 'role', type: "'user' | 'assistant'", required: true, description: 'A user message is a right-aligned bubble that shows only its text and file parts. An assistant message shows every part, plus the Copy action. No avatar is shown unless you pass `avatar`.' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: 'The message body: an ordered list of parts — `{ type: \'text\', text }`, `{ type: \'process\', status, durationSeconds?, steps }`, `{ type: \'sources\', sources }` or `{ type: \'file\', mediaType, filename?, url? }`. A `process` part renders a `ProcessTimeline`; a `file` part draws a file icon, its filename (or `mediaType`) and a type badge, and never loads `url`.' },
     { name: 'content', type: 'string', description: 'Shorthand for a single text part. Ignored when `parts` is given.' },
     { name: 'modelName', type: 'string', description: 'Name shown above an assistant message. `timestamp` is only shown together with it.' },
     { name: 'timestamp', type: 'string', description: 'Small monospace text next to `modelName`.' },
@@ -71,7 +71,11 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'disabledModes', type: 'Partial<Record<keyof ComposerModes, boolean>>', description: 'Disables a mode chip by key and stops it from reporting a toggle.' },
     { name: 'noModelsLabel', type: 'string', default: "'No models configured'", description: 'Label of the disabled button shown when `models` is an empty array. The only localizable control label.' },
     { name: 'canSubmit', type: 'boolean', default: 'true', description: 'Host-owned submit gate. When false, Send is disabled and Enter does nothing, while the field and chips stay usable.' },
-    { name: 'toolbar', type: 'ReactNode', description: 'Optional slot after the chips and picker, for one more control of your own.' },
+    { name: 'attachments', type: 'ComposerAttachment[]', description: 'Attachments already chosen by the host: `{ id, name, size?, mediaType? }`. Together with `onAttach`, renders the paperclip button, the hidden file input and an attachment chip row; without both, none of them render. The host owns this list and reads the files itself.' },
+    { name: 'onAttach', type: '(files: File[]) => void', description: 'Called with the files chosen through the attach button. With `attachments`, shows the paperclip button and hidden `<input type="file" multiple>`. The component stores nothing and reads no file contents; update your `attachments` list in this callback.' },
+    { name: 'onRemoveAttachment', type: '(id: string) => void', description: 'When given, each attachment chip gets a remove button that calls this with the attachment id. Filter the file out of your own list.' },
+    { name: 'accept', type: 'string', description: 'Accepted file types forwarded to the hidden file input, e.g. `image/*,.pdf`. Only has an effect when the attachments controls render.' },
+    { name: 'toolbar', type: 'ReactNode', description: 'Optional slot after the chips and picker, for one more control of your own. Still the escape hatch for anything the declarative props do not cover.' },
   ],
   PromptStarterGrid: [
     { name: 'starters', type: 'PromptStarter[]', default: 'DEFAULT_STARTERS', description: 'The starters, each `{ id, title, prompt, tag?, icon? }`. `DEFAULT_STARTERS` is neutral example data.' },

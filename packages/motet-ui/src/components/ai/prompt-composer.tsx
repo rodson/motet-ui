@@ -1,16 +1,24 @@
 'use client'
 
-import { ArrowUp, Brain, Globe, Square } from 'lucide-react'
+import { ArrowUp, Brain, Globe, Paperclip, Square, X } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
   useRef,
+  type ChangeEvent,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
 import { ModelSelector, type AIModelOption } from './model-selector'
+
+export interface ComposerAttachment {
+  id: string
+  name: string
+  size?: number
+  mediaType?: string
+}
 
 export interface ComposerModes {
   think: boolean
@@ -38,6 +46,14 @@ export interface PromptComposerProps
   noModelsLabel?: string
   /** Host-owned submit gate: the field and chips stay usable when false. */
   canSubmit?: boolean
+  /** Attachments already chosen by the host, shown as chips when `onAttach` is also given. */
+  attachments?: ComposerAttachment[]
+  /** With `attachments`, shows the attach button and file input and reports the chosen files. */
+  onAttach?: (files: File[]) => void
+  /** When given, each attachment chip gets a remove button that calls this with its id. */
+  onRemoveAttachment?: (id: string) => void
+  /** Accepted file types forwarded to the file input, e.g. `image/*,.pdf`. */
+  accept?: string
 }
 
 const MAX_HEIGHT = 180
@@ -63,6 +79,10 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       disabledModes,
       noModelsLabel = 'No models configured',
       canSubmit = true,
+      attachments,
+      onAttach,
+      onRemoveAttachment,
+      accept,
       className,
       style,
       ...props
@@ -70,6 +90,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     ref,
   ) {
     const textareaRef = useRef<HTMLTextAreaElement>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
 
     // Fit the height to the content on every value change, so edits made by
     // the host (clearing after submit, filling from a starter) refit it too.
@@ -84,6 +105,13 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     const canSend = value.trim().length > 0 && canSubmit
     const showModes = modes !== undefined && onModesChange !== undefined
     const showPicker = models !== undefined && onModelChange !== undefined
+    const showAttachments = attachments !== undefined && onAttach !== undefined
+
+    const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.currentTarget.files ?? [])
+      e.currentTarget.value = ''
+      onAttach?.(files)
+    }
 
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -108,6 +136,38 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         style={{ boxShadow: 'var(--mt-shadow-composer)', ...style }}
         {...props}
       >
+        {showAttachments && attachments.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5">
+            {attachments.map((file) => (
+              <div
+                key={file.id}
+                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-hover)] px-2.5 py-1 text-xs text-[var(--mt-text-secondary)]"
+              >
+                <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span className="truncate text-[var(--mt-text-primary)]">{file.name}</span>
+                {file.size !== undefined && (
+                  <span className="shrink-0 tabular-nums">{formatAttachmentSize(file.size)}</span>
+                )}
+                {file.mediaType && (
+                  <span className="shrink-0 rounded bg-[var(--mt-bg-composer)] px-1 text-[10px] text-[var(--mt-text-tertiary)]">
+                    {file.mediaType}
+                  </span>
+                )}
+                {onRemoveAttachment && (
+                  <button
+                    type="button"
+                    onClick={() => onRemoveAttachment(file.id)}
+                    aria-label={`Remove ${file.name}`}
+                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-border-default)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
         <textarea
           ref={textareaRef}
           rows={1}
@@ -157,6 +217,28 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                   onChange={onModelChange}
                 />
               ))}
+            {showAttachments && (
+              <>
+                <input
+                  ref={inputRef}
+                  type="file"
+                  multiple
+                  accept={accept}
+                  onChange={handleFilesSelected}
+                  className="hidden"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  aria-label="Attach files"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-transparent text-[var(--mt-text-secondary)] transition-all duration-150 cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                >
+                  <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </>
+            )}
             {toolbar}
           </div>
 
@@ -187,6 +269,12 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     )
   },
 )
+
+function formatAttachmentSize(size: number) {
+  if (size < 1024) return `${size} B`
+  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`
+}
 
 function ModeChip({
   active,
