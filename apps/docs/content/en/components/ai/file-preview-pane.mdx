@@ -57,7 +57,7 @@ The tab bar follows the library `Tabs` visual language — roving tabindex, arro
 ## Accessibility [#accessibility]
 
 - The tab bar is a `role="tablist"` named "Open files"; each tab is a native button with `aria-selected` and a roving `tabindex`. Arrow keys, Home and End move between tabs, matching `Tabs`.
-- With `onClose`, every tab has a close button labelled "Close" followed by the file name. It is invisible until the tab is hovered or has focus (`group-hover` / `group-focus-within`, plus `focus-visible`), so the tab bar stays quiet. `onCloseAll` is optional: when given, the pane gets a dismiss button whose default label is "Close preview panel", localizable with `closeAllLabel`.
+- With `onClose`, every tab has a close button labelled "Close" followed by the file name. It is invisible until the tab is hovered (`group-hover`) or the button itself gets keyboard focus (`focus-visible`), so selecting or focusing a tab alone does not reveal it; on touch screens without hover it stays visible (`pointer-coarse:opacity-100!`, important so a host's `.opacity-0` utility cannot hide it). `onCloseAll` is optional: when given, the pane gets a dismiss button whose default label is "Close preview panel", localizable with `closeAllLabel`.
 - The body is a `role="tabpanel"`. PDF iframes carry the file name as `title`, images as `alt`, and decoded text sits in a `<pre>`. Icons are `aria-hidden`. A custom body supplied through `renderPreview` is responsible for its own accessible names and semantics.
 
 ## Notes [#notes]

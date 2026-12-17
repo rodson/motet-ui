@@ -102,7 +102,7 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
                     type="button"
                     onClick={() => onClose(tab.id)}
                     aria-label={`Close ${tab.name}`}
-                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] pointer-coarse:opacity-100!"
                   >
                     <X className="h-3 w-3" aria-hidden="true" />
                   </button>

@@ -37,7 +37,7 @@ describe('FilePreviewPane', () => {
     expect(onCloseAll).toHaveBeenCalledTimes(1)
   })
 
-  it('reveals a tab close button only on hover or focus', () => {
+  it('reveals a tab close button on hover or keyboard focus, not just tab focus', () => {
     render(<Harness tabs={[pdf, txt]} activeId="a" onClose={() => {}} />)
 
     const tab = screen.getByRole('tab', { name: 'a.pdf' }).parentElement
@@ -45,7 +45,10 @@ describe('FilePreviewPane', () => {
     const close = screen.getByRole('button', { name: 'Close a.pdf' })
     expect(close.className).toContain('opacity-0')
     expect(close.className).toContain('group-hover:opacity-100')
-    expect(close.className).toContain('group-focus-within:opacity-100')
+    expect(close.className).not.toContain('group-focus-within:opacity-100')
+    expect(close.className).toContain('focus-visible:opacity-100')
+    // `!` keeps the touch fallback above a host's own `opacity-0` utility.
+    expect(close.className).toContain('pointer-coarse:opacity-100!')
   })
 
   it('moves the selection with the arrow keys like the library Tabs', async () => {

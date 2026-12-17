@@ -41,7 +41,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'tabs', type: 'PreviewFile[]', description: 'Opened files in tab order, each `{ id, name, mediaType, url }`. The host owns the list, dedupes ids and decides what opening a file means.' },
     { name: 'activeId', type: 'string | null', description: 'Id of the file whose body is shown. Nothing is rendered when it does not match a tab.' },
     { name: 'onSelect', type: '(id: string) => void', description: 'Called when a tab is clicked or reached with the arrow keys, following the library Tabs roving-index behaviour.' },
-    { name: 'onClose', type: '(id: string) => void', description: 'When given, each tab gets a close button that reports its id, revealed on hover or focus instead of always showing. The host removes it from `tabs`.' },
+    { name: 'onClose', type: '(id: string) => void', description: 'When given, each tab gets a close button that reports its id, revealed on hover or keyboard focus instead of always showing (always visible on touch screens). The host removes it from `tabs`.' },
     { name: 'onCloseAll', type: '() => void', description: 'When given, the pane gets a dismiss button; the host decides whether that hides the pane.' },
     { name: 'unsupportedLabel', type: 'string', description: 'Message for file types no browser viewer can show, and for URLs that are not local `data:` URLs. Defaults to "Preview is not available for this file type."' },
     { name: 'closeAllLabel', type: 'string', description: 'Accessible label of the dismiss button. Defaults to "Close preview panel".' },

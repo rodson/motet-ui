@@ -57,7 +57,7 @@ tab 栏沿用库 `Tabs` 的视觉语言：roving tabindex、方向键、激活�
 ## 无障碍 [#accessibility]
 
 - tab 栏是名为 "Open files" 的 `role="tablist"`，每个 tab 是带 `aria-selected` 与 roving `tabindex` 的原生按钮；方向键、Home / End 与 `Tabs` 一致。
-- 给出 `onClose` 后每个 tab 带标签为 "Close" 加文件名的关闭按钮；它只在 hover 或 tab 获得焦点时显现（`group-hover` / `group-focus-within`，另有 `focus-visible`），tab 栏因此保持安静。`onCloseAll` 是可选的：给出后面板带整体关闭按钮，默认名称 "Close preview panel"，可用 `closeAllLabel` 本地化。
+- 给出 `onClose` 后每个 tab 带标签为 "Close" 加文件名的关闭按钮；它只在 tab 被 hover（`group-hover`）或按钮自身获得键盘焦点（`focus-visible`）时显现，因此仅选中或聚焦 tab 不会出现 ×；没有 hover 的触屏设备上常显（`pointer-coarse:opacity-100!`，用 important 压住宿主自己的 `.opacity-0` 工具类），tab 栏因而保持安静。`onCloseAll` 是可选的：给出后面板带整体关闭按钮，默认名称 "Close preview panel"，可用 `closeAllLabel` 本地化。
 - 内容区是 `role="tabpanel"`：PDF iframe 用文件名作 `title`，图片用 `alt`，文本解码后放进 `<pre>`；图标带 `aria-hidden`。通过 `renderPreview` 提供的自定义内容，其无障碍名称与语义由宿主自己负责。
 
 ## 备注 [#notes]

@@ -40,7 +40,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'tabs', type: 'PreviewFile[]', description: '已打开的文件，按 tab 顺序排列，每项为 `{ id, name, mediaType, url }`。列表、id 去重与「打开文件」的含义都由宿主决定。' },
     { name: 'activeId', type: 'string | null', description: '显示内容的那个文件 id；不匹配任何 tab 时内容区为空。' },
     { name: 'onSelect', type: '(id: string) => void', description: '点击 tab 或用方向键移动时调用，沿用库 `Tabs` 的 roving-index 行为。' },
-    { name: 'onClose', type: '(id: string) => void', description: '给出后每个 tab 带关闭按钮，点击时上报其 id，由宿主从 `tabs` 中移除；按钮只在 hover 或聚焦时显现，平时不显示。' },
+    { name: 'onClose', type: '(id: string) => void', description: '给出后每个 tab 带关闭按钮，点击时上报其 id，由宿主从 `tabs` 中移除；按钮只在 hover 或按钮自身获得键盘焦点时显现，触屏设备常显，平时不显示。' },
     { name: 'onCloseAll', type: '() => void', description: '给出后面板带整体关闭按钮；是否隐藏面板由宿主决定。' },
     { name: 'unsupportedLabel', type: 'string', description: '浏览器无法展示的文件类型以及非本地 `data:` URL 的提示文案，默认 "Preview is not available for this file type."。' },
     { name: 'closeAllLabel', type: 'string', description: '整体关闭按钮的无障碍名称，默认 "Close preview panel"。' },
