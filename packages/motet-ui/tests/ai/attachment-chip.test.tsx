@@ -25,6 +25,13 @@ describe('AttachmentChip', () => {
     expect(document.querySelector('[data-mt-file-kind="sheet"]')).not.toBeNull()
   })
 
+  it('gives presentations their own colour and icon family', () => {
+    render(<AttachmentChip name="deck.pptx" mediaType="application/vnd.ms-powerpoint" />)
+    const icon = document.querySelector('[data-mt-file-kind="presentation"]')
+    expect(icon).not.toBeNull()
+    expect(icon?.className).toContain('text-[var(--mt-file-presentation)]')
+  })
+
   it('opens the file from the chip without firing remove', async () => {
     const user = userEvent.setup()
     const onOpen = vi.fn()

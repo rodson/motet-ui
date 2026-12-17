@@ -15,6 +15,15 @@ describe('attachmentKind', () => {
     expect(attachmentKind('', 'photo.JPEG')).toBe('image')
   })
 
+  it('recognises presentations independently of documents', () => {
+    expect(attachmentKind('application/vnd.ms-powerpoint', 'deck.PPT')).toBe('presentation')
+    expect(attachmentKind('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'a.pptx')).toBe('presentation')
+    expect(attachmentKind('', 'deck.pptx')).toBe('presentation')
+    expect(attachmentKind('application/vnd.ms-powerpoint', 'opaque')).toBe('presentation')
+    expect(attachmentKind('application/vnd.openxmlformats-officedocument.presentationml.presentation', 'opaque')).toBe('presentation')
+    expect(attachmentKind('application/msword', 'a.doc')).toBe('doc')
+  })
+
   it('recognises documents and falls back to generic', () => {
     expect(attachmentKind('application/msword', 'a.doc')).toBe('doc')
     expect(attachmentKind('text/markdown', 'notes.md')).toBe('doc')

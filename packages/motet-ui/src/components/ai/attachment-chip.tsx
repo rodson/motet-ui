@@ -1,6 +1,6 @@
 'use client'
 
-import { FileImage, FileSpreadsheet, FileText, Paperclip, X } from 'lucide-react'
+import { FileImage, FileSpreadsheet, FileText, Paperclip, Presentation, X } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/utils'
 import { attachmentKind, type AttachmentKind } from '../../lib/file-kind'
@@ -20,6 +20,7 @@ const FILE_ICON: Record<AttachmentKind, typeof FileText> = {
   pdf: FileText,
   sheet: FileSpreadsheet,
   doc: FileText,
+  presentation: Presentation,
   image: FileImage,
   generic: Paperclip,
 }
@@ -28,6 +29,7 @@ const FILE_COLOR: Record<AttachmentKind, string> = {
   pdf: 'text-[var(--mt-file-pdf)]',
   sheet: 'text-[var(--mt-file-sheet)]',
   doc: 'text-[var(--mt-file-doc)]',
+  presentation: 'text-[var(--mt-file-presentation)]',
   image: 'text-[var(--mt-file-image)]',
   generic: 'text-[var(--mt-file-generic)]',
 }

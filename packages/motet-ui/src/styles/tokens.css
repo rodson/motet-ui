@@ -49,6 +49,7 @@
   --mt-file-pdf: #ef4444;
   --mt-file-sheet: #10a37f;
   --mt-file-doc: #60a5fa;
+  --mt-file-presentation: #fb923c;
   --mt-file-image: #c084fc;
   --mt-file-generic: #a1a1aa;
 
@@ -100,6 +101,7 @@
   --mt-file-pdf: #dc2626;
   --mt-file-sheet: #0d8c6d;
   --mt-file-doc: #2563eb;
+  --mt-file-presentation: #ea580c;
   --mt-file-image: #9333ea;
   --mt-file-generic: #71717a;
 
