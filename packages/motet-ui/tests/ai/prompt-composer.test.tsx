@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState, type ComponentProps } from 'react'
 import { axe } from 'vitest-axe'
@@ -272,10 +272,24 @@ describe('PromptComposer', () => {
 
     expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument()
     expect(screen.getByText('notes.txt')).toBeInTheDocument()
-    expect(screen.getByText('2.0 KB')).toBeInTheDocument()
-    expect(screen.getByText('text/plain')).toBeInTheDocument()
+    expect(screen.queryByText('2.0 KB')).toBeNull()
+    expect(screen.queryByText('text/plain')).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Remove notes.txt' }))
     expect(onRemoveAttachment).toHaveBeenCalledWith('f1')
+  })
+
+  it('caps attachment chip width and keeps the full name available on hover', () => {
+    const name = 'a-very-long-report-name-that-would-otherwise-fill-the-composer-2026.pdf'
+    render(<Harness attachments={[{ id: 'f1', name, size: 2048, mediaType: 'application/pdf' }]} onAttach={() => {}} />)
+
+    const label = screen.getByText(name)
+    const chip = label.parentElement
+    expect(chip?.className).toContain('max-w-[240px]')
+    expect(label.className).toContain('truncate')
+    expect(label.className).toContain('min-w-0')
+    expect(label).toHaveAttribute('title', name)
+    expect(screen.queryByText('2.0 KB')).toBeNull()
+    expect(screen.queryByText('application/pdf')).toBeNull()
   })
 
   it('reports the selected files and resets the input', async () => {
@@ -338,6 +352,131 @@ describe('PromptComposer', () => {
       />,
     )
     expect(screen.queryByRole('button', { name: 'Remove notes.txt' })).toBeNull()
+  })
+
+  it('keeps the attach button icon-only', () => {
+    const { container } = render(<Harness attachments={[]} onAttach={() => {}} />)
+    const button = screen.getByRole('button', { name: 'Attach files' })
+
+    expect(button).toHaveTextContent('')
+    expect(button.className).toContain('w-8')
+    expect(container.querySelectorAll('[data-mt-composer-divider]')).toHaveLength(0)
+  })
+
+  it('orders attachment, picker and mode chips with spacing only, no dividers', () => {
+    const { container } = render(
+      <Harness
+        modes={modes}
+        models={[{ id: 'a', name: 'Alpha' }]}
+        model="a"
+        onModelChange={() => {}}
+        attachments={[]}
+        onAttach={() => {}}
+      />,
+    )
+
+    expect(container.querySelectorAll('[data-mt-composer-divider]')).toHaveLength(0)
+    const row = screen.getByRole('button', { name: 'Attach files' }).closest('[class*="gap-2"]')
+    expect(row?.className).toContain('gap-2')
+    expect(container.querySelector('[class*="gap-1.5"]')?.className).toContain('gap-1.5')
+
+    const attach = screen.getByRole('button', { name: 'Attach files' })
+    const picker = screen.getByRole('button', { name: /Alpha/ })
+    const think = screen.getByRole('button', { name: 'Think' })
+    expect(attach.compareDocumentPosition(picker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(picker.compareDocumentPosition(think) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('renders document chips as outlined transparent rows with a hover-only tint', () => {
+    render(
+      <Harness attachments={[{ id: 'f1', name: 'report.pdf', mediaType: 'application/pdf' }]} onAttach={() => {}} />,
+    )
+    const chip = screen.getByText('report.pdf').parentElement
+    const classes = chip?.className.split(' ') ?? []
+
+    expect(classes).not.toContain('bg-[var(--mt-bg-hover)]')
+    expect(classes).toContain('border-[var(--mt-border-default)]')
+    expect(classes).toContain('hover:bg-[var(--mt-bg-hover)]')
+    expect(classes).toContain('max-w-[240px]')
+  })
+
+  it('shows image attachments as thumbnails above document chips', () => {
+    render(
+      <Harness
+        attachments={[
+          { id: 'f1', name: 'photo.png', mediaType: 'image/png', url: 'data:image/png;base64,AAAA' },
+          { id: 'f2', name: 'report.pdf', mediaType: 'application/pdf' },
+        ]}
+        onAttach={() => {}}
+      />,
+    )
+
+    const thumbnail = screen.getByRole('img', { name: 'photo.png' })
+    expect(thumbnail).toHaveAttribute('src', 'data:image/png;base64,AAAA')
+    expect(thumbnail.className).toContain('object-cover')
+    const label = screen.getByText('report.pdf')
+    expect(thumbnail.compareDocumentPosition(label) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.querySelectorAll('img')).toHaveLength(1)
+  })
+
+  it('gives document chips a coloured icon per file kind', () => {
+    render(
+      <Harness
+        attachments={[
+          { id: 'f1', name: 'report.pdf', mediaType: 'application/pdf' },
+          { id: 'f2', name: 'sheet.xlsx', mediaType: 'application/vnd.ms-excel' },
+          { id: 'f3', name: 'notes.md', mediaType: 'text/markdown' },
+        ]}
+        onAttach={() => {}}
+      />,
+    )
+
+    expect(document.querySelector('[data-mt-file-kind="pdf"]')?.className).toContain('text-[var(--mt-file-pdf)]')
+    expect(document.querySelector('[data-mt-file-kind="sheet"]')?.className).toContain('text-[var(--mt-file-sheet)]')
+    expect(document.querySelector('[data-mt-file-kind="doc"]')?.className).toContain('text-[var(--mt-file-doc)]')
+    expect(screen.queryByText('application/pdf')).toBeNull()
+    expect(screen.queryByText('text/markdown')).toBeNull()
+  })
+
+  it('falls back to a file icon when a preview fails to load', () => {
+    const { container } = render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'broken.png', mediaType: 'image/png', url: 'data:image/png;base64,not-an-image' }]}
+        onAttach={() => {}}
+      />,
+    )
+
+    fireEvent.error(screen.getByRole('img', { name: 'broken.png' }))
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByRole('img', { name: 'broken.png' })).toHaveAttribute('data-mt-attachment-fallback')
+  })
+
+  it('does not load a non-data image URL', () => {
+    render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'remote.png', mediaType: 'image/png', url: 'https://example.com/remote.png' }]}
+        onAttach={() => {}}
+      />,
+    )
+
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getByText('remote.png')).toBeInTheDocument()
+    expect(document.querySelector('[data-mt-file-kind="image"]')).not.toBeNull()
+  })
+
+  it('removes an image attachment from its thumbnail', async () => {
+    const user = userEvent.setup()
+    const onRemoveAttachment = vi.fn()
+    render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'photo.png', mediaType: 'image/png', url: 'data:image/png;base64,AAAA' }]}
+        onAttach={() => {}}
+        onRemoveAttachment={onRemoveAttachment}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Remove photo.png' }))
+    expect(onRemoveAttachment).toHaveBeenCalledWith('f1')
   })
 
   it('has no a11y violations with attachments', async () => {

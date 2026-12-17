@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUp, Brain, Globe, Paperclip, Square, X } from 'lucide-react'
+import { ArrowUp, Brain, Globe, Paperclip, Square } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { AttachmentChip } from './attachment-chip'
+import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
 import { ModelSelector, type AIModelOption } from './model-selector'
 
 export interface ComposerAttachment {
@@ -18,6 +20,8 @@ export interface ComposerAttachment {
   name: string
   size?: number
   mediaType?: string
+  /** Local preview URL. Only `data:image/*` values are loaded as thumbnails. */
+  url?: string
 }
 
 export interface ComposerModes {
@@ -106,6 +110,8 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     const showModes = modes !== undefined && onModesChange !== undefined
     const showPicker = models !== undefined && onModelChange !== undefined
     const showAttachments = attachments !== undefined && onAttach !== undefined
+    const previews = showAttachments ? attachments.filter(isImagePreview) : []
+    const documents = showAttachments ? attachments.filter((file) => !isImagePreview(file)) : []
 
     const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
       const files = Array.from(e.currentTarget.files ?? [])
@@ -136,34 +142,27 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         style={{ boxShadow: 'var(--mt-shadow-composer)', ...style }}
         {...props}
       >
-        {showAttachments && attachments.length > 0 && (
-          <div className="mb-2 flex flex-wrap gap-1.5">
-            {attachments.map((file) => (
-              <div
+        {previews.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2" data-mt-attachment-previews>
+            {previews.map((file) => (
+              <AttachmentThumbnail
                 key={file.id}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-hover)] px-2.5 py-1 text-xs text-[var(--mt-text-secondary)]"
-              >
-                <Paperclip className="h-3 w-3 shrink-0" aria-hidden="true" />
-                <span className="truncate text-[var(--mt-text-primary)]">{file.name}</span>
-                {file.size !== undefined && (
-                  <span className="shrink-0 tabular-nums">{formatAttachmentSize(file.size)}</span>
-                )}
-                {file.mediaType && (
-                  <span className="shrink-0 rounded bg-[var(--mt-bg-composer)] px-1 text-[10px] text-[var(--mt-text-tertiary)]">
-                    {file.mediaType}
-                  </span>
-                )}
-                {onRemoveAttachment && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveAttachment(file.id)}
-                    aria-label={`Remove ${file.name}`}
-                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-border-default)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
-                  >
-                    <X className="h-3 w-3" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
+                name={file.name}
+                url={file.url}
+                onRemove={onRemoveAttachment ? () => onRemoveAttachment(file.id) : undefined}
+              />
+            ))}
+          </div>
+        )}
+        {documents.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5" data-mt-attachment-chips>
+            {documents.map((file) => (
+              <AttachmentChip
+                key={file.id}
+                name={file.name}
+                mediaType={file.mediaType}
+                onRemove={onRemoveAttachment ? () => onRemoveAttachment(file.id) : undefined}
+              />
             ))}
           </div>
         )}
@@ -180,45 +179,9 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         />
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {showModes && (
-              <>
-                <ModeChip
-                  active={modes.think}
-                  disabled={disabledModes?.think}
-                  onClick={() => toggleMode('think')}
-                  icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
-                  label="Think"
-                />
-                <ModeChip
-                  active={modes.web}
-                  disabled={disabledModes?.web}
-                  onClick={() => toggleMode('web')}
-                  icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
-                  label="Search"
-                />
-              </>
-            )}
-            {showPicker &&
-              (models.length === 0 ? (
-                <button
-                  type="button"
-                  disabled
-                  className="inline-flex h-8 items-center rounded-full border border-[var(--mt-border-default)] bg-transparent px-3 text-xs font-medium text-[var(--mt-text-secondary)] opacity-45 cursor-not-allowed"
-                >
-                  {noModelsLabel}
-                </button>
-              ) : (
-                <ModelSelector
-                  compact
-                  itemLayout="name-only"
-                  models={models}
-                  value={model}
-                  onChange={onModelChange}
-                />
-              ))}
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {showAttachments && (
-              <>
+              <div className="flex items-center">
                 <input
                   ref={inputRef}
                   type="file"
@@ -237,7 +200,46 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 >
                   <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-              </>
+              </div>
+            )}
+            {showPicker && (
+              <div className="flex items-center">
+                {models.length === 0 ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex h-8 items-center rounded-full border border-[var(--mt-border-default)] bg-transparent px-3 text-xs font-medium text-[var(--mt-text-secondary)] opacity-45 cursor-not-allowed"
+                  >
+                    {noModelsLabel}
+                  </button>
+                ) : (
+                  <ModelSelector
+                    compact
+                    itemLayout="name-only"
+                    models={models}
+                    value={model}
+                    onChange={onModelChange}
+                  />
+                )}
+              </div>
+            )}
+            {showModes && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ModeChip
+                  active={modes.think}
+                  disabled={disabledModes?.think}
+                  onClick={() => toggleMode('think')}
+                  icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
+                  label="Think"
+                />
+                <ModeChip
+                  active={modes.web}
+                  disabled={disabledModes?.web}
+                  onClick={() => toggleMode('web')}
+                  icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
+                  label="Search"
+                />
+              </div>
             )}
             {toolbar}
           </div>
@@ -269,12 +271,6 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     )
   },
 )
-
-function formatAttachmentSize(size: number) {
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${(size / 1024).toFixed(1)} KB`
-  return `${(size / (1024 * 1024)).toFixed(1)} MB`
-}
 
 function ModeChip({
   active,

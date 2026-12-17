@@ -6,7 +6,7 @@ description: 对话中的一轮消息：文本分段、收拢推理与工具步�
 import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段绘制一个附件条目，包含文件图标、文件名或媒体类型，以及类型徽标。
+`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段绘制与 composer 相同的带边框附件 chip：彩色类型图标 + 截断的文件名（或媒体类型），没有类型徽标。用户消息里，本地图片缩略图在上方一行、文档 chip 在下方一行，都靠右对齐。
 
 ## 预览 [#preview]
 
@@ -45,7 +45,7 @@ const userParts: ChatMessagePart[] = [
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-分段有四种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label, detail?, status? }`。`sources` 分段是 `{ type: 'sources', sources: CitationSource[] }`，每个来源为 `{ id, title, url, favicon?, domain? }`：只有 http(s) 的 url 会成为链接，`favicon` 是 http(s) URL 时才由浏览器加载，否则显示域名首字母徽标。浮层支持键盘操作、Escape 或点击外部关闭，`streaming` 时不显示。`file` 分段是 `{ type: 'file', mediaType, filename?, url? }`：绘制文件图标、`filename`（缺省时用 `mediaType`）和类型徽标，从不加载 `url`——不渲染任何 `<img>` 或 `<a>`，所以分段无法让浏览器发起请求或打开内容。用户消息会显示其中的文本与文件分段；最常见的单个字符串情形可以直接写 `content="…"`。
+分段有四种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label, detail?, status? }`。`sources` 分段是 `{ type: 'sources', sources: CitationSource[] }`，每个来源为 `{ id, title, url, favicon?, domain? }`：只有 http(s) 的 url 会成为链接，`favicon` 是 http(s) URL 时才由浏览器加载，否则显示域名首字母徽标。浮层支持键盘操作、Escape 或点击外部关闭，`streaming` 时不显示。`file` 分段是 `{ type: 'file', mediaType, filename?, url? }`：绘制 composer 的同一个附件 chip——彩色类型图标 + `filename`（缺省时用 `mediaType`），宽度上限 240px、长名截断并把完整名放在 `title`。本地 `data:image/*` `url` 改为显示 64px 圆角缩略图（与 composer 共用组件，解码失败时退回图片图标），点击可打开与 composer 相同的大图预览。远程 URL 从不加载，也不会渲染任何 `<a>`，所以分段无法让浏览器发起请求或打开内容。用户消息会显示其中的文本与文件分段；最常见的单个字符串情形可以直接写 `content="…"`。
 
 助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。原始 HTML 不会被解析，Markdown 图片会被丢弃，所以回复无法让浏览器发起请求；库唯一会渲染的图片是 `sources` 分段里宿主提供的 `favicon`。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。
 
@@ -79,7 +79,7 @@ const userParts: ChatMessagePart[] = [
 - `streaming` 为 true 时不渲染操作按钮；而且只有存在可复制的文本时才会渲染 Copy。
 - `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带详情的步骤都是带 `aria-expanded` 的展开按钮。
 - `sources` 触发按钮是原生 `<button>`，带 `aria-expanded` / `aria-controls`；portalled 面板带 `aria-label="Sources"`，Escape 会把焦点还给触发按钮，每个条目都是带 `rel="noreferrer noopener"` 的链接。
-- `file` 分段是静态的一行：图标带 `aria-hidden`，文件名与类型徽标都是纯文本，不会根据 `url` 渲染任何链接或图片。
+- `file` 分段是静态的一行：类型图标带 `aria-hidden` 和 `data-mt-file-kind`，文件名是带 `title` 的纯文本，不会根据 `url` 渲染链接。本地图片缩略图用文件名作 `alt`、失败时退回图标；远程 URL 不会进入 `<img src>`。
 
 ## 备注 [#notes]
 

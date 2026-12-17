@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronDown, Copy, Paperclip } from 'lucide-react'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import {
   forwardRef,
   useCallback,
@@ -18,6 +18,8 @@ import { useEscape } from '../../lib/use-escape'
 import { useOutsideClick } from '../../lib/use-outside-click'
 import { usePaintLayer } from '../../lib/use-paint-layer'
 import { Markdown } from './markdown'
+import { AttachmentChip } from './attachment-chip'
+import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
 import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
 
@@ -139,6 +141,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
   if (role === 'user') {
     const texts = parts.filter((p): p is TextPart => p.type === 'text')
     const files = parts.filter((p): p is FilePart => p.type === 'file')
+    const previews = files.filter(isImagePreview)
+    const documents = files.filter((part) => !isImagePreview(part))
     return (
       <div
         ref={ref}
@@ -147,10 +151,21 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         {...props}
       >
         {files.length > 0 && (
-          <div className="flex max-w-[82%] flex-col items-end gap-1.5">
-            {files.map((part, i) => (
-              <FileChip key={i} part={part} />
-            ))}
+          <div className="flex max-w-[82%] flex-col items-end gap-2">
+            {previews.length > 0 && (
+              <div data-slot="file-previews" className="flex flex-wrap justify-end gap-2">
+                {previews.map((part, i) => (
+                  <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
+                ))}
+              </div>
+            )}
+            {documents.length > 0 && (
+              <div data-slot="file-chips" className="flex flex-wrap justify-end gap-1.5">
+                {documents.map((part, i) => (
+                  <FileChip key={i} part={part} />
+                ))}
+              </div>
+            )}
           </div>
         )}
         {texts.length > 0 && (
@@ -198,7 +213,11 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           />
         )
       case 'file':
-        return <FileChip key={index} part={part} />
+        return isImagePreview(part) ? (
+          <AttachmentThumbnail key={index} name={part.filename ?? part.mediaType} url={part.url} />
+        ) : (
+          <FileChip key={index} part={part} />
+        )
     }
   }
 
@@ -264,16 +283,11 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 /** Visual attachment row for a `file` part. Never renders `url` as a resource. */
 function FileChip({ part }: { part: FilePart }) {
   return (
-    <div
-      data-slot="file-part"
-      className="inline-flex max-w-full items-center gap-2 rounded-xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-2.5 py-1.5 text-xs text-[var(--mt-text-primary)]"
-    >
-      <Paperclip className="h-3.5 w-3.5 shrink-0 text-[var(--mt-text-secondary)]" aria-hidden="true" />
-      <span className="truncate">{part.filename ?? part.mediaType}</span>
-      <span className="shrink-0 rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--mt-text-tertiary)]">
-        {part.mediaType}
-      </span>
-    </div>
+    <AttachmentChip
+      name={part.filename ?? part.mediaType}
+      mediaType={part.mediaType}
+      dataSlot="file-part"
+    />
   )
 }
 

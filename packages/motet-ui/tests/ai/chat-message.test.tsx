@@ -467,7 +467,7 @@ describe('ChatMessage', () => {
     expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
   })
 
-  it('renders a file part with its name and media type', () => {
+  it('renders a file part with a coloured type icon and no media-type badge', () => {
     const { rerender } = render(
       <ChatMessage
         id="m"
@@ -479,7 +479,10 @@ describe('ChatMessage', () => {
       />,
     )
     const name = screen.getByText('report.pdf')
-    expect(screen.getByText('application/pdf')).toBeInTheDocument()
+    expect(screen.queryByText('application/pdf')).toBeNull()
+    expect(document.querySelector('[data-mt-file-kind="pdf"]')).not.toBeNull()
+    expect(name).toHaveAttribute('title', 'report.pdf')
+    expect(name.parentElement?.className).toContain('max-w-[240px]')
     const done = screen.getByText('Done')
     expect(before(name, done)).toBe(true)
 
@@ -490,13 +493,40 @@ describe('ChatMessage', () => {
         parts={[{ type: 'file', mediaType: 'text/csv' }, { type: 'text', text: 'Done' }]}
       />,
     )
-    // Without a filename the media type stands in for it and remains the badge.
+    // Without a filename the media type stands in for the name, once.
     const fallback = screen.getAllByText('text/csv')
-    expect(fallback).toHaveLength(2)
+    expect(fallback).toHaveLength(1)
+    expect(document.querySelector('[data-mt-file-kind="sheet"]')).not.toBeNull()
     expect(before(fallback[0], screen.getByText('Done'))).toBe(true)
   })
 
-  it('renders file parts for a user message', () => {
+  it('puts image previews in one row and document chips in the next', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'a.png', url: 'data:image/png;base64,AAAA' },
+          { type: 'file', mediaType: 'image/jpeg', filename: 'b.jpg', url: 'data:image/jpeg;base64,BBBB' },
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'file', mediaType: 'application/vnd.ms-excel', filename: 'sheet.xls' },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    const previews = container.querySelector('[data-slot="file-previews"]')
+    const chips = container.querySelector('[data-slot="file-chips"]')
+
+    expect(previews?.querySelectorAll('img')).toHaveLength(2)
+    expect(chips?.querySelectorAll('[data-mt-file-kind]')).toHaveLength(2)
+    expect(chips?.querySelectorAll('[data-mt-file-kind]')[0]).toHaveAttribute('data-mt-file-kind', 'pdf')
+    expect(previews).not.toBeNull()
+    expect(chips).not.toBeNull()
+    expect(previews!.compareDocumentPosition(chips!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText('What is this?')).toBeInTheDocument()
+  })
+
+  it('renders image file parts as previews in a user message', () => {
     render(
       <ChatMessage
         id="m"
@@ -512,11 +542,25 @@ describe('ChatMessage', () => {
         ]}
       />,
     )
-    expect(screen.getByText('shot.png')).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'shot.png' })).toBeInTheDocument()
     expect(screen.getByText('What is this?')).toBeInTheDocument()
   })
 
-  it('never loads a file url', async () => {
+  it('opens the image preview from a message thumbnail', async () => {
+    const user = userEvent.setup()
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[{ type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' }]}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Preview shot.png' }))
+    expect(await screen.findByRole('dialog', { name: 'Preview shot.png' })).toBeInTheDocument()
+  })
+
+  it('never loads a remote file url', async () => {
     const user = userEvent.setup()
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
@@ -526,7 +570,6 @@ describe('ChatMessage', () => {
         role="assistant"
         parts={[
           { type: 'file', mediaType: 'image/png', url: 'https://example.com/a.png' },
-          { type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAAA' },
           { type: 'text', text: 'Done' },
         ]}
       />,

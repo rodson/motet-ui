@@ -68,6 +68,7 @@ const models: AIModelOption[] = [
         name: file.name,
         size: file.size,
         mediaType: file.type || undefined,
+        url: dataUrl, // 宿主用 FileReader 得到的 data:image/* URL，用于缩略图
       })),
     ])
   }
@@ -80,7 +81,7 @@ const models: AIModelOption[] = [
 
 两个模式标签只在同时传入 `modes` 与 `onModesChange` 时渲染；缺一个就完全没有标签。`disabledModes` 可以禁用其中一个并阻止它上报切换。选择器只在同时传入 `models` 与 `onModelChange` 时渲染，内置选择器默认紧凑、只显示名称，没有可选模型时自动禁用。文字为空时 Send 禁用；`canSubmit={false}` 让宿主否决提交，但输入框和 chip 仍可使用（例如还没选好模型）。
 
-附件控件只在同时传入 `attachments` 与 `onAttach` 时渲染。库负责绘制回形针按钮、隐藏的 `<input type="file" multiple>` 和附件条，自身不保存列表也不读取文件内容。`onAttach` 把选中的 `File[]` 交给宿主，由宿主映射成 `ComposerAttachment`；`accept` 透传给文件输入框。只有传入 `onRemoveAttachment` 时，每个附件 chip 才带移除按钮，点击时回调收到附件 `id`，由宿主过滤自己的列表。不传这些 props 时，输入框外观与原来完全一致。`toolbar` 仍是可选插槽，可再放一个自己的控件。
+附件控件只在同时传入 `attachments` 与 `onAttach` 时渲染。库负责绘制回形针按钮、隐藏的 `<input type="file" multiple>` 和附件区，自身不保存列表也不读取文件内容。`onAttach` 把选中的 `File[]` 交给宿主，由宿主映射成 `ComposerAttachment`；`accept` 透传给文件输入框。带 `data:image/*` `url` 的图片在上方一行显示 64px 缩略图，其他任何 URL 都不会被加载，因此不会触发远程预览；data URL 解码失败时缩略图退回图片图标。点击缩略图会打开 portal 渲染的大图预览，Escape、点遮罩或关闭按钮都能关闭，焦点回到缩略图。其余附件在下方一行渲染带彩色类型图标的 chip（`data-mt-file-kind` 为 `pdf`、`sheet`、`doc`、`image` 或 `generic`，由 `mediaType` 与扩展名推断）。每个 chip 宽度上限 240px，长文件名截断，完整名放在 `title` 里；chip 是带细边框的透明行，仅 hover 时显示淡底；`ChatMessage` 的 `file` 分段复用同一个 chip，发出去后附件与输入框中看起来一致；体积与媒体类型文字不显示。只有传入 `onRemoveAttachment` 时，缩略图与 chip 才带移除按钮，点击时回调收到附件 `id`，由宿主过滤自己的列表。不传这些 props 时，输入框外观与原来完全一致。`toolbar` 仍是可选插槽，可再放一个自己的控件。
 
 ## 安装 [#install]
 
@@ -100,10 +101,10 @@ const models: AIModelOption[] = [
 - 内置 `ModelSelector` 是带 `aria-haspopup="listbox"` 与 `aria-expanded` 的按钮；菜单通过 portal 渲染到 `document.body`，取最近的 `.motet` 祖先主题。键盘操作与「N available」计数来自该组件。
 - `models` 为空数组时改为渲染带 `noModelsLabel` 的禁用按钮，未配置的宿主不会看到一个空菜单。
 - 只有图标的按钮带 `aria-label`："Send message"、"Stop generating"，以及启用附件时的 "Attach files"。文字为空或 `canSubmit` 为 false 时 Send 带 `disabled`，退出 tab 顺序。
-- 启用附件时，文件输入框在视觉上隐藏，带 `aria-hidden` 且不在 tab 顺序中，由回形针按钮打开。每个附件 chip 显示名称、可选的体积与媒体类型；传入 `onRemoveAttachment` 时还会带一个移除按钮，其标签为 "Remove" 加文件名。
+- 启用附件时，文件输入框在视觉上隐藏，带 `aria-hidden` 且不在 tab 顺序中，由回形针按钮打开。缩略图用文件名作 `alt`，外层是标签为 "Preview" 加文件名的按钮；大图预览是带焦点陷阱的 `aria-modal` 对话框；每个 chip 显示文件名（截断时完整名在 `title` 中）；传入 `onRemoveAttachment` 时还会带一个移除按钮，其标签为 "Remove" 加文件名。类型图标带 `aria-hidden`，体积与媒体类型文字不渲染。
 - 没有发送提示，也不会播报回复开始或结束；需要的话请用自己的 live region。
 - 上述文案都是固定英文；`placeholder` 与 `noModelsLabel` 可本地化。
 
 ## 备注 [#notes]
 
-模式的键是 `think` 与 `web`，显示为 "Think" 和 "Search"。组件只负责上报，含义由你的请求代码决定。模型 id、名称、`disabled` 选项以及选择器是否 `disabled` 都来自宿主自己的列表与可用性；组件不发请求，也不感知 API key。`models={[]}` 表示空态；非空列表里选项全部 `disabled` 时会自动禁用触发器，宿主不需要再传加载标志。附件遵循同样的「宿主所有」模式：库根据 `ComposerAttachment[]` 渲染控件与附件条，通过 `onAttach` 把选中的 `File[]` 交给宿主，自己既不读取文件内容也不发请求；预览、上传以及提交时如何使用附件都由宿主决定。`toolbar` 仍渲染在同一行的标签与选择器之后，用来放 props 覆盖不到的控件。
+模式的键是 `think` 与 `web`，显示为 "Think" 和 "Search"。组件只负责上报，含义由你的请求代码决定。模型 id、名称、`disabled` 选项以及选择器是否 `disabled` 都来自宿主自己的列表与可用性；组件不发请求，也不感知 API key。`models={[]}` 表示空态；非空列表里选项全部 `disabled` 时会自动禁用触发器，宿主不需要再传加载标志。附件遵循同样的「宿主所有」模式：库根据 `ComposerAttachment[]` 渲染控件与附件条，通过 `onAttach` 把选中的 `File[]` 交给宿主，自己既不读取文件内容也不发请求；预览、上传以及提交时如何使用附件都由宿主决定。`toolbar` 仍渲染在同一行的标签与选择器之后，用来放 props 覆盖不到的控件。底部一行按「附件 → 模型选择器 → 模式标签 → `toolbar`」的内容优先顺序排列；分组只靠更大的间距区分，组内 chip 保持更紧的间距，没有分隔线也没有额外文字标签，不增加视觉噪音就把输入内容控件与请求配置控件分开。
