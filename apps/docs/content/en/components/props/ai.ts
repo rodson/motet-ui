@@ -45,6 +45,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCloseAll', type: '() => void', description: 'When given, the pane gets a dismiss button; the host decides whether that hides the pane.' },
     { name: 'unsupportedLabel', type: 'string', description: 'Message for file types no browser viewer can show, and for URLs that are not local `data:` URLs. Defaults to "Preview is not available for this file type."' },
     { name: 'closeAllLabel', type: 'string', description: 'Accessible label of the dismiss button. Defaults to "Close preview panel".' },
+    { name: 'renderPreview', type: '(file: PreviewFile, kind: PreviewKind) => ReactNode | null | undefined', description: 'Optional custom viewer, called after the local `data:` URL check and before the built-in viewers with `PreviewKind`: `pdf`, `image`, `text` or `unsupported`. Return a node to use it as the tabpanel body, or null / undefined to fall back to the built-in viewers and `unsupportedLabel`.' },
   ],
   ModelSelector: [
     { name: 'models', type: 'AIModelOption[]', default: 'DEFAULT_MODELS', description: 'The options, each `{ id, name, description?, family?, tag?, contextWindow?, latency?, icon?, disabled? }`. `disabled` options stay in the list but cannot be chosen and are skipped by the keyboard; the "N available" count excludes them. `DEFAULT_MODELS` is neutral example data.' },

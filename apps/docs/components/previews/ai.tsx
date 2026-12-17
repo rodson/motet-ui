@@ -662,6 +662,11 @@ export function FilePreviewPaneDemo() {
         onSelect={setActiveId}
         onClose={close}
         onCloseAll={() => { setTabs(PREVIEW_FILES); setActiveId(PREVIEW_FILES[0].id) }}
+        renderPreview={(file, kind) =>
+          kind === 'unsupported'
+            ? <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--mt-text-secondary)]">Custom viewer for {file.name}</div>
+            : null
+        }
       />
     </div>
   )

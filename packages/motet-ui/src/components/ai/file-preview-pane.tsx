@@ -1,9 +1,9 @@
 'use client'
 
 import { X } from 'lucide-react'
-import { forwardRef, type HTMLAttributes } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
-import { decodeDataText, isLocalDataUrl, previewKind } from '../../lib/file-kind'
+import { decodeDataText, isLocalDataUrl, previewKind, type PreviewKind } from '../../lib/file-kind'
 import { useRovingIndex } from '../../lib/use-roving-index'
 
 /** One opened file in the preview pane. The host owns the list and the active id. */
@@ -27,6 +27,11 @@ export interface FilePreviewPaneProps
   unsupportedLabel?: string
   /** Accessible label of the pane's dismiss button. */
   closeAllLabel?: string
+  /**
+   * Optional custom viewer. Called after the local `data:` URL check, before
+   * the built-in viewers; return null or undefined to fall back to them.
+   */
+  renderPreview?: (file: PreviewFile, kind: PreviewKind) => ReactNode | null | undefined
 }
 
 /**
@@ -41,6 +46,7 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
       onSelect,
       onClose,
       onCloseAll,
+      renderPreview,
       unsupportedLabel = 'Preview is not available for this file type.',
       closeAllLabel = 'Close preview panel',
       className,
@@ -117,17 +123,24 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
         </div>
 
         <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
-          {active && <PreviewBody file={active} unsupportedLabel={unsupportedLabel} />}
+          {active && <PreviewBody file={active} unsupportedLabel={unsupportedLabel} renderPreview={renderPreview} />}
         </div>
       </div>
     )
   },
 )
 
-function PreviewBody({ file, unsupportedLabel }: { file: PreviewFile; unsupportedLabel: string }) {
+function PreviewBody({ file, unsupportedLabel, renderPreview }: {
+  file: PreviewFile
+  unsupportedLabel: string
+  renderPreview?: (file: PreviewFile, kind: PreviewKind) => ReactNode | null | undefined
+}) {
   const unavailable = <Placeholder name={file.name} label={unsupportedLabel} />
   if (!isLocalDataUrl(file.url)) return unavailable
-  switch (previewKind(file)) {
+  const kind = previewKind(file)
+  const custom = renderPreview?.(file, kind)
+  if (custom != null) return custom
+  switch (kind) {
     case 'pdf':
       return <iframe src={file.url} title={file.name} className="h-full w-full border-0" />
     case 'image':

@@ -82,4 +82,28 @@ describe('FilePreviewPane', () => {
     render(<Harness tabs={[xlsx]} activeId="c" unsupportedLabel="无法预览此文件" />)
     expect(screen.getByText('无法预览此文件')).toBeInTheDocument()
   })
+
+  it('renders a custom body for unsupported kinds', () => {
+    render(<Harness tabs={[xlsx]} activeId="c" renderPreview={() => <p>Custom spreadsheet</p>} />)
+    expect(screen.getByText('Custom spreadsheet')).toBeInTheDocument()
+    expect(screen.queryByText(/Preview is not available/)).toBeNull()
+  })
+
+  it('passes the file and preview kind, and falls back when the viewer returns null', () => {
+    const renderPreview = vi.fn(() => null)
+    const { rerender } = render(<Harness tabs={[xlsx]} activeId="c" renderPreview={renderPreview} />)
+    expect(renderPreview).toHaveBeenCalledWith(xlsx, 'unsupported')
+    expect(screen.getByText(/Preview is not available/)).toBeInTheDocument()
+
+    rerender(<Harness tabs={[pdf]} activeId="a" renderPreview={renderPreview} />)
+    expect(renderPreview).toHaveBeenLastCalledWith(pdf, 'pdf')
+    expect(screen.getByRole('tabpanel').querySelector('iframe')).toHaveAttribute('src', pdf.url)
+  })
+
+  it('never offers a remote URL to the custom viewer', () => {
+    const renderPreview = vi.fn(() => <p>Custom</p>)
+    render(<Harness tabs={[{ ...xlsx, url: 'https://example.com/c.xlsx' }]} activeId="c" renderPreview={renderPreview} />)
+    expect(renderPreview).not.toHaveBeenCalled()
+    expect(screen.getByText(/Preview is not available/)).toBeInTheDocument()
+  })
 })

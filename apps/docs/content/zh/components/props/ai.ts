@@ -44,6 +44,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCloseAll', type: '() => void', description: '给出后面板带整体关闭按钮；是否隐藏面板由宿主决定。' },
     { name: 'unsupportedLabel', type: 'string', description: '浏览器无法展示的文件类型以及非本地 `data:` URL 的提示文案，默认 "Preview is not available for this file type."。' },
     { name: 'closeAllLabel', type: 'string', description: '整体关闭按钮的无障碍名称，默认 "Close preview panel"。' },
+    { name: 'renderPreview', type: '(file: PreviewFile, kind: PreviewKind) => ReactNode | null | undefined', description: '可选的自定义查看器：在本地 `data:` URL 校验之后、内置查看器之前调用，`PreviewKind` 取 `pdf`、`image`、`text` 或 `unsupported`。返回节点即作为 tabpanel 内容；返回 null / undefined 则回落到内置查看器与 `unsupportedLabel`。' },
   ],
   ModelSelector: [
     { name: 'models', type: 'AIModelOption[]', default: 'DEFAULT_MODELS', description: '可选项，每项为 `{ id, name, description?, family?, tag?, contextWindow?, latency?, icon?, disabled? }`。`disabled` 项仍显示在列表中，但不能被选中，键盘导航也会跳过；“N available”计数不含它们。`DEFAULT_MODELS` 只是中性的示例数据。' },
