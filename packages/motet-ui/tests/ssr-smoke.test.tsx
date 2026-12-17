@@ -58,6 +58,7 @@ describe('SSR smoke', () => {
         'PromptComposer',
         'PromptStarterGrid',
         'ModelSelector',
+        'FilePreviewPane',
         'DataTable',
         'Select',
         'Pagination',

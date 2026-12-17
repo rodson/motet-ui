@@ -48,7 +48,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'Tooltip',
     'Typography',
   ],
-  ai: ['ChatMessage', 'CodeBlock', 'ModelSelector', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
+  ai: ['ChatMessage', 'CodeBlock', 'FilePreviewPane', 'ModelSelector', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
   console: [
     'AlertBanner',
     'Breadcrumbs',
@@ -113,7 +113,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(32)
+    expect(COMPONENT_PAGES).toHaveLength(33)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 

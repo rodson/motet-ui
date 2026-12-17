@@ -283,7 +283,7 @@ describe('PromptComposer', () => {
     render(<Harness attachments={[{ id: 'f1', name, size: 2048, mediaType: 'application/pdf' }]} onAttach={() => {}} />)
 
     const label = screen.getByText(name)
-    const chip = label.parentElement
+    const chip = document.querySelector('[data-mt-attachment-chip]')
     expect(chip?.className).toContain('max-w-[240px]')
     expect(label.className).toContain('truncate')
     expect(label.className).toContain('min-w-0')
@@ -387,11 +387,26 @@ describe('PromptComposer', () => {
     expect(picker.compareDocumentPosition(think) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('reports an attachment open with its id', async () => {
+    const user = userEvent.setup()
+    const onOpenAttachment = vi.fn()
+    render(
+      <Harness
+        attachments={[{ id: 'f1', name: 'report.pdf', mediaType: 'application/pdf' }]}
+        onAttach={() => {}}
+        onOpenAttachment={onOpenAttachment}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open report.pdf' }))
+    expect(onOpenAttachment).toHaveBeenCalledWith('f1')
+  })
+
   it('renders document chips as outlined transparent rows with a hover-only tint', () => {
     render(
       <Harness attachments={[{ id: 'f1', name: 'report.pdf', mediaType: 'application/pdf' }]} onAttach={() => {}} />,
     )
-    const chip = screen.getByText('report.pdf').parentElement
+    const chip = document.querySelector('[data-mt-attachment-chip]')
     const classes = chip?.className.split(' ') ?? []
 
     expect(classes).not.toContain('bg-[var(--mt-bg-hover)]')

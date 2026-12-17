@@ -467,6 +467,24 @@ describe('ChatMessage', () => {
     expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
   })
 
+  it('reports a file part open', async () => {
+    const user = userEvent.setup()
+    const onOpenFile = vi.fn()
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[{ type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' }]}
+        onOpenFile={onOpenFile}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open report.pdf' }))
+    expect(onOpenFile).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'application/pdf', filename: 'report.pdf' }),
+    )
+  })
+
   it('renders a file part with a coloured type icon and no media-type badge', () => {
     const { rerender } = render(
       <ChatMessage
@@ -482,7 +500,7 @@ describe('ChatMessage', () => {
     expect(screen.queryByText('application/pdf')).toBeNull()
     expect(document.querySelector('[data-mt-file-kind="pdf"]')).not.toBeNull()
     expect(name).toHaveAttribute('title', 'report.pdf')
-    expect(name.parentElement?.className).toContain('max-w-[240px]')
+    expect(document.querySelector('[data-mt-attachment-chip]')?.className).toContain('max-w-[240px]')
     const done = screen.getByText('Done')
     expect(before(name, done)).toBe(true)
 

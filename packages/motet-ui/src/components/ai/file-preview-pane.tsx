@@ -1,0 +1,157 @@
+'use client'
+
+import { X } from 'lucide-react'
+import { forwardRef, type HTMLAttributes } from 'react'
+import { cn } from '../../lib/utils'
+import { decodeDataText, isLocalDataUrl, previewKind } from '../../lib/file-kind'
+import { useRovingIndex } from '../../lib/use-roving-index'
+
+/** One opened file in the preview pane. The host owns the list and the active id. */
+export interface PreviewFile {
+  id: string
+  name: string
+  mediaType: string
+  url: string
+}
+
+export interface FilePreviewPaneProps
+  extends Omit<HTMLAttributes<HTMLDivElement>, 'onSelect' | 'children'> {
+  /** Tabs in display order; dedupe and close state belong to the host. */
+  tabs?: PreviewFile[]
+  activeId?: string | null
+  onSelect?: (id: string) => void
+  onClose?: (id: string) => void
+  /** Renders a dismiss button for the whole pane when given. */
+  onCloseAll?: () => void
+  /** Message for file types no browser viewer can show. */
+  unsupportedLabel?: string
+  /** Accessible label of the pane's dismiss button. */
+  closeAllLabel?: string
+}
+
+/**
+ * A tabbed viewer for opened attachments. Only local `data:` URLs are handed
+ * to a viewer; PDFs use an iframe, images an img, text a decoded pre.
+ */
+export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
+  function FilePreviewPane(
+    {
+      tabs = [],
+      activeId = null,
+      onSelect,
+      onClose,
+      onCloseAll,
+      unsupportedLabel = 'Preview is not available for this file type.',
+      closeAllLabel = 'Close preview panel',
+      className,
+      ...props
+    },
+    ref,
+  ) {
+    const activeIndex = Math.max(0, tabs.findIndex((tab) => tab.id === activeId))
+    const { getItemProps } = useRovingIndex({
+      count: tabs.length,
+      activeIndex,
+      onActiveIndexChange: (index) => {
+        const tab = tabs[index]
+        if (tab) onSelect?.(tab.id)
+      },
+    })
+    const active = tabs.find((tab) => tab.id === activeId) ?? null
+
+    return (
+      <div
+        ref={ref}
+        data-slot="file-preview-pane"
+        className={cn('flex h-full min-w-0 flex-col bg-[var(--mt-bg-surface)]', className)}
+        {...props}
+      >
+        <div role="tablist" aria-label="Open files" className="flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mt-border-subtle)] px-2">
+          {tabs.map((tab, index) => {
+            const isActive = tab.id === activeId
+            return (
+              <div key={tab.id} className="group flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  title={tab.name}
+                  {...getItemProps(index)}
+                  onClick={() => onSelect?.(tab.id)}
+                  className={cn(
+                    'relative flex items-center rounded-sm px-3 py-2.5 text-[13px] font-medium transition-colors cursor-pointer',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
+                    isActive
+                      ? 'text-[var(--mt-text-primary)]'
+                      : 'text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-secondary)]',
+                  )}
+                >
+                  <span className="max-w-[160px] truncate">{tab.name}</span>
+                  {isActive && (
+                    <span aria-hidden="true" className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--mt-text-primary)]" />
+                  )}
+                </button>
+                {onClose && (
+                  <button
+                    type="button"
+                    onClick={() => onClose(tab.id)}
+                    aria-label={`Close ${tab.name}`}
+                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                  >
+                    <X className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )
+          })}
+          {onCloseAll && (
+            <button
+              type="button"
+              onClick={onCloseAll}
+              aria-label={closeAllLabel}
+              className="ml-auto inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        <div role="tabpanel" className="min-h-0 flex-1 overflow-auto">
+          {active && <PreviewBody file={active} unsupportedLabel={unsupportedLabel} />}
+        </div>
+      </div>
+    )
+  },
+)
+
+function PreviewBody({ file, unsupportedLabel }: { file: PreviewFile; unsupportedLabel: string }) {
+  const unavailable = <Placeholder name={file.name} label={unsupportedLabel} />
+  if (!isLocalDataUrl(file.url)) return unavailable
+  switch (previewKind(file)) {
+    case 'pdf':
+      return <iframe src={file.url} title={file.name} className="h-full w-full border-0" />
+    case 'image':
+      return (
+        <div className="flex h-full items-center justify-center p-4">
+          <img src={file.url} alt={file.name} className="max-h-full max-w-full object-contain" />
+        </div>
+      )
+    case 'text': {
+      const text = decodeDataText(file.url)
+      return text === null
+        ? unavailable
+        : <pre className="whitespace-pre-wrap p-4 text-sm text-[var(--mt-text-primary)]">{text}</pre>
+    }
+    default:
+      return unavailable
+  }
+}
+
+function Placeholder({ name, label }: { name: string; label: string }) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+      <p className="text-sm font-medium text-[var(--mt-text-primary)]" title={name}>{name}</p>
+      <p className="text-xs text-[var(--mt-text-tertiary)]">{label}</p>
+    </div>
+  )
+}

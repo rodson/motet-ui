@@ -1,0 +1,60 @@
+---
+title: FilePreviewPane
+description: 为已打开的附件提供多 tab 预览，支持 PDF、图片与文本。
+---
+
+import { FilePreviewPaneDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`FilePreviewPane` 是聊天界面右侧的预览面板：每个打开的文件一个 tab，当前 tab 显示对应查看器。tab 列表与当前 id 由宿主持有，组件负责 tab 语义、键盘行为、主题 token 与查看器。它与 `PromptComposer` 的 `onOpenAttachment`、`ChatMessage` 的 `onOpenFile` 配套使用。
+
+## 预览 [#preview]
+
+<Preview title="tab、关闭按钮与查看器">
+  <FilePreviewPaneDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { FilePreviewPane, type PreviewFile } from 'motet-ui/ai'
+
+const [tabs, setTabs] = useState<PreviewFile[]>([])
+const [activeId, setActiveId] = useState<string | null>(null)
+
+// 由 onOpenAttachment / onOpenFile 调用，用文件的 data URL 作为 id。
+const open = (file: PreviewFile) => {
+  if (!tabs.some((tab) => tab.id === file.id)) setTabs([...tabs, file])
+  setActiveId(file.id)
+}
+
+<FilePreviewPane
+  tabs={tabs}
+  activeId={activeId}
+  onSelect={setActiveId}
+  onClose={(id) => setTabs(tabs.filter((tab) => tab.id !== id))}
+  onCloseAll={() => { setTabs([]); setActiveId(null) }}
+/>
+```
+
+tab 栏沿用库 `Tabs` 的视觉语言：roving tabindex、方向键、激活下划线与相同的焦点环。`className` 及其它 `<div>` 属性合并到根元素，宿主可以把它放进分屏或覆盖层。
+
+## 安装 [#install]
+
+<InstallTabs component="FilePreviewPane" />
+
+## 属性 [#props]
+
+`FilePreviewPane` 接受 `<div>` 的属性（`onSelect` 与 `children` 除外），转发 ref，并把 `className` 合并到根元素。
+
+<PropsTable props={PROPS.FilePreviewPane} id="props" />
+
+## 无障碍 [#accessibility]
+
+- tab 栏是名为 "Open files" 的 `role="tablist"`，每个 tab 是带 `aria-selected` 与 roving `tabindex` 的原生按钮；方向键、Home / End 与 `Tabs` 一致。
+- 给出 `onClose` 后每个 tab 带标签为 "Close" 加文件名的关闭按钮；它只在 hover 或 tab 获得焦点时显现（`group-hover` / `group-focus-within`，另有 `focus-visible`），tab 栏因此保持安静。`onCloseAll` 是可选的：给出后面板带整体关闭按钮，默认名称 "Close preview panel"，可用 `closeAllLabel` 本地化。
+- 内容区是 `role="tabpanel"`：PDF iframe 用文件名作 `title`，图片用 `alt`，文本解码后放进 `<pre>`；图标带 `aria-hidden`。
+
+## 备注 [#notes]
+
+只有本地 `data:` URL 会进入 `<iframe src>` 或 `<img src>`，其它情况显示占位。`previewKind`（位于 `lib/file-kind`）按 `mediaType` 与扩展名选出 `pdf`、`image`、`text` 或 `unsupported`：PDF 用浏览器内置查看器，图片按比例展示，文本从 data URL 解码，不支持类型显示 `unsupportedLabel`（默认 "Preview is not available for this file type."，可本地化）。组件自身不做去重、打开或关闭 tab，这些都由宿主状态决定。

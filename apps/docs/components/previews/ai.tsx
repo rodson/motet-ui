@@ -19,6 +19,7 @@ import {
   Button,
   ChatMessage,
   CodeBlock,
+  FilePreviewPane,
   ProcessTimeline,
   ModelSelector,
   PromptComposer,
@@ -30,6 +31,7 @@ import {
   type ChatMessagePart,
   type ComposerAttachment,
   type ComposerModes,
+  type PreviewFile,
   type ProcessStep,
   type PromptStarter,
 } from 'motet-ui'
@@ -619,6 +621,48 @@ export function ProcessTimelineDemo() {
           {status === 'running' ? t.finish : t.again}
         </Button>
       </div>
+    </div>
+  )
+}
+
+const PREVIEW_FILES: PreviewFile[] = [
+  {
+    id: 'notes',
+    name: 'release-notes.md',
+    mediaType: 'text/markdown',
+    url: 'data:text/markdown;base64,IyBSZWxlYXNlIG5vdGVzCgotIEZpbGUgcHJldmlldyBwYW5lCi0gVGFicyBmb3IgZXZlcnkgb3BlbmVkIGZpbGUK',
+  },
+  {
+    id: 'shot',
+    name: 'pixel.png',
+    mediaType: 'image/png',
+    url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+gGhIgAAAAABJRU5ErkJggg==',
+  },
+  {
+    id: 'sheet',
+    name: 'quarter.xlsx',
+    mediaType: 'application/vnd.ms-excel',
+    url: 'data:application/vnd.ms-excel;base64,AAAA',
+  },
+]
+
+export function FilePreviewPaneDemo() {
+  const [tabs, setTabs] = useState<PreviewFile[]>(PREVIEW_FILES)
+  const [activeId, setActiveId] = useState<string | null>(PREVIEW_FILES[0].id)
+  const close = (id: string) => {
+    const next = tabs.filter((tab) => tab.id !== id)
+    setTabs(next)
+    if (activeId === id) setActiveId(next[0]?.id ?? null)
+  }
+  return (
+    <div className="h-[280px] overflow-hidden rounded-2xl border border-[var(--mt-border-default)]">
+      <FilePreviewPane
+        tabs={tabs}
+        activeId={activeId}
+        onSelect={setActiveId}
+        onClose={close}
+        onCloseAll={() => { setTabs(PREVIEW_FILES); setActiveId(PREVIEW_FILES[0].id) }}
+      />
     </div>
   )
 }

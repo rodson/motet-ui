@@ -1,0 +1,60 @@
+---
+title: FilePreviewPane
+description: A tabbed viewer for opened attachments, with PDF, image and text bodies.
+---
+
+import { FilePreviewPaneDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`FilePreviewPane` is the right-hand pane of a chat surface: one tab per opened file, a viewer for the active one. The host owns the tab list and the active id; the component owns the tab semantics, keyboard behaviour, theme tokens and the viewers. It pairs with `PromptComposer`'s `onOpenAttachment` and `ChatMessage`'s `onOpenFile`.
+
+## Preview [#preview]
+
+<Preview title="Tabs, close buttons and viewers">
+  <FilePreviewPaneDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { FilePreviewPane, type PreviewFile } from 'motet-ui/ai'
+
+const [tabs, setTabs] = useState<PreviewFile[]>([])
+const [activeId, setActiveId] = useState<string | null>(null)
+
+// Called by onOpenAttachment / onOpenFile with the file's data URL as its id.
+const open = (file: PreviewFile) => {
+  if (!tabs.some((tab) => tab.id === file.id)) setTabs([...tabs, file])
+  setActiveId(file.id)
+}
+
+<FilePreviewPane
+  tabs={tabs}
+  activeId={activeId}
+  onSelect={setActiveId}
+  onClose={(id) => setTabs(tabs.filter((tab) => tab.id !== id))}
+  onCloseAll={() => { setTabs([]); setActiveId(null) }}
+/>
+```
+
+The tab bar follows the library `Tabs` visual language — roving tabindex, arrow keys, an underline for the active tab and the same focus ring. `className` and the other `<div>` attributes land on the root, so a host can place it in a split view or an overlay.
+
+## Install [#install]
+
+<InstallTabs component="FilePreviewPane" />
+
+## Props [#props]
+
+`FilePreviewPane` accepts the attributes of a `<div>` except `onSelect` and `children`, forwards its ref and merges `className` onto the root.
+
+<PropsTable props={PROPS.FilePreviewPane} id="props" />
+
+## Accessibility [#accessibility]
+
+- The tab bar is a `role="tablist"` named "Open files"; each tab is a native button with `aria-selected` and a roving `tabindex`. Arrow keys, Home and End move between tabs, matching `Tabs`.
+- With `onClose`, every tab has a close button labelled "Close" followed by the file name. It is invisible until the tab is hovered or has focus (`group-hover` / `group-focus-within`, plus `focus-visible`), so the tab bar stays quiet. `onCloseAll` is optional: when given, the pane gets a dismiss button whose default label is "Close preview panel", localizable with `closeAllLabel`.
+- The body is a `role="tabpanel"`. PDF iframes carry the file name as `title`, images as `alt`, and decoded text sits in a `<pre>`. Icons are `aria-hidden`.
+
+## Notes [#notes]
+
+Only local `data:` URLs ever reach an `<iframe src>` or `<img src>`; anything else shows the placeholder. `previewKind` (in `lib/file-kind`) picks the viewer from `mediaType` and the filename extension: `pdf`, `image`, `text` or `unsupported`. PDFs use the browser's built-in viewer, images are contained, text is decoded from the data URL, and unsupported types show `unsupportedLabel`, which defaults to "Preview is not available for this file type." and can be localized. The component never dedupes, opens or closes tabs itself — all of that is host state.

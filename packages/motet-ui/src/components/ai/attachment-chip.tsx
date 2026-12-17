@@ -10,6 +10,8 @@ export interface AttachmentChipProps extends Omit<HTMLAttributes<HTMLDivElement>
   mediaType?: string
   /** Renders a remove button when present. The host owns the list and the id. */
   onRemove?: () => void
+  /** Makes the chip a button that asks the host to open the file. */
+  onOpen?: () => void
   /** Optional `data-slot` for a renderer that identifies its parts. */
   dataSlot?: string
 }
@@ -35,27 +37,45 @@ export function AttachmentChip({
   name,
   mediaType,
   onRemove,
+  onOpen,
   dataSlot,
   className,
   ...props
 }: AttachmentChipProps) {
   const kind = attachmentKind(mediaType, name)
   const Icon = FILE_ICON[kind]
-  return (
-    <div
-      data-slot={dataSlot}
-      className={cn(
-        'inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-[var(--mt-border-default)] px-2 py-1 text-xs text-[var(--mt-text-secondary)] transition-colors duration-150 hover:bg-[var(--mt-bg-hover)]',
-        className,
-      )}
-      {...props}
-    >
+  const content = (
+    <>
       <span data-mt-file-kind={kind} className={cn('inline-flex shrink-0', FILE_COLOR[kind])}>
         <Icon className="h-3.5 w-3.5" aria-hidden="true" />
       </span>
       <span className="min-w-0 truncate text-[var(--mt-text-primary)]" title={name}>
         {name}
       </span>
+    </>
+  )
+  return (
+    <div
+      data-slot={dataSlot}
+      data-mt-attachment-chip
+      className={cn(
+        'inline-flex max-w-[240px] items-center gap-1.5 rounded-full border border-[var(--mt-border-default)] px-2 py-1 text-xs text-[var(--mt-text-secondary)] transition-colors duration-150 hover:bg-[var(--mt-bg-hover)]',
+        className,
+      )}
+      {...props}
+    >
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Open ${name}`}
+          className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+        >
+          {content}
+        </button>
+      ) : (
+        <span className="inline-flex min-w-0 items-center gap-1.5">{content}</span>
+      )}
       {onRemove && (
         <button
           type="button"

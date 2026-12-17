@@ -11,3 +11,5 @@ export { PromptStarterGrid, DEFAULT_STARTERS } from './components/ai/prompt-star
 export type { PromptStarterGridProps, PromptStarter } from './components/ai/prompt-starter-grid'
 export { ModelSelector, DEFAULT_MODELS } from './components/ai/model-selector'
 export type { ModelSelectorProps, AIModelOption } from './components/ai/model-selector'
+export { FilePreviewPane } from './components/ai/file-preview-pane'
+export type { FilePreviewPaneProps, PreviewFile } from './components/ai/file-preview-pane'

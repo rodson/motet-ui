@@ -97,8 +97,10 @@ describe('blocks', () => {
       render(<ChatPageBlock />)
       const picker = screen.getByRole('button', { name: /Atlas/ })
       expect(picker).toHaveAttribute('aria-haspopup', 'listbox')
-      // PromptComposer renders the toolbar slot in the same row as its chips.
-      expect(screen.getByRole('button', { name: 'Think' }).parentElement).toBe(picker.parentElement)
+      // PromptComposer keeps declarative groups in one row, with the picker first.
+      const row = screen.getByRole('button', { name: 'Think' }).closest('[class*="gap-2"]')
+      expect(row).toContainElement(picker)
+      expect(picker.compareDocumentPosition(screen.getByRole('button', { name: 'Think' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
       fireEvent.click(picker)
       const options = within(screen.getByRole('listbox')).getAllByRole('option')
@@ -121,8 +123,8 @@ describe('blocks', () => {
 
     it('renders the picker through declarative props', () => {
       render(<ChatPageBlock />)
-      expect(screen.getByRole('button', { name: 'Think' }).parentElement).toBe(
-        screen.getByRole('button', { name: /Atlas/ }).parentElement,
+      expect(screen.getByRole('button', { name: 'Think' }).closest('[class*="gap-2"]')).toContainElement(
+        screen.getByRole('button', { name: /Atlas/ }),
       )
       // The Code tab shows this exact file, so keep the demo on the new props.
       const source = readFileSync(join(import.meta.dirname, '../components/blocks/chat-page.tsx'), 'utf8')

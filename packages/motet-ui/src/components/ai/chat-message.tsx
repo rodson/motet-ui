@@ -61,6 +61,8 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   avatar?: ReactNode
   /** Renders a text part. The default renders Markdown for assistant messages and plain text for user messages. */
   renderText?: (part: TextPart) => ReactNode
+  /** Asks the host to open a `file` part when its chip is clicked. */
+  onOpenFile?: (part: FilePart) => void
   /** Fires after each successful copy. */
   onCopy?: () => void
   /** Fires when the clipboard is unavailable or the write is rejected. */
@@ -89,6 +91,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     streaming = false,
     avatar,
     renderText,
+    onOpenFile,
     onCopy,
     onCopyError,
     processLabels,
@@ -162,7 +165,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             {documents.length > 0 && (
               <div data-slot="file-chips" className="flex flex-wrap justify-end gap-1.5">
                 {documents.map((part, i) => (
-                  <FileChip key={i} part={part} />
+                  <FileChip key={i} part={part} onOpenFile={onOpenFile} />
                 ))}
               </div>
             )}
@@ -216,7 +219,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         return isImagePreview(part) ? (
           <AttachmentThumbnail key={index} name={part.filename ?? part.mediaType} url={part.url} />
         ) : (
-          <FileChip key={index} part={part} />
+          <FileChip key={index} part={part} onOpenFile={onOpenFile} />
         )
     }
   }
@@ -281,12 +284,13 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 })
 
 /** Visual attachment row for a `file` part. Never renders `url` as a resource. */
-function FileChip({ part }: { part: FilePart }) {
+function FileChip({ part, onOpenFile }: { part: FilePart; onOpenFile?: (part: FilePart) => void }) {
   return (
     <AttachmentChip
       name={part.filename ?? part.mediaType}
       mediaType={part.mediaType}
       dataSlot="file-part"
+      onOpen={onOpenFile ? () => onOpenFile(part) : undefined}
     />
   )
 }

@@ -56,6 +56,8 @@ export interface PromptComposerProps
   onAttach?: (files: File[]) => void
   /** When given, each attachment chip gets a remove button that calls this with its id. */
   onRemoveAttachment?: (id: string) => void
+  /** When given, each document chip becomes a button reporting the attachment id. */
+  onOpenAttachment?: (id: string) => void
   /** Accepted file types forwarded to the file input, e.g. `image/*,.pdf`. */
   accept?: string
 }
@@ -86,6 +88,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       attachments,
       onAttach,
       onRemoveAttachment,
+      onOpenAttachment,
       accept,
       className,
       style,
@@ -161,6 +164,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 key={file.id}
                 name={file.name}
                 mediaType={file.mediaType}
+                onOpen={onOpenAttachment ? () => onOpenAttachment(file.id) : undefined}
                 onRemove={onRemoveAttachment ? () => onRemoveAttachment(file.id) : undefined}
               />
             ))}
