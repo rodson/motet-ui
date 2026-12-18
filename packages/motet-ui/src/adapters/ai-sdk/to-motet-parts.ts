@@ -1,23 +1,32 @@
 import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
-import type { ChatMessagePart, CitationSource } from '../../components/ai/chat-message'
+import type { ArtifactFile, ChatMessagePart, CitationSource, PlanStep } from '../../components/ai/chat-message'
 import type { ProcessStep } from '../../components/ai/process-timeline'
 
-/** What one tool part contributes. An empty `steps` array means "draw nothing". */
+/** What one tool part contributes. Empty `steps` or `parts` mean "draw nothing". */
 export interface ToolPartMapping {
   steps?: ProcessStep[]
   sources?: CitationSource[]
+  /**
+   * Extra parts this tool contributes. Only the `plan` and `artifact` branches
+   * are drawn: the adapter owns text, process, sources and file assembly.
+   * A `plan` part is a full snapshot (the last one wins); `artifact` entries
+   * merge latest-wins-by-id. Empty arrays draw nothing.
+   */
+  parts?: ChatMessagePart[]
 }
 
 /**
  * Host-owned content policy. Every rule is optional: without rules the adapter
  * keeps every text part, labels reasoning "Thinking" and gives each tool one
  * generic step. Rules replace those decisions, not the assembly around them
- * (one process part, one sources part, http(s) validation and dedup).
+ * (one process part, one sources part, http(s) validation and dedup). A tool
+ * rule may also declare `plan` / `artifact` parts: each `plan` is a snapshot of
+ * the whole plan, while artifacts merge latest-wins-by-id.
  */
 export interface MotetPartRules<METADATA = unknown> {
   /** Step for a reasoning part; `undefined` skips it. The index is its position in `message.parts`. */
   reasoning?: (part: { id?: string; text: string; state?: 'streaming' | 'done' }, index: number) => ProcessStep | undefined
-  /** Steps and citations for a tool part. */
+  /** Steps, citations and extra plan/artifact parts for a tool part. */
   tool?: (part: ToolUIPart | DynamicToolUIPart) => ToolPartMapping
   /** Index of the text that answers the turn; earlier text becomes `note` steps.
    * Return -1 for "no answer". */
@@ -92,6 +101,30 @@ function toolStep(part: ToolUIPart | DynamicToolUIPart): ProcessStep {
   }
 }
 
+/**
+ * Collects the parts a tool rule declares. Only the agent-style `plan` and
+ * `artifact` branches are drawn: text, process, sources and file assembly stay
+ * the adapter's job. Each `plan` part is a FULL snapshot (an `updatePlan` result
+ * already carries the whole plan), so it replaces the plan entirely: removed or
+ * replaced steps do not linger. Artifacts accumulate in first-appearance order
+ * with the latest result for an id winning.
+ */
+function collectToolParts(
+  parts: ChatMessagePart[],
+  planSteps: Map<string, PlanStep>,
+  artifacts: Map<string, ArtifactFile>,
+): void {
+  for (const part of parts) {
+    if (part.type === 'plan') {
+      // Full snapshot: clear before setting, then let the array order stand.
+      planSteps.clear()
+      for (const step of part.steps) planSteps.set(step.id, step)
+    } else if (part.type === 'artifact') {
+      for (const artifact of part.artifacts) artifacts.set(artifact.id, artifact)
+    }
+  }
+}
+
 /** Turns an AI SDK UI message into the parts `ChatMessage` renders. */
 export function toMotetParts<METADATA = unknown>(
   message: UIMessage<METADATA>,
@@ -103,6 +136,8 @@ export function toMotetParts<METADATA = unknown>(
   const files: ChatMessagePart[] = []
   const steps: ProcessStep[] = []
   const sources: CitationSource[] = []
+  const planSteps = new Map<string, PlanStep>()
+  const artifacts = new Map<string, ArtifactFile>()
   const seen = new Set<string>()
 
   // An answer rule needs the whole text of the turn before any part is mapped.
@@ -129,6 +164,7 @@ export function toMotetParts<METADATA = unknown>(
       const mapped = rules.tool?.(part) ?? { steps: [toolStep(part)] }
       steps.push(...(mapped.steps ?? []))
       for (const source of mapped.sources ?? []) addSource(source)
+      collectToolParts(mapped.parts ?? [], planSteps, artifacts)
       return
     }
     if (part.type === 'source-url') {
@@ -177,6 +213,9 @@ export function toMotetParts<METADATA = unknown>(
   }
 
   parts.push(...files)
+  // One plan and one artifact part per turn, after files and before the process.
+  if (planSteps.size > 0) parts.push({ type: 'plan', steps: [...planSteps.values()] })
+  if (artifacts.size > 0) parts.push({ type: 'artifact', artifacts: [...artifacts.values()] })
 
   // Notes alone are not a process: a turn with only text stays plain text.
   const hasProcess = steps.length > 0 && (!answerPolicy || steps.some((step) => step.kind !== 'note'))

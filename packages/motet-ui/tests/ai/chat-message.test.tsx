@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatMessage, type ChatMessagePart } from '@/components/ai/chat-message'
+import type { ArtifactFile as AiArtifactFile, PlanStep as AiPlanStep } from '@/ai'
 
 const before = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -668,6 +669,131 @@ describe('ChatMessage', () => {
         onCopy={() => {}}
       />,
     )
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  const planSteps: AiPlanStep[] = [
+    { id: 'p1', label: 'Read the brief', status: 'completed' },
+    { id: 'p2', label: 'Write the report', status: 'in_progress' },
+    { id: 'p3', label: 'Review the diff', status: 'pending' },
+  ]
+
+  const report: AiArtifactFile = {
+    id: 'report.md',
+    name: 'report.md',
+    mediaType: 'text/markdown',
+    size: 2048,
+    diff: { before: 'alpha\nbeta\n', after: 'alpha\nBETA\n' },
+  }
+
+  it('renders a plan part with pending in_progress and completed states', () => {
+    const { container } = render(
+      <ChatMessage id="m" role="assistant" parts={[{ type: 'plan', steps: planSteps }]} />,
+    )
+    const rows = container.querySelectorAll('[data-mt-plan-step]')
+    expect(rows).toHaveLength(3)
+    expect(Array.from(rows, (row) => row.getAttribute('data-status'))).toEqual([
+      'completed',
+      'in_progress',
+      'pending',
+    ])
+    for (const step of planSteps) expect(screen.getByText(step.label)).toBeInTheDocument()
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(screen.getByText('In progress')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
+  })
+
+  it('renders artifact name size and a unified diff', () => {
+    const { container } = render(
+      <ChatMessage id="m" role="assistant" parts={[{ type: 'artifact', artifacts: [report] }]} />,
+    )
+    expect(screen.getByText('report.md')).toBeInTheDocument()
+    expect(screen.getByText('2 KB')).toBeInTheDocument()
+    const diff = container.querySelector('[data-slot="artifact-diff"]')
+    expect(diff?.tagName).toBe('PRE')
+    expect(diff?.textContent).toContain('@@ -2,1 +2,1 @@')
+    expect(diff?.textContent).toContain('-beta')
+    expect(diff?.textContent).toContain('+BETA')
+  })
+
+  it('calls onOpenArtifact and onDownloadArtifact from explicit buttons', async () => {
+    const user = userEvent.setup()
+    const onOpenArtifact = vi.fn()
+    const onDownloadArtifact = vi.fn()
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'artifact', artifacts: [report] }]}
+        onOpenArtifact={onOpenArtifact}
+        onDownloadArtifact={onDownloadArtifact}
+      />,
+    )
+    const open = screen.getByRole('button', { name: 'Open report.md' })
+    const download = screen.getByRole('button', { name: 'Download report.md' })
+    expect(open).toHaveTextContent('Open')
+    expect(download).toHaveTextContent('Download')
+
+    await user.click(open)
+    await user.click(download)
+    expect(onOpenArtifact).toHaveBeenCalledWith(report)
+    expect(onDownloadArtifact).toHaveBeenCalledWith(report)
+  })
+
+  it('never loads a url or injects html for artifact content', () => {
+    // Extra `url` and html-looking diff text are just data: neither becomes a
+    // resource, a link or markup. The card reports the file through callbacks.
+    const withUrl = {
+      ...report,
+      id: 'https://example.com/report.md',
+      url: 'https://example.com/report.md',
+      diff: {
+        before: '<img src=x onerror=alert(1)>',
+        after: '<script>alert(1)</script>\n<a href="javascript:alert(1)">x</a>',
+      },
+    }
+    const onOpenArtifact = vi.fn()
+    const onDownloadArtifact = vi.fn()
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'artifact', artifacts: [withUrl] }]}
+        onOpenArtifact={onOpenArtifact}
+        onDownloadArtifact={onDownloadArtifact}
+      />,
+    )
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.querySelector('[src]')).toBeNull()
+    expect(container.querySelector('[href]')).toBeNull()
+    expect(container.querySelector('[download]')).toBeNull()
+    const diff = container.querySelector('[data-slot="artifact-diff"]')
+    expect(diff?.textContent).toContain('<img src=x onerror=alert(1)>')
+    expect(diff?.textContent).toContain('<script>alert(1)</script>')
+    expect(container.innerHTML).toContain('&lt;img')
+    expect(screen.getByRole('button', { name: 'Open report.md' })).toBeInTheDocument()
+  })
+
+  it('has no a11y violations (plan and artifact parts)', async () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'plan', steps: planSteps },
+          { type: 'artifact', artifacts: [report] },
+          { type: 'text', text: 'Done.' },
+        ]}
+        onOpenArtifact={() => {}}
+        onDownloadArtifact={() => {}}
+      />,
+    )
+    expect(container.querySelectorAll('[data-mt-plan-step]')).toHaveLength(3)
+    expect(container.querySelector('[data-mt-artifact]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Open report.md' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download report.md' })).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
   })
 })

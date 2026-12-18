@@ -186,6 +186,51 @@ export function ChatMessageSourcesDemo() {
   return <ChatMessage id="sources-demo" role="assistant" parts={parts} />
 }
 
+/** The `plan` and `artifact` parts: declarative states, a plain-text diff and host callbacks. */
+export function PlanArtifactDemo() {
+  const t = useText({
+    en: { action: 'Last action:', none: 'No action yet.' },
+    zh: { action: '最近一次操作：', none: '尚未操作。' },
+  })
+  const [action, setAction] = useState<string | null>(null)
+  const parts: ChatMessagePart[] = [
+    {
+      type: 'plan',
+      steps: [
+        { id: '1', label: 'Read the input files', status: 'completed' },
+        { id: '2', label: 'Write the summary', status: 'in_progress' },
+        { id: '3', label: 'Check the diff', status: 'pending' },
+      ],
+    },
+    {
+      type: 'artifact',
+      artifacts: [
+        {
+          id: 'reports/summary.md',
+          name: 'summary.md',
+          mediaType: 'text/markdown',
+          size: 2048,
+          diff: { before: '# Summary\n\nold text\n', after: '# Summary\n\nnew text\n' },
+        },
+      ],
+    },
+  ]
+  return (
+    <div className={col}>
+      <ChatMessage
+        id="plan-artifact"
+        role="assistant"
+        parts={parts}
+        onOpenArtifact={(artifact) => setAction(`Open ${artifact.name}`)}
+        onDownloadArtifact={(artifact) => setAction(`Download ${artifact.name}`)}
+      />
+      <Typography variant="caption" aria-live="polite">
+        {action ? `${t.action} ${action}` : t.none}
+      </Typography>
+    </div>
+  )
+}
+
 export function ChatMessageStreamingDemo() {
   const lang = useDocsLang()
   const t = useText({

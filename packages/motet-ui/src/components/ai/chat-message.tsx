@@ -24,6 +24,11 @@ import { FileReference } from './file-reference'
 import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
 import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
+import { PlanList, type PlanStep } from './plan-list'
+import { ArtifactCard, type ArtifactFile } from './artifact-card'
+
+export type { PlanStep } from './plan-list'
+export type { ArtifactFile } from './artifact-card'
 
 export interface CitationSource {
   id: string
@@ -45,6 +50,8 @@ export type ChatMessagePart =
       steps: ProcessStep[]
     }
   | { type: 'file'; mediaType: string; filename?: string; url?: string }
+  | { type: 'plan'; steps: PlanStep[] }
+  | { type: 'artifact'; artifacts: ArtifactFile[] }
 
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
 type FilePart = Extract<ChatMessagePart, { type: 'file' }>
@@ -65,6 +72,10 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   renderText?: (part: TextPart) => ReactNode
   /** Asks the host to open a `file` part when its chip is clicked. */
   onOpenFile?: (part: FilePart) => void
+  /** Asks the host to open an `artifact` part's file. The component loads nothing itself. */
+  onOpenArtifact?: (artifact: ArtifactFile) => void
+  /** Asks the host to download an `artifact` part's file. No link is rendered. */
+  onDownloadArtifact?: (artifact: ArtifactFile) => void
   /** Fires after each successful copy. */
   onCopy?: () => void
   /** Fires when the clipboard is unavailable or the write is rejected. */
@@ -94,6 +105,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     avatar,
     renderText,
     onOpenFile,
+    onOpenArtifact,
+    onDownloadArtifact,
     onCopy,
     onCopyError,
     processLabels,
@@ -223,6 +236,17 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           <AttachmentThumbnail key={index} name={part.filename ?? part.mediaType} url={part.url} />
         ) : (
           <FileChip key={index} part={part} onOpenFile={onOpenFile} />
+        )
+      case 'plan':
+        return <PlanList key={index} steps={part.steps} />
+      case 'artifact':
+        return (
+          <ArtifactCard
+            key={index}
+            artifacts={part.artifacts}
+            onOpenArtifact={onOpenArtifact}
+            onDownloadArtifact={onDownloadArtifact}
+          />
         )
     }
   }

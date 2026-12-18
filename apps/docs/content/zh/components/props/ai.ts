@@ -10,7 +10,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: '消息的标识，会作为 `data-message-id` 渲染在根元素上。' },
     { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示其中的文本与文件分段；助手消息显示全部分段，并带复制操作；除非传入 `avatar`，否则不显示头像。' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }`、`{ type: \'process\', status, durationSeconds?, steps }`、`{ type: \'sources\', sources }` 或 `{ type: \'file\', mediaType, filename?, url? }`。`process` 分段渲染成 `ProcessTimeline`；`file` 分段绘制与 composer 相同的彩色类型图标和截断文件名（缺省用 `mediaType`），本地 `data:image/*` 显示缩略图，远程 `url` 不加载。' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }`、`{ type: \'process\', status, durationSeconds?, steps }`、`{ type: \'sources\', sources }`、`{ type: \'file\', mediaType, filename?, url? }`、`{ type: \'plan\', steps }` 或 `{ type: \'artifact\', artifacts }`。`process` 分段渲染成 `ProcessTimeline`；`file` 分段绘制与 composer 相同的彩色类型图标和截断文件名（缺省用 `mediaType`），本地 `data:image/*` 显示缩略图，远程 `url` 不加载；`plan` 分段渲染待办状态，`artifact` 分段渲染文件名、体积、纯文本 diff 与两个宿主回调。' },
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
@@ -18,6 +18,8 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'avatar', type: 'ReactNode', description: '把该节点渲染为助手头像。默认没有头像。' },
     { name: 'renderText', type: '(part: TextPart) => ReactNode', description: '渲染文本分段。助手文本默认按 GFM Markdown 渲染，围栏代码块交给 `CodeBlock`；用户文本按纯文本渲染，保留换行。传入它会同时接管两种角色。' },
     { name: 'onOpenFile', type: '(part: FilePart) => void', description: '给出后，文档 chip 变成按钮，点击时把对应的 `file` 分段交给宿主打开预览；图片缩略图仍使用自己的大图浮层。' },
+    { name: 'onOpenArtifact', type: '(artifact: ArtifactFile) => void', description: '给出后，`artifact` 分段出现 `Open <name>` 按钮，点击时上报 `{ id, name, mediaType, size?, diff? }` 产物，由宿主取回字节并打开预览。库不加载任何 URL，也不实现取回逻辑。' },
+    { name: 'onDownloadArtifact', type: '(artifact: ArtifactFile) => void', description: '给出后，`artifact` 分段出现 `Download <name>` 按钮并上报该产物。库不渲染链接或 `download` 属性，下载路由由宿主提供。' },
     { name: 'onCopy', type: '() => void', description: '每次复制成功后调用。' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: '剪贴板不可用或写入被拒绝时调用。' },
     { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: '覆盖每个过程分段的标签。省略的键保留英文默认值。' },
