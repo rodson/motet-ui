@@ -518,7 +518,7 @@ describe('ChatMessage', () => {
     expect(before(fallback[0], screen.getByText('Done'))).toBe(true)
   })
 
-  it('puts image previews in one row and document chips in the next', () => {
+  it('puts thumbnails and inline file references inside one user bubble', () => {
     const { container } = render(
       <ChatMessage
         id="m"
@@ -532,16 +532,75 @@ describe('ChatMessage', () => {
         ]}
       />,
     )
+    const bubble = container.querySelector('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')
     const previews = container.querySelector('[data-slot="file-previews"]')
-    const chips = container.querySelector('[data-slot="file-chips"]')
+    const references = container.querySelector('[data-slot="file-references"]')
+    const text = screen.getByText('What is this?')
 
+    expect(bubble).not.toBeNull()
+    expect(bubble?.className).toContain('text-right')
+    expect(bubble).toContainElement(previews as HTMLElement)
+    expect(bubble).toContainElement(references as HTMLElement)
+    expect(bubble).toContainElement(text)
+    // An inline formatting context lets the text wrap around the references.
+    expect(references?.className).toContain('inline')
+    expect(references?.className).not.toContain('flex-wrap')
+    expect(references?.parentElement?.className).not.toContain('flex-wrap')
     expect(previews?.querySelectorAll('img')).toHaveLength(2)
-    expect(chips?.querySelectorAll('[data-mt-file-kind]')).toHaveLength(2)
-    expect(chips?.querySelectorAll('[data-mt-file-kind]')[0]).toHaveAttribute('data-mt-file-kind', 'pdf')
-    expect(previews).not.toBeNull()
-    expect(chips).not.toBeNull()
-    expect(previews!.compareDocumentPosition(chips!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.getByText('What is this?')).toBeInTheDocument()
+    expect(references?.querySelectorAll('[data-mt-file-kind]')).toHaveLength(2)
+    expect(references?.querySelectorAll('[data-mt-file-kind]')[0]).toHaveAttribute('data-mt-file-kind', 'pdf')
+    expect(references?.querySelectorAll('[data-mt-file-kind]')[1]).toHaveAttribute('data-mt-file-kind', 'sheet')
+    expect(before(previews!, references!)).toBe(true)
+    expect(before(references!, text)).toBe(true)
+    expect(container.querySelector('[data-slot="file-chips"]')).toBeNull()
+  })
+
+  it('uses the same bubble for documents only, with no thumbnail row', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'text', text: 'Summarise it' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('[data-slot="file-previews"]')).toBeNull()
+    expect(container.querySelector('[data-slot="file-references"]')).not.toBeNull()
+    expect(container.querySelectorAll('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')).toHaveLength(1)
+  })
+
+  it('uses the same bubble for images only, with no reference row', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'a.png', url: 'data:image/png;base64,AAAA' },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('[data-slot="file-previews"]')?.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('[data-slot="file-references"]')).toBeNull()
+    expect(container.querySelectorAll('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')).toHaveLength(1)
+  })
+
+  it('never loads a remote image URL or renders a link from file parts', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'remote.png', url: 'https://example.com/a.png' },
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/a.pdf' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('img[src^="https://"]')).toBeNull()
+    expect(container.querySelector('a[href]')).toBeNull()
+    expect(container.querySelector('[data-slot="file-references"]')).not.toBeNull()
   })
 
   it('renders image file parts as previews in a user message', () => {

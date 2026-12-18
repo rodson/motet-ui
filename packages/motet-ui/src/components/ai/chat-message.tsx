@@ -2,6 +2,7 @@
 
 import { Check, ChevronDown, Copy } from 'lucide-react'
 import {
+  Fragment,
   forwardRef,
   useCallback,
   useEffect,
@@ -19,6 +20,7 @@ import { useOutsideClick } from '../../lib/use-outside-click'
 import { usePaintLayer } from '../../lib/use-paint-layer'
 import { Markdown } from './markdown'
 import { AttachmentChip } from './attachment-chip'
+import { FileReference } from './file-reference'
 import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
 import { ProcessTimeline, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
@@ -153,31 +155,32 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         className={cn('flex flex-col items-end gap-2 motet-animate-fade-in', className)}
         {...props}
       >
-        {files.length > 0 && (
-          <div className="flex max-w-[82%] flex-col items-end gap-2">
-            {previews.length > 0 && (
-              <div data-slot="file-previews" className="flex flex-wrap justify-end gap-2">
-                {previews.map((part, i) => (
-                  <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
-                ))}
-              </div>
-            )}
-            {documents.length > 0 && (
-              <div data-slot="file-chips" className="flex flex-wrap justify-end gap-1.5">
-                {documents.map((part, i) => (
-                  <FileChip key={i} part={part} onOpenFile={onOpenFile} />
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        {texts.length > 0 && (
-          <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
-            {texts.map((part, i) => (
-              <div key={i}>{renderPartText(part)}</div>
-            ))}
-          </div>
-        )}
+        <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-right text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
+          {previews.length > 0 && (
+            <div data-slot="file-previews" className="mb-2 flex flex-wrap justify-end gap-2">
+              {previews.map((part, i) => (
+                <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
+              ))}
+            </div>
+          )}
+          {documents.length > 0 && (
+            <span data-slot="file-references" className="inline">
+              {documents.map((part, i) => (
+                <Fragment key={i}>
+                  <FileReference
+                    name={part.filename ?? part.mediaType}
+                    mediaType={part.mediaType}
+                    onOpen={onOpenFile ? () => onOpenFile(part) : undefined}
+                  />
+                  {' '}
+                </Fragment>
+              ))}
+            </span>
+          )}
+          {texts.map((part, i) => (
+            <Fragment key={i}>{renderPartText(part)}{' '}</Fragment>
+          ))}
+        </div>
       </div>
     )
   }

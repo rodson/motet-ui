@@ -42,7 +42,7 @@ const open = (file: PreviewFile) => {
 
 `MyOfficeViewer` 是宿主代码：面板只决定何时调用 `renderPreview`，不关心自定义内容是什么。
 
-tab 栏沿用库 `Tabs` 的视觉语言：roving tabindex、方向键、激活下划线与相同的焦点环。`className` 及其它 `<div>` 属性合并到根元素，宿主可以把它放进分屏或覆盖层。
+tab 栏沿用库 `Tabs` 的键盘语言：roving tabindex、方向键与相同的焦点环，但外观是薄片式：选中项是圆角 `--mt-bg-elevated` 淡底 pill（hover 用 `--mt-bg-hover`），tab 之间只留小间距，没有分隔线或下划线。每个 tab 都带一个与 `AttachmentChip`、消息 `file` part 共用的彩色类型图标；六类统一为 14px 折角 `File*` 轮廓，只用内部字形区分（红色 PDF、绿色表格、蓝色带行线页面、橙色图表、紫色图片、灰色空白文件）。图标带 `aria-hidden`，完整名称仍在 `title` 里。它不会滚动：tab 多时每个 tab 按面板宽度收缩、长文件名省略显示。关闭按钮在 hover / 键盘焦点时覆盖在自己的 pill 内，文字会为它预留空间，因此 × 不与名称重叠：它用 150ms 淡入，但离开时立刻隐藏（padding 预留会同时撤掉）；触屏指针下放大到 24px 点击区域。`className` 及其它 `<div>` 属性合并到根元素，宿主可以把它放进分屏或覆盖层。
 
 ## 安装 [#install]
 

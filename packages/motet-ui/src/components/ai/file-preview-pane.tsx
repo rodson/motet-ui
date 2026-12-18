@@ -5,6 +5,7 @@ import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
 import { decodeDataText, isLocalDataUrl, previewKind, type PreviewKind } from '../../lib/file-kind'
 import { useRovingIndex } from '../../lib/use-roving-index'
+import { FileKindIcon } from './file-kind-icon'
 
 /** One opened file in the preview pane. The host owns the list and the active id. */
 export interface PreviewFile {
@@ -72,41 +73,47 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
         className={cn('flex h-full min-w-0 flex-col bg-[var(--mt-bg-surface)]', className)}
         {...props}
       >
-        <div role="tablist" aria-label="Open files" className="flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto border-b border-[var(--mt-border-subtle)] px-2">
+        <div role="tablist" aria-label="Open files" className="flex min-h-12 shrink-0 items-stretch gap-1 overflow-hidden border-b border-[var(--mt-border-subtle)] px-2">
           {tabs.map((tab, index) => {
             const isActive = tab.id === activeId
             return (
-              <div key={tab.id} className="group flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  title={tab.name}
-                  {...getItemProps(index)}
-                  onClick={() => onSelect?.(tab.id)}
-                  className={cn(
-                    'relative flex items-center rounded-sm px-3 py-2.5 text-[13px] font-medium transition-colors cursor-pointer',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
-                    isActive
-                      ? 'text-[var(--mt-text-primary)]'
-                      : 'text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-secondary)]',
-                  )}
-                >
-                  <span className="max-w-[160px] truncate">{tab.name}</span>
-                  {isActive && (
-                    <span aria-hidden="true" className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--mt-text-primary)]" />
-                  )}
-                </button>
-                {onClose && (
+              <div key={tab.id} className="group relative flex min-w-0 items-center">
+                <div className={cn(
+                  'relative flex h-9 min-w-[16px] flex-1 items-center rounded-md transition-colors',
+                  isActive
+                    ? 'bg-[var(--mt-bg-elevated)] hover:bg-[var(--mt-bg-hover)]'
+                    : 'group-hover:bg-[var(--mt-bg-hover)]',
+                )}>
                   <button
                     type="button"
-                    onClick={() => onClose(tab.id)}
-                    aria-label={`Close ${tab.name}`}
-                    className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] pointer-coarse:opacity-100!"
+                    role="tab"
+                    aria-selected={isActive}
+                    title={tab.name}
+                    {...getItemProps(index)}
+                    onClick={() => onSelect?.(tab.id)}
+                    className={cn(
+                      'relative flex h-full min-w-0 flex-1 items-center gap-1 rounded-sm px-1.5 text-[13px] font-medium transition-colors cursor-pointer',
+                      'group-hover:pr-4 group-focus-within:pr-4 pointer-coarse:pr-6',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
+                      isActive
+                        ? 'text-[var(--mt-text-primary)]'
+                        : 'text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-secondary)]',
+                    )}
                   >
-                    <X className="h-3 w-3" aria-hidden="true" />
+                    <FileKindIcon name={tab.name} mediaType={tab.mediaType} />
+                    <span className="min-w-0 max-w-[160px] truncate">{tab.name}</span>
                   </button>
-                )}
+                  {onClose && (
+                    <button
+                      type="button"
+                      onClick={() => onClose(tab.id)}
+                      aria-label={`Close ${tab.name}`}
+                      className="absolute right-0.5 top-1/2 inline-flex h-3 w-3 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity duration-0 group-hover:duration-150 group-hover:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] pointer-coarse:right-0 pointer-coarse:h-6 pointer-coarse:w-6 pointer-coarse:opacity-100!"
+                    >
+                      <X className="h-2.5 w-2.5" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               </div>
             )
           })}
@@ -115,7 +122,7 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
               type="button"
               onClick={onCloseAll}
               aria-label={closeAllLabel}
-              className="ml-auto inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+              className="ml-auto inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center self-center rounded-md text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

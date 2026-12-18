@@ -18,6 +18,14 @@ describe('AttachmentChip', () => {
     expect(screen.queryByText('application/pdf')).toBeNull()
   })
 
+  it('uses the shared file-outline icon for PDFs', () => {
+    render(<AttachmentChip name="report.pdf" mediaType="application/pdf" />)
+
+    const icon = document.querySelector('[data-mt-file-kind="pdf"]')
+    expect(icon?.className).toContain('text-[var(--mt-file-pdf)]')
+    expect(icon?.querySelector('svg')?.getAttribute('class')).toContain('h-3.5 w-3.5')
+  })
+
   it('shows the type icon for a name that is only a media type', () => {
     render(<AttachmentChip name="text/csv" mediaType="text/csv" />)
 

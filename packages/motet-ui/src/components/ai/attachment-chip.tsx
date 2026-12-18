@@ -1,9 +1,9 @@
 'use client'
 
-import { FileImage, FileSpreadsheet, FileText, Paperclip, Presentation, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
 import { cn } from '../../lib/utils'
-import { attachmentKind, type AttachmentKind } from '../../lib/file-kind'
+import { FileKindIcon } from './file-kind-icon'
 
 export interface AttachmentChipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   name: string
@@ -16,24 +16,6 @@ export interface AttachmentChipProps extends Omit<HTMLAttributes<HTMLDivElement>
   dataSlot?: string
 }
 
-const FILE_ICON: Record<AttachmentKind, typeof FileText> = {
-  pdf: FileText,
-  sheet: FileSpreadsheet,
-  doc: FileText,
-  presentation: Presentation,
-  image: FileImage,
-  generic: Paperclip,
-}
-
-const FILE_COLOR: Record<AttachmentKind, string> = {
-  pdf: 'text-[var(--mt-file-pdf)]',
-  sheet: 'text-[var(--mt-file-sheet)]',
-  doc: 'text-[var(--mt-file-doc)]',
-  presentation: 'text-[var(--mt-file-presentation)]',
-  image: 'text-[var(--mt-file-image)]',
-  generic: 'text-[var(--mt-file-generic)]',
-}
-
 /** The one attachment row shared by the composer and `ChatMessage` file parts. */
 export function AttachmentChip({
   name,
@@ -44,13 +26,9 @@ export function AttachmentChip({
   className,
   ...props
 }: AttachmentChipProps) {
-  const kind = attachmentKind(mediaType, name)
-  const Icon = FILE_ICON[kind]
   const content = (
     <>
-      <span data-mt-file-kind={kind} className={cn('inline-flex shrink-0', FILE_COLOR[kind])}>
-        <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-      </span>
+      <FileKindIcon name={name} mediaType={mediaType} />
       <span className="min-w-0 truncate text-[var(--mt-text-primary)]" title={name}>
         {name}
       </span>

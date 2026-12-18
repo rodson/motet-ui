@@ -40,7 +40,7 @@ describe('FilePreviewPane', () => {
   it('reveals a tab close button on hover or keyboard focus, not just tab focus', () => {
     render(<Harness tabs={[pdf, txt]} activeId="a" onClose={() => {}} />)
 
-    const tab = screen.getByRole('tab', { name: 'a.pdf' }).parentElement
+    const tab = screen.getByRole('tab', { name: 'a.pdf' }).parentElement?.parentElement
     expect(tab?.className).toContain('group')
     const close = screen.getByRole('button', { name: 'Close a.pdf' })
     expect(close.className).toContain('opacity-0')
@@ -49,6 +49,69 @@ describe('FilePreviewPane', () => {
     expect(close.className).toContain('focus-visible:opacity-100')
     // `!` keeps the touch fallback above a host's own `opacity-0` utility.
     expect(close.className).toContain('pointer-coarse:opacity-100!')
+  })
+
+  it('shrinks tab labels instead of scrolling the tab bar', () => {
+    render(<Harness tabs={[pdf, txt, png, xlsx]} activeId="a" />)
+
+    const tablist = screen.getByRole('tablist')
+    expect(tablist.className).not.toContain('overflow-x-auto')
+
+    for (const tab of screen.getAllByRole('tab')) {
+      const wrapper = tab.parentElement
+      expect(wrapper?.className).toContain('min-w-')
+      expect(wrapper?.className).not.toContain('shrink-0')
+      expect(tab.className).toContain('min-w-0')
+      expect(tab.querySelector('[data-mt-file-kind]')?.nextElementSibling?.className).toContain('truncate')
+      expect(tab).toHaveAttribute('title')
+    }
+  })
+
+  it('draws a pill-shaped active tab with a coloured file-kind icon', () => {
+    const { rerender } = render(<Harness tabs={[pdf, txt]} activeId="a" onClose={() => {}} onCloseAll={() => {}} />)
+
+    const tablist = screen.getByRole('tablist')
+    expect(tablist.className).not.toContain('overflow-x-auto')
+    expect(tablist.className).toContain('items-stretch')
+    expect(tablist.className).toContain('gap-1')
+
+    const activeTab = screen.getByRole('tab', { name: 'a.pdf' })
+    const inactiveTab = screen.getByRole('tab', { name: 'notes.txt' })
+    expect(activeTab.querySelector('[data-mt-file-kind="pdf"] svg')?.getAttribute('class')).toContain('h-3.5 w-3.5')
+    expect(activeTab.querySelector('[data-mt-file-kind="pdf"]')?.className).toContain('text-[var(--mt-file-pdf)]')
+    expect(inactiveTab.querySelector('[data-mt-file-kind="doc"]')).not.toBeNull()
+
+    const active = activeTab.parentElement
+    const inactive = inactiveTab.parentElement
+    expect(inactive?.className).toContain('rounded-md')
+    expect(inactive?.className).toContain('group-hover:bg-[var(--mt-bg-hover)]')
+    expect(inactive?.className).toContain('min-w-[16px]')
+    expect(active?.className).toContain('bg-[var(--mt-bg-elevated)]')
+    expect(active?.className).toContain('hover:bg-[var(--mt-bg-hover)]')
+    expect(activeTab.querySelector('.bg-\\[var\\(--mt-text-primary\\)\\]')).toBeNull()
+    // No hairline separators: pill fill and spacing define the tab extents.
+    expect(active?.parentElement?.className).not.toContain('border-l')
+    expect(inactive?.parentElement?.className).not.toContain('border-l')
+    expect(tablist.className).not.toContain('border-l')
+
+    // The close button overlays its own pill, with padding reserved while it is visible.
+    expect(activeTab.className).toContain('group-hover:pr-4')
+    expect(activeTab.className).toContain('pointer-coarse:pr-6')
+    const close = screen.getByRole('button', { name: 'Close a.pdf' })
+    expect(close.parentElement).toBe(active)
+    expect(close.className).toContain('absolute')
+    expect(close.className).toContain('opacity-0')
+    expect(close.className).toContain('group-hover:opacity-100')
+    expect(close.className).toContain('pointer-coarse:h-6')
+    // Fade in smoothly, but hide instantly on leave: a fading × would sit over
+    // the label as soon as the hover-only padding reserve is removed.
+    expect(close.className).toContain('duration-0')
+    expect(close.className).toContain('group-hover:duration-150')
+    expect(screen.getByRole('button', { name: 'Close preview panel' })).toBeInTheDocument()
+
+    rerender(<Harness tabs={[pdf, txt]} activeId="b" onClose={() => {}} onCloseAll={() => {}} />)
+    expect(screen.getByRole('tab', { name: 'notes.txt' }).parentElement?.className).toContain('bg-[var(--mt-bg-elevated)]')
+    expect(screen.getByRole('tab', { name: 'a.pdf' }).parentElement?.className).toContain('group-hover:bg-[var(--mt-bg-hover)]')
   })
 
   it('moves the selection with the arrow keys like the library Tabs', async () => {
