@@ -51,6 +51,18 @@ describe('FilePreviewPane', () => {
     expect(close.className).toContain('pointer-coarse:opacity-100!')
   })
 
+  it('gives each tab a readable close icon and a 24px hit area', () => {
+    render(<Harness tabs={[pdf, txt]} activeId="a" />)
+
+    const close = screen.getByRole('button', { name: 'Close a.pdf' })
+    expect(close.className.split(' ')).toContain('h-6')
+    expect(close.className.split(' ')).toContain('w-6')
+    expect(close.querySelector('svg')?.getAttribute('class')).toContain('h-4 w-4')
+    // 24px button inset by 2px must not cover the label on hover.
+    expect(screen.getByRole('tab', { name: 'a.pdf' }).className).toContain('group-hover:pr-7')
+    expect(screen.getByRole('tab', { name: 'a.pdf' }).className).toContain('group-focus-within:pr-7')
+  })
+
   it('shrinks tab labels instead of scrolling the tab bar', () => {
     render(<Harness tabs={[pdf, txt, png, xlsx]} activeId="a" />)
 
@@ -95,14 +107,14 @@ describe('FilePreviewPane', () => {
     expect(tablist.className).not.toContain('border-l')
 
     // The close button overlays its own pill, with padding reserved while it is visible.
-    expect(activeTab.className).toContain('group-hover:pr-4')
+    expect(activeTab.className).toContain('group-hover:pr-7')
     expect(activeTab.className).toContain('pointer-coarse:pr-6')
     const close = screen.getByRole('button', { name: 'Close a.pdf' })
     expect(close.parentElement).toBe(active)
     expect(close.className).toContain('absolute')
     expect(close.className).toContain('opacity-0')
     expect(close.className).toContain('group-hover:opacity-100')
-    expect(close.className).toContain('pointer-coarse:h-6')
+    expect(close.className).toContain('pointer-coarse:right-0')
     // Fade in smoothly, but hide instantly on leave: a fading × would sit over
     // the label as soon as the hover-only padding reserve is removed.
     expect(close.className).toContain('duration-0')

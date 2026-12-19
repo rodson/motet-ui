@@ -93,7 +93,7 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
                     onClick={() => onSelect?.(tab.id)}
                     className={cn(
                       'relative flex h-full min-w-0 flex-1 items-center gap-1 rounded-sm px-1.5 text-[13px] font-medium transition-colors cursor-pointer',
-                      'group-hover:pr-4 group-focus-within:pr-4 pointer-coarse:pr-6',
+                      'group-hover:pr-7 group-focus-within:pr-7 pointer-coarse:pr-6',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
                       isActive
                         ? 'text-[var(--mt-text-primary)]'
@@ -108,9 +108,9 @@ export const FilePreviewPane = forwardRef<HTMLDivElement, FilePreviewPaneProps>(
                       type="button"
                       onClick={() => onClose(tab.id)}
                       aria-label={`Close ${tab.name}`}
-                      className="absolute right-0.5 top-1/2 inline-flex h-3 w-3 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity duration-0 group-hover:duration-150 group-hover:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] pointer-coarse:right-0 pointer-coarse:h-6 pointer-coarse:w-6 pointer-coarse:opacity-100!"
+                      className="absolute right-0.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] opacity-0 transition-opacity duration-0 group-hover:duration-150 group-hover:opacity-100 hover:text-[var(--mt-text-primary)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] pointer-coarse:right-0 pointer-coarse:opacity-100!"
                     >
-                      <X className="h-2.5 w-2.5" aria-hidden="true" />
+                      <X className="h-4 w-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
