@@ -635,6 +635,21 @@ export function ProcessTimelineDemo() {
         { id: '2', kind: 'search', label: 'Searched the web: postgres unique index' },
         { id: '3', kind: 'open', label: 'Opened a page: https://www.postgresql.org/docs/current/indexes-unique.html' },
         { id: '4', kind: 'note', label: 'Checking the migration next.' },
+        {
+          id: '5', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc · 5 numbers',
+          sections: [
+            { label: 'Input', text: '{"values":[3,-1,2,7,0]}' },
+            { label: 'Result', text: '[7, 3, 2, 0, -1]' },
+          ],
+        },
+        {
+          id: '6', kind: 'toolCall', badge: 'grepFiles', meta: 'query: "TODO" · limit: 20',
+          sections: [{ label: 'Result', text: '3 matches' }],
+        },
+        {
+          id: '7', kind: 'skill', badge: 'workspace-summary',
+          sections: [{ label: 'Instructions', text: '1. Call listFiles() first.\n2. Report paths.' }],
+        },
       ],
       finish: 'Finish',
       again: 'Run again',
@@ -645,6 +660,21 @@ export function ProcessTimelineDemo() {
         { id: '2', kind: 'search', label: '已搜索网页：postgres 唯一索引' },
         { id: '3', kind: 'open', label: '已打开网页：https://www.postgresql.org/docs/current/indexes-unique.html' },
         { id: '4', kind: 'note', label: '接下来检查迁移方案。' },
+        {
+          id: '5', kind: 'tool', label: '已运行 sort', badge: 'sort', meta: 'quick · desc · 5 个数字',
+          sections: [
+            { label: 'Input', text: '{"values":[3,-1,2,7,0]}' },
+            { label: 'Result', text: '[7, 3, 2, 0, -1]' },
+          ],
+        },
+        {
+          id: '6', kind: 'toolCall', badge: 'grepFiles', meta: 'query: "TODO" · limit: 20',
+          sections: [{ label: 'Result', text: '3 matches' }],
+        },
+        {
+          id: '7', kind: 'skill', badge: 'workspace-summary',
+          sections: [{ label: 'Instructions', text: '1. 先调用 listFiles()。\n2. 按路径汇报。' }],
+        },
       ],
       finish: '完成',
       again: '重新运行',

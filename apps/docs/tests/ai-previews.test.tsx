@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { FrameworkProvider } from 'fumadocs-core/framework'
 import { I18nProvider } from 'fumadocs-ui/contexts/i18n'
 import type { ReactNode } from 'react'
@@ -311,6 +311,46 @@ describe('ai previews', () => {
       fireEvent.click(done)
       fireEvent.click(screen.getByRole('button', { name: /Thought:/ }))
       expect(screen.getByRole('region', { name: /Thought:/ })).toBeInTheDocument()
+    })
+
+    it('shows a structured tool step in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(screen.getByText('sort')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: /Ran sort|已运行 sort/ }))
+        expect(screen.getByText('Input')).toBeInTheDocument()
+        expect(screen.getByText('[7, 3, 2, 0, -1]')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('shows the tool-call icon and status dot in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="wrench"]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-tool-call]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-tool-status="done"]')).not.toBeNull()
+        expect(screen.getByText('grepFiles')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('shows the skill icon and badge in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="skill"]')).not.toBeNull()
+        expect(screen.getByText('workspace-summary')).toBeInTheDocument()
+        cleanup()
+      }
     })
 
     it('uses the Chinese labels under zh', () => {

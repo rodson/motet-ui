@@ -45,7 +45,7 @@ const userParts: ChatMessagePart[] = [
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-分段有六种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label, detail?, status? }`。`sources` 分段是 `{ type: 'sources', sources: CitationSource[] }`，每个来源为 `{ id, title, url, favicon?, domain? }`：只有 http(s) 的 url 会成为链接，`favicon` 是 http(s) URL 时才由浏览器加载，否则显示域名首字母徽标。浮层支持键盘操作、Escape 或点击外部关闭，`streaming` 时不显示。`file` 分段是 `{ type: 'file', mediaType, filename?, url? }`：助手消息里绘制 composer 的同一个附件 chip——彩色类型图标 + `filename`（缺省时用 `mediaType`），宽度上限 240px、长名截断并把完整名放在 `title`。用户消息里文档改为内联引用：圆角 `--mt-bg-subtle` 淡底 chip + 共享 `File*` 类型图标 + `--mt-text-primary` 文件名按钮，与纯文本一起包在同一个气泡里换行；传入 `onOpenFile(part)` 后按钮名为 `Open <name>`，交给宿主自己的预览面板。本地 `data:image/*` `url` 改为显示 64px 圆角缩略图（与 composer 共用组件，解码失败时退回图片图标），点击可打开与 composer 相同的大图预览，缩略图位于内联引用上方一行。远程 URL 从不加载，也不会渲染任何 `<a>`，所以分段无法让浏览器发起请求或打开内容。用户消息会显示其中的文本与文件分段；最常见的单个字符串情形可以直接写 `content="…"`。
+分段有六种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`。`sources` 分段是 `{ type: 'sources', sources: CitationSource[] }`，每个来源为 `{ id, title, url, favicon?, domain? }`：只有 http(s) 的 url 会成为链接，`favicon` 是 http(s) URL 时才由浏览器加载，否则显示域名首字母徽标。浮层支持键盘操作、Escape 或点击外部关闭，`streaming` 时不显示。`file` 分段是 `{ type: 'file', mediaType, filename?, url? }`：助手消息里绘制 composer 的同一个附件 chip——彩色类型图标 + `filename`（缺省时用 `mediaType`），宽度上限 240px、长名截断并把完整名放在 `title`。用户消息里文档改为内联引用：圆角 `--mt-bg-subtle` 淡底 chip + 共享 `File*` 类型图标 + `--mt-text-primary` 文件名按钮，与纯文本一起包在同一个气泡里换行；传入 `onOpenFile(part)` 后按钮名为 `Open <name>`，交给宿主自己的预览面板。本地 `data:image/*` `url` 改为显示 64px 圆角缩略图（与 composer 共用组件，解码失败时退回图片图标），点击可打开与 composer 相同的大图预览，缩略图位于内联引用上方一行。远程 URL 从不加载，也不会渲染任何 `<a>`，所以分段无法让浏览器发起请求或打开内容。用户消息会显示其中的文本与文件分段；最常见的单个字符串情形可以直接写 `content="…"`。
 
 `plan` 分段是 `{ type: 'plan', steps: PlanStep[] }`，每项 `{ id, label, status }`，`status` 取 `'pending'`、`'in_progress'` 或 `'completed'`，以声明式待办列表显示，并附可见的状态文字。`artifact` 分段是 `{ type: 'artifact', artifacts: ArtifactFile[] }`，每项 `{ id, name, mediaType, size?, diff?: { before, after } }`，显示文件名、简短体积，并在 `diff` 有变化时于 `<pre>` 里显示有界的纯文本 unified diff。`onOpenArtifact(artifact)` 与 `onDownloadArtifact(artifact)` 分别加入 `Open <name>` / `Download <name>` 按钮，取回、预览与下载都由宿主负责；任何 `url` 都不会被当作资源，也不渲染链接或 `download` 属性，diff 文本不会被当作 HTML 解析。这两类分段与 `process`、`sources` 一样只在助手消息中渲染。
 
@@ -83,7 +83,7 @@ const userParts: ChatMessagePart[] = [
 - 流式光标带有 `aria-hidden`。你传入的 `avatar` 会原样渲染；如果它是装饰性的，请自行加上 `aria-hidden`。默认没有头像，只有传入 `avatar` 才会渲染。
 - 操作栏位于名为“Message actions”的 `role="group"` 中。其中的按钮是原生 `<button>`，带 `aria-label` 和 `title`：Copy。复制之后，按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。
 - `streaming` 为 true 时不渲染操作按钮；而且只有存在可复制的文本时才会渲染 Copy。
-- `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带详情的步骤都是带 `aria-expanded` 的展开按钮。
+- `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带 `detail` 或 `sections` 的步骤都是带 `aria-expanded` 的展开按钮。
 - `sources` 触发按钮是原生 `<button>`，带 `aria-expanded` / `aria-controls`；portalled 面板带 `aria-label="Sources"`，Escape 会把焦点还给触发按钮，每个条目都是带 `rel="noreferrer noopener"` 的链接。
 - `file` 分段不会根据 `url` 渲染链接：共享的类型图标带 `aria-hidden` 与 `data-mt-file-kind`，文件名带 `title`。用户消息里给出 `onOpenFile` 时文件名是名为 `Open <name>` 的按钮，否则是纯文本。本地图片缩略图用文件名作 `alt`、失败时退回图标；远程 URL 不会进入 `<img src>`。
 - `plan` 分段是 `<ol>`，每行用可见文字写明状态，状态图标带 `aria-hidden`；`artifact` 分段的 diff 是纯文本 `<pre>`，内容不会变成标记，其 `Open` / `Download` 按钮是原生按钮，`aria-label` 含文件名。
@@ -92,4 +92,4 @@ const userParts: ChatMessagePart[] = [
 
 操作按钮的名称和过程块头部的标签都是英文且在这里不可更改。过程块的标签可以用 `processLabels` 替换，步骤主体可以用 `renderStepDetail` 替换。
 
-没有 `detail` 的步骤只是一行文字，不是展开按钮。省略 `durationSeconds` 或将其设为 `null` 表示耗时未知，此时头部显示 “Done” 而不是 “Worked for 12s”。
+没有 `detail` 或 `sections` 的步骤只是一行文字，不是展开按钮。省略 `durationSeconds` 或将其设为 `null` 表示耗时未知，此时头部显示 “Done” 而不是 “Worked for 12s”。

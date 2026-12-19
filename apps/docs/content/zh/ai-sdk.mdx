@@ -270,8 +270,9 @@ export function Thread() {
 
 - 只有失败与已完成的步骤不同。这一轮是否仍在进行由消息的 `streaming` 决定，而不是步骤，所以模型继续工作时过程块保持展开。
 - 步骤的详情先是格式化为 JSON 的输入，然后是输出（或错误文本，或 “Denied by the user.”）。
-- `kind` 根据工具名决定图标：名称含 “search” 的是 `search` 步骤，含 “open” 或 “browse” 的是 `open` 步骤，含 “command”、“bash” 或 “exec” 的是 `command` 步骤，其余都是 `tool` 步骤。
-- 带详情的步骤是展开按钮，没有详情的只是一行文字。
+- `kind` 根据工具名决定图标：名称含 “search” 的是 `search` 步骤，含 “open” 或 “browse” 的是 `open` 步骤，含 “command”、“bash” 或 “exec” 的是 `command` 步骤，其余都是 `toolCall` 步骤（扳手图标与状态点）。
+- 带 `detail` 或 `sections` 的步骤是展开按钮，两者都没有的只是一行文字。
+- `rules.tool` 可以在步骤上返回 `badge`（等宽工具名徽章）、`meta`（一行参数预览）与 `sections`（带标签的 `{ label, text, tone? }` 文本块），也可设 `kind: 'skill'` 得到共样的裸书本图标；分区优先于纯文本 `detail`，`renderDetail` 仍可覆盖整个主体。
 - `rules.tool` 还可以为同一个工具调用返回 `parts`。每个 `plan` 分段都是整份计划的快照，以最后一个为准（被移除的步骤会消失）；`artifact` 条目按 id 以后到的结果为准合并成一个分段；空数组不产生分段。这两个分段位于 `file` 分段之后、`process` 分段之前，因此最终顺序是 `file` → `plan` → `artifact` → `process` → `text` → `sources`。步骤、文本与引用来源的组装不变，`parts` 里其他分支不绘制。见[片段如何对应](#parts)。
 
 过程块里没有批准或拒绝的入口。如果工具需要用户确认，请自己在消息旁边渲染这部分 UI，并在用户作答时调用 `useChat` 的 `addToolApprovalResponse`。
@@ -283,4 +284,4 @@ export function Thread() {
 - `status` 跟随消息的流式状态，而不是步骤。
 - `durationSeconds` 来自消息元数据，或 `toMotetParts(message, { thoughtFor })`。没有它时显示 “Done” 而不是时间。
 - `ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。
-- `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 用来绘制步骤详情，替代纯文本主体。
+- `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 绘制可展开步骤的主体，优先于分区与纯文本。

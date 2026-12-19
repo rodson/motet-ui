@@ -60,6 +60,28 @@ describe('ChatMessage', () => {
     expect(screen.queryByText(/Worked for/)).toBeNull()
   })
 
+  it('forwards structured process steps to the timeline', () => {
+    const withStructuredStep: ChatMessagePart[] = [
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: 1,
+        steps: [
+          {
+            id: 's1', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc',
+            sections: [{ label: 'Result', text: '[7, 3, 2, 0, -1]' }],
+          },
+        ],
+      },
+    ]
+    render(<ChatMessage id="m" role="assistant" parts={withStructuredStep} />)
+    fireEvent.click(screen.getByRole('button', { name: /Worked for 1s/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    expect(screen.getByText('sort')).toBeInTheDocument()
+    expect(screen.getByText('Result')).toBeInTheDocument()
+    expect(screen.getByText('[7, 3, 2, 0, -1]')).toBeInTheDocument()
+  })
+
   it('forwards renderStepDetail to the process block', () => {
     const withDetail: ChatMessagePart[] = [
       {

@@ -270,8 +270,9 @@ The adapter turns each tool part into one step of the process block. The step fo
 
 - Only failures differ from a finished step. Whether the turn itself is still running comes from the message's `streaming` flag, not from the step, so the block stays open while the model keeps working.
 - The step's detail is the input, pretty-printed as JSON, followed by the output (or the error text, or "Denied by the user.").
-- `kind` picks the icon, from the tool's name: a name with "search" in it is a `search` step, "open" or "browse" an `open` step, "command", "bash" or "exec" a `command` step; anything else is a `tool` step.
-- A step with a detail is a disclosure button; one without stays a plain row.
+- `kind` picks the icon, from the tool's name: a name with "search" in it is a `search` step, "open" or "browse" an `open` step, "command", "bash" or "exec" a `command` step; anything else is a `toolCall` step (the wrench icon and status dot).
+- A step with a `detail` or `sections` is a disclosure button; one with neither stays a plain row.
+- `rules.tool` can return `badge` (a monospace tool-name chip), `meta` (a one-line argument preview) and `sections` (labelled `{ label, text, tone? }` blocks) on any step, and can set `kind: 'skill'` for a book icon in the same bare style. Sections take priority over the plain-text `detail`; `renderDetail` can still override the whole body.
 - `rules.tool` may also return `parts` for the same tool call. Every `plan` part is a snapshot of the whole plan (the last one wins, so removed steps disappear); `artifact` entries merge latest-wins-by-id into one `artifact` part. Empty arrays produce no part. Those parts sit after `file` parts and before the `process` part, so the final order is `file` → `plan` → `artifact` → `process` → `text` → `sources`. Steps, text and citations are assembled exactly as before; other part branches in `parts` are not drawn. See [How parts map](#parts).
 
 The process block has no approve or deny affordance. If your tools need approval, render that UI yourself next to the message, and call `addToolApprovalResponse` from `useChat` when the reader answers.
@@ -283,4 +284,4 @@ A turn that thinks and calls tools several times ends up with a handful of steps
 - `status` follows the message's streaming flag, not the steps.
 - `durationSeconds` comes from the message metadata, or from `toMotetParts(message, { thoughtFor })`. A turn without it shows "Done" instead of a time.
 - `ProcessTimeline` is open while `status` is `running` and closes itself when the turn finishes.
-- `ChatMessage`'s `processLabels` replaces the running label and the done label; `renderStepDetail` draws a step's detail instead of the plain-text body.
+- `ChatMessage`'s `processLabels` replaces the running label and the done label; `renderStepDetail` draws an expandable step's body, taking priority over sections and plain text.

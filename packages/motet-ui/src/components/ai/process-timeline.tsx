@@ -1,6 +1,6 @@
 'use client'
 
-import { Brain, ChevronDown, ChevronRight, Code2, Globe, Loader2, Search, Terminal } from 'lucide-react'
+import { BookOpen, Brain, ChevronDown, ChevronRight, Code2, Globe, Loader2, Search, Terminal, Wrench } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -13,16 +13,29 @@ import {
 import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
-export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'tool' | 'note'
+export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'toolCall' | 'skill' | 'tool' | 'note'
 export type ProcessStepStatus = 'running' | 'done' | 'error'
+
+/** One labelled section revealed when a step is expanded. */
+export interface ProcessStepSection {
+  label: string
+  text: string
+  tone?: 'default' | 'error'
+}
 
 export interface ProcessStep {
   id: string
   kind: ProcessStepKind
-  /** One line: what the step did. Clamped to one line unless `kind` is `note`. */
-  label: string
+  /** One line: what the step did. Optional when `badge` / `meta` already say it. */
+  label?: string
   /** Body revealed when the row is expanded. A row without it is not expandable. */
   detail?: string
+  /** Small monospace chip before the label, e.g. a tool name. */
+  badge?: string
+  /** One-line context after the label, e.g. a short argument preview. */
+  meta?: string
+  /** Structured body: labelled blocks instead of the plain-text `detail`. */
+  sections?: ProcessStepSection[]
   /** Defaults to `done`. */
   status?: ProcessStepStatus
 }
@@ -40,8 +53,16 @@ export interface ProcessTimelineProps
   runningLabel?: ReactNode
   /** Replaces the label shown once done. Receives the duration and the step count. */
   formatDoneLabel?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
-  /** Renders a step's `detail` body. Returning nothing keeps the plain-text body. */
+  /** Renders a step's body. Returning nothing keeps the section or plain-text body. */
   renderDetail?: (step: ProcessStep) => ReactNode
+}
+
+const MAX_BADGE_CHARS = 32
+const MAX_META_CHARS = 120
+const MAX_SECTION_CHARS = 4000
+
+function clip(text: string, limit: number): string {
+  return text.length > limit ? `${text.slice(0, limit)}…` : text
 }
 
 const defaultDoneLabel = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
@@ -57,6 +78,10 @@ function KindIcon({ kind, error }: { kind: Exclude<ProcessStepKind, 'note'>; err
   if (kind === 'search') return <Search className={cls} aria-hidden="true" />
   if (kind === 'open') return <Globe className={cls} aria-hidden="true" />
   if (kind === 'command') return <Terminal className={cls} aria-hidden="true" />
+  if (kind === 'toolCall') return <Wrench data-mt-tool-icon="wrench" className={cls} aria-hidden="true" />
+  if (kind === 'skill') {
+    return <BookOpen data-mt-tool-icon="skill" className={cls} aria-hidden="true" />
+  }
   return <Code2 className={cls} aria-hidden="true" />
 }
 
@@ -83,20 +108,72 @@ function Row({
     )
   }
 
+  const toolCall = step.kind === 'toolCall' || step.kind === 'skill'
   const icon = running ? (
     <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />
   ) : (
     <KindIcon kind={step.kind} error={status === 'error'} />
   )
-  // Only steps with a detail have a body, so only those call the slot.
-  const custom = step.detail === undefined ? undefined : renderDetail?.(step)
+  const statusDot = toolCall && !running ? (
+    <span
+      data-mt-tool-status={status}
+      className={cn(
+        'h-1.5 w-1.5 shrink-0 rounded-full',
+        status === 'error' ? 'bg-[var(--mt-status-danger)]' : 'bg-[var(--mt-status-success)]',
+      )}
+      aria-hidden="true"
+    />
+  ) : undefined
+  // Only steps with a body call the slot, so plain rows never render a chevron.
+  const hasSections = (step.sections?.length ?? 0) > 0
+  const expandable = step.detail !== undefined || hasSections
+  const custom = expandable ? renderDetail?.(step) : undefined
+  const sectionsBody =
+    hasSections && custom == null ? (
+      <div className="flex flex-col gap-2">
+        {step.sections!.map((section, index) => (
+          <div key={`${section.label}-${index}`}>
+            <div className="mb-0.5 text-[10px] uppercase tracking-wider text-[var(--mt-text-tertiary)]">
+              {clip(section.label, MAX_BADGE_CHARS)}
+            </div>
+            <pre
+              className={cn(
+                'm-0 whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed',
+                section.tone === 'error'
+                  ? 'text-[var(--mt-status-danger)]'
+                  : 'text-[var(--mt-text-secondary)]',
+              )}
+            >
+              {clip(section.text, MAX_SECTION_CHARS)}
+            </pre>
+          </div>
+        ))}
+      </div>
+    ) : undefined
+  const plain = custom == null && sectionsBody === undefined
 
   return (
-    <li aria-busy={running || undefined} className="border-l border-[var(--mt-border-default)] pl-3">
-      {step.detail === undefined ? (
+    <li
+      aria-busy={running || undefined}
+      data-mt-step-kind={step.kind}
+      data-mt-tool-call={toolCall ? '' : undefined}
+      className="border-l border-[var(--mt-border-default)] pl-3"
+    >
+      {!expandable ? (
         <div className="flex items-center gap-2 py-1">
           {icon}
-          <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)]">{step.label}</span>
+          {step.badge && (
+            <span className="max-w-36 shrink-0 truncate rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mt-text-secondary)]">
+              {clip(step.badge, MAX_BADGE_CHARS)}
+            </span>
+          )}
+          {step.label && <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)]">{step.label}</span>}
+          {step.meta && (
+            <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
+              {clip(step.meta, MAX_META_CHARS)}
+            </span>
+          )}
+          {statusDot && <span className="ml-auto">{statusDot}</span>}
         </div>
       ) : (
         <>
@@ -109,14 +186,27 @@ function Row({
             className="group flex w-full items-center gap-2 rounded-md py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
           >
             {icon}
-            <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)] transition-colors group-hover:text-[var(--mt-text-primary)]">{step.label}</span>
-            <ChevronRight
-              className={cn(
-                'ml-auto h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-200 group-hover:text-[var(--mt-text-primary)]',
-                open && 'rotate-90',
-              )}
-              aria-hidden="true"
-            />
+            {step.badge && (
+              <span className="max-w-36 shrink-0 truncate rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mt-text-secondary)]">
+                {clip(step.badge, MAX_BADGE_CHARS)}
+              </span>
+            )}
+            {step.label && <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)] transition-colors group-hover:text-[var(--mt-text-primary)]">{step.label}</span>}
+            {step.meta && (
+              <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
+                {clip(step.meta, MAX_META_CHARS)}
+              </span>
+            )}
+            <span className="ml-auto flex shrink-0 items-center gap-2">
+              {statusDot}
+              <ChevronRight
+                className={cn(
+                  'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-200 group-hover:text-[var(--mt-text-primary)]',
+                  open && 'rotate-90',
+                )}
+                aria-hidden="true"
+              />
+            </span>
           </button>
           {open && (
             <div
@@ -125,10 +215,10 @@ function Row({
               aria-labelledby={buttonId}
               className={cn(
                 'mb-1 max-h-[min(50vh,320px)] overflow-y-auto pl-[22px] text-xs leading-relaxed',
-                custom == null && 'whitespace-pre-line text-[var(--mt-text-tertiary)]',
+                plain && 'whitespace-pre-line text-[var(--mt-text-tertiary)]',
               )}
             >
-              {custom ?? step.detail}
+              {custom ?? sectionsBody ?? step.detail}
             </div>
           )}
         </>

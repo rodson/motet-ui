@@ -89,9 +89,9 @@ describe('toMotetParts', () => {
       ['d', 'command', 'done'],
       ['e', 'command', 'done'],
       ['f', 'command', 'done'],
-      ['g', 'tool', 'error'],
-      ['h', 'tool', 'error'],
-      ['i', 'tool', 'done'],
+      ['g', 'toolCall', 'error'],
+      ['h', 'toolCall', 'error'],
+      ['i', 'toolCall', 'done'],
     ])
     expect(process.steps[1]).toMatchObject({
       label: 'searchDocs',

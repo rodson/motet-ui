@@ -62,7 +62,7 @@ function stepKind(name: string): ProcessStep['kind'] {
   if (lower.includes('search')) return 'search'
   if (lower.includes('open') || lower.includes('browse')) return 'open'
   if (lower.includes('command') || lower.includes('bash') || lower.includes('exec')) return 'command'
-  return 'tool'
+  return 'toolCall'
 }
 
 function json(value: unknown): string | undefined {

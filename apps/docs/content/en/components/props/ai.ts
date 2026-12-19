@@ -24,7 +24,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopy', type: '() => void', description: 'Called after each successful copy.' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: 'Called when the clipboard is unavailable or the write is rejected.' },
     { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: 'Overrides the labels of every process part. Omitted keys keep the English defaults.' },
-    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: 'Forwarded to every process part\'s timeline as its `renderDetail`. Without it, step bodies are plain text.' },
+    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: 'Forwarded to every process part\'s timeline as its `renderDetail`. Without it, step bodies are structured sections, or plain text for steps without sections.' },
   ],
   CodeBlock: [
     { name: 'code', type: 'string', required: true, description: 'The source text. Trailing whitespace is trimmed for display; Copy copies the string as given.' },
@@ -61,13 +61,13 @@ export const PROPS: Record<string, PropDoc[]> = {
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` shows a shimmering label and keeps the block open; `done` shows the finished label and closes the block, unless the reader toggled it.' },
     { name: 'durationSeconds', type: 'number | null', required: true, description: 'Seconds the turn took, for the done label. `null` means unknown, and the label carries no time.' },
-    { name: 'steps', type: 'ProcessStep[]', required: true, description: 'The steps, each `{ id, kind, label, detail?, status? }`. `kind` is `thinking`, `search`, `open`, `command`, `tool` or `note`; `status` is `running`, `done` or `error`.' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: 'The steps, each `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }` — `badge` is a monospace chip, `meta` a one-line preview and `sections` labelled `{ label, text, tone? }` blocks. `kind` is `thinking`, `search`, `open`, `command`, `toolCall`, `skill`, `tool` or `note`; `toolCall` adds a bare wrench icon (the shared icon style) and a status dot, while `skill` adds a book icon in the same bare style and a status dot; `status` is `running`, `done` or `error`.' },
     { name: 'open', type: 'boolean', description: 'Whether the steps are shown, for controlled use.' },
     { name: 'defaultOpen', type: 'boolean', description: 'Initial state when uncontrolled. Open while `status` is `running`, closed when it is `done`.' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when the header is clicked.' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: 'Replaces the label shown while `status` is `running`.' },
     { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: 'Replaces the done label. Receives the seconds, or `null` when unknown, and the step count. The default gives "Done" or "Worked for 47s".' },
-    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: 'Renders a step\'s `detail` body. Returning nothing keeps the plain-text body, with its line breaks and colour — useful for JSON or error text.' },
+    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: 'Renders an expandable step\'s body. Returning nothing keeps its sections, or the plain-text `detail`, with its line breaks and colour — useful for JSON or error text.' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: 'The text in the field. The composer is always controlled.' },

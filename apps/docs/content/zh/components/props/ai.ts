@@ -23,7 +23,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onCopy', type: '() => void', description: '每次复制成功后调用。' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: '剪贴板不可用或写入被拒绝时调用。' },
     { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode }', description: '覆盖每个过程分段的标签。省略的键保留英文默认值。' },
-    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: '转发给每个过程分段时间线的 `renderDetail`。不设置时步骤主体为纯文本。' },
+    { name: 'renderStepDetail', type: '(step: ProcessStep) => ReactNode', description: '转发给每个过程分段时间线的 `renderDetail`。不设置时步骤主体为结构化分区，没有分区的步骤为纯文本。' },
   ],
   CodeBlock: [
     { name: 'code', type: 'string', required: true, description: '源代码文本。显示时会去掉末尾空白；复制的是传入的原始字符串。' },
@@ -60,13 +60,13 @@ export const PROPS: Record<string, PropDoc[]> = {
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` 显示闪动的标签并保持展开；`done` 显示完成后的标签并收起过程块，读者手动切换过则保持原样。' },
     { name: 'durationSeconds', type: 'number | null', required: true, description: '完成标签使用的耗时（秒）。`null` 表示未知，此时标签不带时间。' },
-    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label, detail?, status? }`。`kind` 取 `thinking`、`search`、`open`、`command`、`tool` 或 `note`；`status` 取 `running`、`done` 或 `error`。' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`：`badge` 是等宽徽章，`meta` 是一行预览，`sections` 是带标签的 `{ label, text, tone? }` 文本块。`kind` 取 `thinking`、`search`、`open`、`command`、`toolCall`、`skill`、`tool` 或 `note`；`toolCall` 带与其他 kind 相同的裸扳手图标与状态点，`skill` 则带共样的裸书本图标与状态点；`status` 取 `running`、`done` 或 `error`。' },
     { name: 'open', type: 'boolean', description: '步骤是否展开，用于受控模式。' },
     { name: 'defaultOpen', type: 'boolean', description: '非受控模式下的初始状态。`status` 为 `running` 时展开，为 `done` 时收起。' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },
     { name: 'runningLabel', type: 'ReactNode', default: "'Working…'", description: '替换 `status` 为 `running` 时显示的标签。' },
     { name: 'formatDoneLabel', type: '(info: { durationSeconds: number | null; stepCount: number }) => ReactNode', description: '替换完成标签。接收秒数（未知时为 `null`）和步骤数。默认给出“Done”或“Worked for 47s”。' },
-    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: '渲染步骤的 `detail` 主体。返回空值时保留纯文本主体，包括换行与颜色，适合 JSON 或错误文本。' },
+    { name: 'renderDetail', type: '(step: ProcessStep) => ReactNode', description: '渲染可展开步骤的主体。返回空值时保留分区，或纯文本 `detail` 主体，包括换行与颜色，适合 JSON 或错误文本。' },
   ],
   PromptComposer: [
     { name: 'value', type: 'string', required: true, description: '输入框中的文字。输入框始终是受控的。' },
