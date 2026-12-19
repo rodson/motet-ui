@@ -539,7 +539,9 @@ describe('ChatMessage', () => {
     const text = screen.getByText('What is this?')
 
     expect(bubble).not.toBeNull()
-    expect(bubble?.className).toContain('text-right')
+    expect(bubble?.className).toContain('text-left')
+    expect(bubble?.className).not.toContain('text-right')
+    expect(previews?.className).toContain('justify-start')
     expect(bubble).toContainElement(previews as HTMLElement)
     expect(bubble).toContainElement(references as HTMLElement)
     expect(bubble).toContainElement(text)

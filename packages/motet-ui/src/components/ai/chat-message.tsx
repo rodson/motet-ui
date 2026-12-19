@@ -168,9 +168,9 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         className={cn('flex flex-col items-end gap-2 motet-animate-fade-in', className)}
         {...props}
       >
-        <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-right text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
+        <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
           {previews.length > 0 && (
-            <div data-slot="file-previews" className="mb-2 flex flex-wrap justify-end gap-2">
+            <div data-slot="file-previews" className="mb-2 flex flex-wrap justify-start gap-2">
               {previews.map((part, i) => (
                 <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
               ))}

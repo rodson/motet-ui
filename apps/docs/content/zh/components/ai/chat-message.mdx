@@ -6,7 +6,7 @@ description: 对话中的一轮消息：文本分段、收拢推理与工具步�
 import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段在助手消息里绘制与 composer 相同的带边框附件 chip；在用户消息里改成同一气泡内的内联文件引用：`--mt-bg-subtle` 淡底、`--mt-border-default` 细边的圆角 chip（hover 用 `--mt-bg-active`），含共享的 14px 文件类型图标与 `--mt-text-primary` 文件名按钮，与文字一起流式换行。本地图片缩略图在这个气泡内、引用上方单独一行。
+`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段在助手消息里绘制与 composer 相同的带边框附件 chip；在用户消息里改成同一气泡内的内联文件引用：`--mt-bg-subtle` 淡底、`--mt-border-default` 细边的圆角 chip（hover 用 `--mt-bg-active`），含共享的 14px 文件类型图标与 `--mt-text-primary` 文件名按钮，与文字一起流式换行。本地图片缩略图在这个气泡内、引用上方单独一行。气泡仍位于行的右侧，但内容（文字、内联引用与缩略图）左对齐，换行的 chip 共用一条左边缘。
 
 ## 预览 [#preview]
 
