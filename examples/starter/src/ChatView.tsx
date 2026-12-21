@@ -1,41 +1,32 @@
-import { ChatMessage, PromptComposer, type ChatMessagePart, type ComposerModes } from 'motet-ui'
+import { ChatMessage, PromptComposer, type ChatMessagePart, type ComposerModes, type ProcessStep } from 'motet-ui'
 import { useEffect, useState } from 'react'
 
 const TEXT =
   'The production key made 1.28M requests this week, about 92% of the total. Staging and CI together made under 110K.'
 
-// Every piece of a turn is a typed ChatMessagePart: reasoning, tool, text, sources.
+// Every piece of a turn is a typed ChatMessagePart: process, text, sources.
 // In a real app a mapper turns AI SDK / useChat() parts into exactly these objects.
-const THINKING: ChatMessagePart = {
-  type: 'reasoning',
-  status: 'thinking',
-  steps: [{ id: 'scope', label: 'Checking usage…' }],
+const CHECKING: ProcessStep = { id: 'scope', kind: 'thinking', label: 'Checking usage…', status: 'running' }
+const REASONED: ProcessStep[] = [
+  { id: 'scope', kind: 'thinking', label: 'Limit to the last 7 days' },
+  { id: 'group', kind: 'thinking', label: 'Group requests by key' },
+]
+const RUNNING_TOOL: ProcessStep = {
+  id: 'usage',
+  kind: 'toolCall',
+  badge: 'query_usage',
+  meta: 'requests by key, 7 days',
+  status: 'running',
 }
-const REASONED: ChatMessagePart = {
-  type: 'reasoning',
-  status: 'done',
-  durationSeconds: 1.8,
-  steps: [
-    { id: 'scope', label: 'Limit to the last 7 days' },
-    { id: 'group', label: 'Group requests by key' },
+const DONE_TOOL: ProcessStep = {
+  id: 'usage',
+  kind: 'toolCall',
+  badge: 'query_usage',
+  meta: 'requests by key, 7 days',
+  sections: [
+    { label: 'Input', text: '{ "groupBy": "key", "range": "7d" }' },
+    { label: 'Result', text: 'production  1,284,019\nstaging       96,442\nci            12,870' },
   ],
-}
-const RUNNING_TOOL: ChatMessagePart = {
-  type: 'tool',
-  tool: { id: 'usage', name: 'query_usage', kind: 'api', status: 'running' },
-}
-const DONE_TOOL: ChatMessagePart = {
-  type: 'tool',
-  tool: {
-    id: 'usage',
-    name: 'query_usage',
-    kind: 'api',
-    description: 'requests by key, 7 days',
-    status: 'success',
-    durationMs: 238,
-    input: '{ "groupBy": "key", "range": "7d" }',
-    output: 'production  1,284,019\nstaging       96,442\nci            12,870',
-  },
 }
 const SOURCES: ChatMessagePart = {
   type: 'sources',
@@ -44,17 +35,25 @@ const SOURCES: ChatMessagePart = {
     { id: 's2', title: 'Rate limits', url: 'https://example.com/docs/limits' },
   ],
 }
-const ANSWER: ChatMessagePart[] = [REASONED, DONE_TOOL, { type: 'text', text: TEXT }, SOURCES]
+function processPart(steps: ProcessStep[], status: 'running' | 'done'): ChatMessagePart {
+  return { type: 'process', status, durationSeconds: status === 'done' ? 1.8 : null, steps }
+}
+const ANSWER: ChatMessagePart[] = [
+  processPart([...REASONED, DONE_TOOL], 'done'),
+  { type: 'text', text: TEXT },
+  SOURCES,
+]
 
 const TICKS = 12
 const TICK_MS = 260
 
-// One scripted progression: reasoning -> tool call -> streamed text -> sources.
+// One scripted progression: a process part (reasoning, then a tool call), streamed text, then sources.
 function partsAt(tick: number): ChatMessagePart[] {
   if (tick >= TICKS) return ANSWER
-  const parts: ChatMessagePart[] = []
-  if (tick >= 1) parts.push(tick < 3 ? THINKING : REASONED)
-  if (tick >= 3) parts.push(tick < 5 ? RUNNING_TOOL : DONE_TOOL)
+  const steps: ProcessStep[] = []
+  if (tick >= 1) steps.push(...(tick < 3 ? [CHECKING] : REASONED))
+  if (tick >= 3) steps.push(tick < 5 ? RUNNING_TOOL : DONE_TOOL)
+  const parts: ChatMessagePart[] = steps.length ? [processPart(steps, 'running')] : []
   if (tick >= 5) {
     const shown = Math.ceil(((tick - 5) / (TICKS - 5)) * TEXT.length)
     parts.push({ type: 'text', text: TEXT.slice(0, shown) })
@@ -66,7 +65,7 @@ export function ChatView() {
   const [tick, setTick] = useState(0)
   const [question, setQuestion] = useState('Which API key made the most requests this week?')
   const [value, setValue] = useState('')
-  const [modes, setModes] = useState<ComposerModes>({ deepSearch: false, think: true, web: false })
+  const [modes, setModes] = useState<ComposerModes>({ think: true, web: false })
 
   // Timer only: no API key, no network, no `ai` package. Replace this with useChat().
   useEffect(() => {
