@@ -444,14 +444,15 @@ export function PromptComposerDemo() {
 
 export function PromptComposerControlsDemo() {
   const t = useText({
-    en: { disable: 'Disable search', empty: 'Toggle empty models' },
-    zh: { disable: '禁用联网', empty: '切换空列表' },
+    en: { disable: 'Disable search', empty: 'Toggle empty models', plan: 'Plan mode' },
+    zh: { disable: '禁用联网', empty: '切换空列表', plan: '计划模式' },
   })
   const [value, setValue] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
   const [model, setModel] = useState('deep-reasoning')
   const [webDisabled, setWebDisabled] = useState(false)
   const [empty, setEmpty] = useState(false)
+  const [plan, setPlan] = useState(false)
   return (
     <div className="flex w-full flex-col items-start gap-3">
       <div className="flex flex-wrap gap-2">
@@ -469,6 +470,7 @@ export function PromptComposerControlsDemo() {
         modes={modes}
         onModesChange={setModes}
         disabledModes={webDisabled ? { web: true } : undefined}
+        extraModes={[{ id: 'plan', label: t.plan, active: plan, onToggle: setPlan }]}
         models={empty ? [] : DEFAULT_MODELS}
         model={model}
         onModelChange={setModel}

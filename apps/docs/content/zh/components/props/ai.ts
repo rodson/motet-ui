@@ -77,6 +77,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'placeholder', type: 'string', description: '占位文字，只是提示：输入框的无障碍名称始终是 “Message”。' },
     { name: 'modes', type: 'ComposerModes', description: '两个模式标签的状态：`{ think, web }`。只有同时传入 `onModesChange` 时才会渲染标签。' },
     { name: 'onModesChange', type: '(next: ComposerModes) => void', description: '切换某个标签时，以完整的 modes 对象调用。不传则不渲染任何标签。' },
+    { name: 'extraModes', type: 'ComposerModeChip[]', description: '宿主自有的模式 chip，渲染在内置 Think 与 Search 之后，每项为 `{ id, label, active, disabled?, onToggle }`。不传 `modes` / `onModesChange` 也会渲染。点击未禁用的 chip 时以取反后的值调用 `onToggle(!active)`；`disabled` 的 chip 是原生禁用按钮，不上报任何切换。`think` 与 `web` 是保留 id：使用这些 id 的 chip 会被忽略并在控制台输出 `console.warn`。`disabledModes` 只作用于内置 chip。' },
     { name: 'models', type: 'AIModelOption[]', description: '与 `onModelChange` 同时给出时，用这些选项渲染 `ModelSelector`；内置选择器默认紧凑、只显示名称。空数组显示带 `noModelsLabel` 的禁用按钮，非空但没有可用项时自动禁用触发器。列表和哪些选项 `disabled` 都由宿主决定。' },
     { name: 'model', type: 'string', description: '受控选择器当前选中的模型 id。' },
     { name: 'onModelChange', type: '(id: string) => void', description: '以所选模型的 id 调用。不传则不渲染选择器。' },

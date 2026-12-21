@@ -202,6 +202,14 @@ describe('ai previews', () => {
       expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
     })
 
+    it('renders an extra mode chip from extraModes and toggles it', () => {
+      render(<previews.PromptComposerControlsDemo />)
+      const plan = screen.getByRole('button', { name: 'Plan mode' })
+      expect(plan).toHaveAttribute('aria-pressed', 'false')
+      fireEvent.click(plan)
+      expect(plan).toHaveAttribute('aria-pressed', 'true')
+    })
+
     it('renders a model selector from models', () => {
       render(<previews.PromptComposerControlsDemo />)
       const trigger = screen.getByRole('button', { name: /Deep Reasoning/ })
