@@ -1,5 +1,242 @@
 # motet-ui
 
+## 0.6.0
+
+### Minor Changes
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`70dfe3f`](https://github.com/rodson/motet-ui/commit/70dfe3fb70bd84102e8e024e262302f2747580c2) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` gains `plan` and `artifact` parts, so an agent-style turn can declare its to-do states and workspace files as data.
+  
+  - `ChatMessagePart` adds `{ type: 'plan', steps: PlanStep[] }` and `{ type: 'artifact', artifacts: ArtifactFile[] }`. `PlanStep` is `{ id, label, status }` with `status` of `pending`, `in_progress` or `completed`; `ArtifactFile` is `{ id, name, mediaType, size?, diff?: { before, after } }`. Both types are exported from `motet-ui/ai`.
+  - `PlanList` and `ArtifactCard` are internal components, not new public exports. The plan list renders visible status text and `--mt-*` coloured icons; the artifact card renders the file name, a short byte size, and a bounded plain-text unified diff in a `<pre>` (no editor dependency, no HTML injection).
+  - New `ChatMessageProps`: `onOpenArtifact` and `onDownloadArtifact`. When given, they render `Open <name>` / `Download <name>` buttons that report the artifact. The library never loads a URL, renders a link or `download` attribute, or implements a download; the host owns fetching, previewing and downloading.
+  - `motet-ui/ai-sdk`'s `ToolPartMapping` adds `parts?: ChatMessagePart[]`, so `rules.tool` can declare these parts from a tool's output. The adapter draws only the `plan` and `artifact` branches: every `plan` part is a FULL snapshot of the visible plan (the last one wins, so removed or replaced steps do not linger), while artifacts merge latest-wins-by-id into one part. They are placed after `file` parts and before `process`; empty arrays draw nothing. The `text` / `process` / `sources` / `file` branches in `parts` are not drawn, so existing assembly, http(s) validation and dedup are unchanged.
+  - en/zh props tables, component pages, the `ai-sdk` guides, a `PlanArtifactDemo` preview and tests for states, diffs, callbacks, URL/HTML safety, mapper merging and axe are included.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - The AI surfaces are trimmed to the parts a host really needs. This is a breaking change relative to 0.5.0 in several places.
+  
+  - `CommandPalette`, `SourceCitations`, `InlineCitation`, `StreamingText`, `ThinkingAccordion`, `ToolCallCard` and `VoiceWave` are removed from the public API and from the shadcn registry.
+  - `ChatMessagePart` is reduced to `'text' | 'process'`. Reasoning and tool steps belong in one `process` part rendered by `ProcessTimeline`, and sources are no longer a part type. `ChatMessage` loses `renderData`, `vote` / `onVoteChange`, `reasoningLabels`, `onRegenerate`, `onSpeak` and `speaking`; the process labels now use `processLabels`.
+  - `PromptComposer` no longer accepts `visibleModes`; its two mode chips are `think` and `web` (`ComposerModes.deepSearch` is gone), and `attachments` / `onAddAttachment` / `onRemoveAttachment` / `onVoiceTrigger` / `ComposerAttachment` / `compact` are removed. The `toolbar` slot remains available for one more control of your own, alongside the new declarative props.
+  - The optional `motet-ui/ai-sdk` adapter now exports only `toMotetParts`. `toToolCall`, `ToolKinds` / `ToolKindOptions` / `ToMotetPartsOptions` and the `mapData`, `toolKinds`, `thoughtFor` options are gone; the mapper returns text and process parts only.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `motet-ui/ai-sdk`'s `toMotetParts` accepts host-owned `rules`, so a host can express its content policy instead of writing a second mapper.
+  
+  - `rules.reasoning`, `rules.tool`, `rules.answer`, `rules.url` and `rules.duration` replace the adapter's default step labels, answer selection, URL normalization and metadata duration. `rules.tool` can also return citations from a tool's output; `rules.answer` picks one text index and turns earlier text into `note` steps.
+  - The adapter still owns assembly: one `process` part, one http(s)-only deduplicated `sources` part, validation of URLs and favicons, and the `done` status that `ChatMessage`'s `streaming` flag overrides. Without `rules` the output is unchanged.
+  - New exported types: `MotetPartRules`, `ToolPartMapping` and `ToMotetPartsOptions`.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`c719056`](https://github.com/rodson/motet-ui/commit/c71905664846b447acadda858e7858ef75f66512) Thanks [@rodson](https://github.com/rodson)! - Hosts can open document attachments from the shared chip.
+  
+  - `PromptComposer` gains `onOpenAttachment(id)` and `ChatMessage` gains `onOpenFile(part)`. With these props the chip's icon and name become an "Open" button, separate from the remove button; without them the chip looks and behaves as before.
+  - `AttachmentChip` now carries `data-mt-attachment-chip` so hosts and tests can find its root without relying on parent elements. Image thumbnails are unchanged and still open the built-in lightbox.
+  
+  Tests cover the callbacks, button separation and both renderers; en/zh prop tables are updated.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`18ba69b`](https://github.com/rodson/motet-ui/commit/18ba69bab8fddab27dc9ef156fa5ba1889a4d0b3) Thanks [@rodson](https://github.com/rodson)! - Clicking an image attachment thumbnail opens a full-size preview.
+  
+  - `AttachmentThumbnail` (shared by `PromptComposer` and `ChatMessage`) now wraps the thumbnail in a "Preview" + file name button. It opens a portalled lightbox with the same local `data:image/*` URL, the file name and a "Close preview" button.
+  - The preview is an `aria-modal` dialog with a focus trap and theme inheritance: Escape, a backdrop click or the close button dismiss it and focus returns to the thumbnail. Remote URLs are still never loaded; a thumbnail that failed to decode stays a non-interactive icon.
+  
+  Tests cover opening, Escape, the close button and the message integration; en/zh docs are updated.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`18ba69b`](https://github.com/rodson/motet-ui/commit/18ba69bab8fddab27dc9ef156fa5ba1889a4d0b3) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` attachment chips show only the file name, with a width cap.
+  
+  - Each chip is capped at 240px. Long names are truncated with `min-w-0` + `truncate`, and the full name is available in `title` (and stays in the DOM for screen readers).
+  - The chips no longer render the formatted size or the media-type badge. `ComposerAttachment.size` and `mediaType` remain optional fields in the data type for hosts that use them, so this is not a breaking data change; the internal size formatter is gone.
+  
+  Tests cover the cap, the truncation classes, `title`, and the absence of size and media type; en/zh docs and prop tables are updated.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`18ba69b`](https://github.com/rodson/motet-ui/commit/18ba69bab8fddab27dc9ef156fa5ba1889a4d0b3) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` shows image attachments as thumbnails and gives document chips a coloured type icon.
+  
+  - `ComposerAttachment` gains an optional `url`. Only `data:image/*` URLs are ever put into an `<img src>`; anything else falls back to a text chip, so a host cannot trigger a remote load. Image attachments with such a URL render as 64px rounded thumbnails in a row above the rest, each with its own remove button.
+  - The remaining attachments render as chips below, with an `aria-hidden` type icon carrying `data-mt-file-kind` (`pdf`, `sheet`, `doc`, `image`, `generic`) inferred from `mediaType` and the filename extension. New `--mt-file-*` tokens colour the icons in both themes; the chips keep their 240px cap, truncation and `title`, and still show no size or media-type text. A thumbnail whose data URL fails to load falls back to an image icon instead of rendering broken alt text. The chips are outlined transparent rows with a hover-only tint, so the attachment area has no filled grey pills.
+  
+  New `attachmentKind` helper with unit tests, composer tests for thumbnails, colours, URL safety and removal, plus en/zh docs, prop tables, theming token tables and design tokens.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`468c284`](https://github.com/rodson/motet-ui/commit/468c2847019f1624fce1ec8426589ec4bf5e84fb) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` renders attachments from props, and `ChatMessage` renders `file` parts.
+  
+  - `PromptComposer` gains `attachments`, `onAttach`, `onRemoveAttachment` and `accept`. When both `attachments` and `onAttach` are given it renders the paperclip button, the hidden `<input type="file" multiple>` and the attachment chip row; remove buttons appear only with `onRemoveAttachment`. The host owns the `ComposerAttachment[]` list and reads the files itself. With none of these props the composer looks as before.
+  - `ChatMessagePart` gains `{ type: 'file', mediaType, filename?, url? }`. `ChatMessage` draws a file icon, the filename (or `mediaType` when absent) and a type badge for assistant and user messages alike, and never loads `url` — no `<img>` or `<a>` is rendered.
+  - The optional `motet-ui/ai-sdk` adapter maps AI SDK `file` parts to `file` parts, placed before the `process`, `text` and `sources` parts.
+  
+  New exported type: `ComposerAttachment`.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` gets a host-owned `canSubmit` gate.
+  
+  - `canSubmit={false}` disables the Send button and makes Enter a no-op on top of the existing blank-text and streaming guards. Defaults to `true`, so existing hosts are unchanged.
+  - The text field, mode chips and model picker stay usable while submission is vetoed, so a host can express "no model selected yet" or "configuration missing" without freezing its own composer.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`18ba69b`](https://github.com/rodson/motet-ui/commit/18ba69bab8fddab27dc9ef156fa5ba1889a4d0b3) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` orders its bottom row content-first, using spacing alone.
+  
+  - The controls now render as attachment, model picker, mode chips, then `toolbar`. Groups are separated by a wider gap while chips inside their group keep the tighter gap. There are no dividers and no extra labels, so the attach button stays icon-only and the row gains no new visual elements.
+  - Tests cover the icon-only attach button, the absence of dividers, the gap hierarchy and the group order. en/zh docs are updated.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` can render its mode chips and model picker from props.
+  
+  - `disabledModes` is back on `PromptComposer` (0.5.0's `PromptComposer` had it too); it disables one of the `think` / `web` chips (native `disabled`, no toggle reported) without clearing a mode that is already on. `models` and `onModelChange` render a `ModelSelector` beside the chips, controlled when `model` is passed. The built-in picker is compact and shows names only; when no option can be chosen it disables itself and closes an open menu, so no choice can fire `onChange`.
+  - `models={[]}` shows a disabled `noModelsLabel` button (default "No models configured", localizable) instead of an empty menu. A host encodes its loading state by passing disabled options, so no loading prop is needed.
+  - `toolbar` is still an optional slot for a control the props do not cover. The component makes no requests and knows nothing about API keys: the host owns the model list, which options are disabled, and what a selected id means.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - Remove `modelSelectorProps`; the built-in composer picker and `ModelSelector` now derive their state from the options.
+  
+  - `PromptComposer` no longer exposes `modelSelectorProps`. Its built-in picker is always `compact` with `itemLayout="name-only"`, matching the mode chips.
+  - `ModelSelector` disables its trigger when a non-empty `models` list has no enabled option, and closes an already-open menu when that happens. Hosts encode loading/unavailable state in `disabled` options rather than passing a separate flag.
+  - `ModelSelector` used on its own keeps `compact = false` and `itemLayout = 'detailed'` as its defaults.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `SlideOverDrawer` can anchor to either edge and render a headerless panel.
+  
+  - `side` anchors the panel and its backdrop to the left or right edge; the panel border follows the same side. Defaults to `right`, so existing drawers are unchanged.
+  - `hideHeader` removes the built-in title row, close button and body padding, leaving the host's content to fill the panel. `title` is still required and becomes the dialog's `aria-label`, so focus trapping and Escape keep working; the host supplies its own close control or relies on Escape and the backdrop.
+  - `backdropClassName` merges extra classes into the portalled backdrop, so a responsive drawer can hide its backdrop and panel together.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`18ba69b`](https://github.com/rodson/motet-ui/commit/18ba69bab8fddab27dc9ef156fa5ba1889a4d0b3) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` file parts now use the composer's attachment chips and image previews, grouped into an image row and a document row.
+  
+  - New internal `AttachmentChip` component, shared by `PromptComposer`'s document row and `ChatMessage`'s `file` part: outlined transparent row, coloured type icon (`data-mt-file-kind`), name capped at 240px with truncation and `title`, optional remove button, hover-only tint. The old `file` part's `mediaType` text badge is gone, so long MIME types no longer stretch a message row.
+  - `attachmentKind` also recognises `text/csv` as a sheet even without a `.csv` extension, so a `file` part with no filename gets the green sheet icon.
+  - `ChatMessage` uses the same `AttachmentChip` and `AttachmentThumbnail` internals as the composer. A `file` part with a local `data:image/*` `url` becomes a 64px thumbnail; a user message puts the image previews in one row and the document chips in the next, both right-aligned. Remote URLs are still never loaded and no `<a>` is rendered for a file part.
+  
+  Tests cover the shared chip and thumbnail, both renderers and the CSV kind; en/zh docs and prop tables are updated.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`c719056`](https://github.com/rodson/motet-ui/commit/c71905664846b447acadda858e7858ef75f66512) Thanks [@rodson](https://github.com/rodson)! - New `FilePreviewPane` component for tabbed attachment previews, in the library's component style.
+  
+  - Exported from `motet-ui/ai` (and the root). The host owns `tabs`, `activeId`, selection/close callbacks and placement; the pane owns the `tablist`/`tabpanel` semantics, roving-index keyboard behaviour (matching `Tabs`), `--mt-*` styling, focus rings and localizable labels.
+  - Viewers: PDFs in an iframe, images contained, text decoded from the data URL, and a placeholder for unsupported types. Only local `data:` URLs may reach an `<iframe src>` or `<img src>`.
+  - `lib/file-kind` gains `previewKind`, `isLocalDataUrl` and `decodeDataText`, shared with the pane. Tab close buttons are revealed on hover or focus rather than always visible; `onCloseAll` remains optional for hosts that want an in-pane dismiss button.
+  
+  Includes unit tests, en/zh docs pages, prop tables, a live preview, registry entry, manifest/coverage updates and docs tests.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`4a19a92`](https://github.com/rodson/motet-ui/commit/4a19a92353e4ce4a4189987c38ade598f317de5d) Thanks [@rodson](https://github.com/rodson)! - Add an injectable `renderPreview` viewer to `FilePreviewPane` and export `PreviewKind` from `motet-ui/ai`.
+  
+  - Called after the local `data:` URL check and before the built-in viewers, with `(file, kind)`; a returned node becomes the tabpanel body and `null` / `undefined` falls back to the built-in PDF, image and text viewers and the `unsupportedLabel` placeholder. Hosts can supply their own viewers for otherwise unsupported types without the library taking on parser dependencies.
+  - Custom bodies own their loading states, caching and accessible semantics; remote URLs are still never handed to a viewer.
+  
+  Includes unit tests, en/zh docs pages, prop tables, an updated live preview, and the regenerated registry entry.
+
+- [`2ac056a`](https://github.com/rodson/motet-ui/commit/2ac056af2630a396ea8b2fe79ecd83580d808557) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` now renders assistant text as Markdown by default.
+  
+  - Assistant text parts are parsed as Markdown with GFM (tables, task lists, strikethrough, autolinks) by a built-in renderer: `react-markdown` and `remark-gfm` ship as dependencies of `motet-ui`, so nothing has to be installed or wired up. Fenced code is handed to `CodeBlock`, raw HTML is not parsed, and links open in the same tab.
+  - Single newlines are kept by CSS, so a model that writes one line per thought does not lose its line breaks.
+  - User messages stay plain text with their line breaks; nothing in a user turn is formatted.
+  - `renderText` still takes over both roles. Hosts that already pass it see no change; to get the old plain text back, return it yourself, for example `renderText={(part) => <span className="whitespace-pre-line">{part.text}</span>}`.
+  - Images are not rendered (`![alt](url)` draws nothing, alt text included), so a reply cannot make the browser fetch a URL it names. Pass `renderText` if you want images. This keeps the library free of the network requests a remote image would cause.
+  - Copy still copies the original Markdown source. While a reply streams, the cursor sits inline after a final paragraph or heading and on the line below a list, table or code block.
+  - The CommonJS entry (`require('motet-ui')`, `require('motet-ui/ai')`) now needs Node 22.12 or newer: `react-markdown` and `remark-gfm` are ESM-only, and older Node cannot `require()` them. ESM builds are unaffected.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`711984f`](https://github.com/rodson/motet-ui/commit/711984f27bd650dabae19055f2930143d5899d9d) Thanks [@rodson](https://github.com/rodson)! - Give presentations their own attachment icon family instead of reusing the blue document colour.
+  
+  - `AttachmentKind` gains `presentation`: `.ppt` / `.pptx` and `presentation` media types now map to it, with `doc` keeping Word/text files. `previewKind` is unchanged.
+  - New `--mt-file-presentation` token in both themes (orange on Obsidian, deeper orange on Paper); `AttachmentChip` uses lucide's `Presentation` icon and `data-mt-file-kind="presentation"`.
+  
+  Includes unit tests and en/zh theming and composer docs.
+
+- [`b2d17c1`](https://github.com/rodson/motet-ui/commit/b2d17c181eab86ee643a1a39f839bd29794a8d0e) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` no longer renders a default avatar glyph; pass `avatar` to show one. `ProcessTimeline` now reports only the duration in its done label ("Worked for 47s") and shows "Done" when the duration is unknown, instead of counting steps. `formatDoneLabel` still works and the running spinner is unchanged.
+
+- [`48fdbb8`](https://github.com/rodson/motet-ui/commit/48fdbb893a5012defc979ae22c6a7e41c88b421f) Thanks [@rodson](https://github.com/rodson)! - Add `disabled` to `SelectOption` so a host can show an unavailable choice without letting the reader pick it.
+  
+  - A disabled option stays in the listbox with `aria-disabled`, is dimmed, and is skipped by Arrow keys, Home/End and hover; clicks and Enter/Space cannot choose it.
+  - When the menu opens the highlight starts on the selected option if it is enabled, otherwise the first enabled option. With every option disabled there is no `aria-activedescendant` and nothing can be chosen.
+  - Useful for host-owned model pickers where some models have no API key configured.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`4689a77`](https://github.com/rodson/motet-ui/commit/4689a77cfe9fb2cdcca6498425cc2eb53bc34b19) Thanks [@rodson](https://github.com/rodson)! - `ProcessTimeline` gains a declarative `skill` step kind for loading skills: a book icon and the same status dot, badge and colours as other tool rows.
+  
+  - `ProcessStepKind` adds `skill`. Its icon is `BookOpen` (`data-mt-tool-icon="skill"`) in the shared bare icon style: the same `--mt-text-tertiary` colour as every other kind, and the danger colour for an `error` step. The badge chip keeps `--mt-bg-subtle` / `--mt-text-secondary`, and the row keeps `data-mt-tool-call` / `data-mt-tool-status`.
+  - Every row now carries `data-mt-step-kind`, a generic styling hook for any kind. No new tokens or CSS are added.
+  
+  Hosts own the content: `motet-ui/ai-sdk`'s `rules.tool` can set `kind: 'skill'` on the steps it returns, alongside the existing `badge` / `meta` / `sections` fields. The adapter's default mapping is unchanged, and steps without the new kind keep their existing appearance.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` renders an interactive citation popover from a `sources` part.
+  
+  - `ChatMessagePart` gains `{ type: 'sources'; sources: CitationSource[] }`, with `CitationSource = { id, title, url, favicon?, domain? }` exported from `motet-ui/ai`. An assistant message with sources shows an "N sources" trigger with a stacked favicon preview and a portalled, scrollable panel of titled links and domains. Escape closes it and returns focus to the trigger; an outside click or focus leaving the popover closes it without stealing focus; `streaming` holds it back. Opening it focuses the first source link.
+  - Only http(s) `url`s become links (`target="_blank"` + `rel="noreferrer noopener"`). A `favicon` is browser-loaded only when it is an http(s) URL, with `referrerPolicy="no-referrer"`; otherwise a domain-initial badge stands in. The library itself initiates no requests.
+  - The optional `motet-ui/ai-sdk` adapter now collects `source-url` parts into one deduplicated `sources` part, so hosts using the adapter get the citation UI without extra code.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - `useStickyScroll` can follow content changes on its own.
+  
+  - Pass `deps` (an array of values like `messages`, `status` and `error`) and the hook calls `follow()` whenever one changes by identity. Hosts no longer need their own `useLayoutEffect` just to keep a streamed thread pinned.
+  - It is a plain `follow()`, not a forced one: a reader who scrolled up stays where they are. `follow(true)` remains for a new turn. Without `deps` the hook's behavior is unchanged.
+
+- [`cc1be9c`](https://github.com/rodson/motet-ui/commit/cc1be9c7d41246edf432d77ce67bccd495dd8870) Thanks [@rodson](https://github.com/rodson)! - Add `useStickyScroll`, a hook that keeps a streamed chat thread pinned to the bottom.
+  
+  - Attach the returned `ref` to the scrollable container and call `follow()` when messages change. Only that container scrolls, never the page.
+  - It follows while the reader is within `threshold` (48px by default) of the bottom. Following pauses once they are further away and resumes when they scroll back within it. A scroll up of less than `threshold` still counts as following; pass `{ threshold }` to change the distance.
+  - `follow(true)` forces the container to the bottom, for the start of a new turn.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`4689a77`](https://github.com/rodson/motet-ui/commit/4689a77cfe9fb2cdcca6498425cc2eb53bc34b19) Thanks [@rodson](https://github.com/rodson)! - `ProcessTimeline` gains a dedicated tool-call row: a bare wrench icon, a status dot and an optional label.
+  
+  - `ProcessStepKind` adds `toolCall` (a wrench in the shared bare icon style, `data-mt-tool-icon` / `data-mt-tool-call` hooks and a `data-mt-tool-status` dot in the success/danger token). `tool` keeps the legacy code icon, so existing steps are unchanged.
+  - `ProcessStep.label` is now optional. A host that already supplies `badge` and `meta` can omit it and get one compact row instead of a redundant "Ran <name>".
+  - The default `motet-ui/ai-sdk` adapter maps unrecognized tool names to `toolCall`, so hosts without `rules.tool` get the new row too.
+  
+  Steps without the new kind keep their existing icons, labels and plain-text behaviour.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`4689a77`](https://github.com/rodson/motet-ui/commit/4689a77cfe9fb2cdcca6498425cc2eb53bc34b19) Thanks [@rodson](https://github.com/rodson)! - `ProcessTimeline` renders structured tool-call rows, so a host can show a compact tool name, an argument preview and labelled input/result/error sections instead of a wall of raw JSON.
+  
+  - `ProcessStep` gains `badge?: string` (a monospace chip before the label), `meta?: string` (a dim one-line preview after it) and `sections?: ProcessStepSection[]`. `ProcessStepSection` is `{ label, text, tone?: 'default' | 'error' }` and is exported from `motet-ui/ai`.
+  - A step with `sections` or `detail` is a disclosure button. The body priority is `renderDetail` → `sections` → plain-text `detail`; `renderDetail` is called for every expandable step, and the plain-text colour/whitespace applies only to the plain-text fallback. `badge`, `meta` and section text are clipped to bounded lengths.
+  - `ChatMessage` forwards the new fields through its existing `process` part and still owns `renderStepDetail`. Steps without the new fields keep their existing plain-text behaviour.
+
+### Patch Changes
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`ba5ff4a`](https://github.com/rodson/motet-ui/commit/ba5ff4a9cdb6d2f15fadc78fcc4f9ec211b88767) Thanks [@rodson](https://github.com/rodson)! - Fix `FilePreviewPane` tab close buttons showing on the active tab after selection.
+  
+  - Selecting a tab or moving with the arrow keys focuses it, and `group-focus-within:opacity-100` kept the × visible without any hover. Drop that variant: the button now appears on tab hover (`group-hover`) or its own keyboard focus (`focus-visible`).
+  - Add `pointer-coarse:opacity-100!` so touch screens, which cannot hover, keep a visible close button after removing focus-within. The important modifier is needed because a host's `.opacity-0` utility outranks library environment variants in `components.motet`.
+  
+  Includes a unit test and en/zh docs and prop-table updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`9e25aba`](https://github.com/rodson/motet-ui/commit/9e25aba474803c246c41d2db782329f99c3b1403) Thanks [@rodson](https://github.com/rodson)! - Make `FilePreviewPane` tab close buttons large enough to read and hit on desktop.
+  
+  - The × grows from 10px to 16px and its hit area from 12px to 24px on every pointer type, so the touch-only 24px fallback is no longer a special case. The label's hover/focus padding reserve grows from 16px to 28px to match the 24px button inset by 2px, so the larger × still never covers the name.
+  - Hover-only reveal, instant fade-out, roving keyboard behaviour and `Close <name>` semantics are unchanged.
+  
+  Includes a unit test and en/zh docs updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`d3151af`](https://github.com/rodson/motet-ui/commit/d3151afdc8c01252335287d3d6aacea7896664b1) Thanks [@rodson](https://github.com/rodson)! - Give `FilePreviewPane` tabs visible extents in the library's own `Tabs` style.
+  
+  - Tabs now fill the 48px bar height, separated by `--mt-border-subtle` hairlines. Hover tints the whole tab with `--mt-bg-hover`; the active tab gets a `--mt-bg-elevated` fill and primary-colour label. No chip-like rounded blocks. (The later patch `file-preview-tab-icons.md` replaces this layout with gapped pills and removes the hairlines and underline.)
+  - The close button is now an absolute overlay inside its own tab, revealed on tab hover or its own keyboard focus, so it no longer consumes flex width, squeezes the filename to zero or spills over a neighbouring tab.
+  - Tabs still shrink proportionally without a scrollbar; long names ellipsize with the full name in `title`; roving-keyboard and close-button semantics are unchanged. Only `--mt-*` tokens are used.
+  
+  Includes a unit test and en/zh docs updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`d3151af`](https://github.com/rodson/motet-ui/commit/d3151afdc8c01252335287d3d6aacea7896664b1) Thanks [@rodson](https://github.com/rodson)! - Give every file a shape-distinct type icon in one consistent family and redesign `FilePreviewPane` tabs around it.
+  
+  - New shared `FileKindIcon` picks one of six `--mt-file-*` coloured markers from `attachmentKind`. All six use the same 14px lucide `File*` folded-corner outline with a type-specific glyph: `FileType` (PDF, red), `FileSpreadsheet` (green), `FileText` (blue), `FileChartColumn` (presentation, orange), `FileImage` (purple) or `File` (generic, grey). `AttachmentChip` (composer row and `ChatMessage` file parts) and the preview tabs use the same set, with `data-mt-file-kind` and `aria-hidden` intact.
+  - `FilePreviewPane` tabs are thin strips: an icon before the name, a rounded `--mt-bg-elevated` pill for the active tab, `--mt-bg-hover` on hover, a small gap between tabs and no hairline separators or underline. The close button stays an overlay inside its pill, but the label now reserves room for it on hover/focus (and touch pointers get a 24px target), so the × never covers the name. It fades in over 150ms and hides instantly on leave, matching the instant removal of the padding reserve. Tabs still shrink proportionally without a scrollbar, ellipsizing long names with the full name in `title`. Roving-keyboard and close-button semantics are unchanged.
+  
+  Includes unit tests and en/zh docs updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`d3151af`](https://github.com/rodson/motet-ui/commit/d3151afdc8c01252335287d3d6aacea7896664b1) Thanks [@rodson](https://github.com/rodson)! - Make `FilePreviewPane` tabs shrink instead of scrolling the tab bar.
+  
+  - Replace the tab bar's `overflow-x-auto` with `overflow-hidden`, so opening many files no longer produces a horizontal scrollbar.
+  - Tab wrappers and buttons get `min-w-0` and lose `shrink-0`; the name span keeps `max-w-[160px] truncate`, so tabs keep their natural width when there is room and shrink proportionally when crowded. The full name stays in the tab's `title`.
+  
+  Includes a unit test and en/zh docs updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - Align an assistant message's inner content on one left edge when no avatar is supplied.
+  
+  - `ProcessTimeline`'s header keeps its 6px focus/hover padding but cancels it with a negative margin, so "Worked for 7.2s · 4 steps" starts at the same x as the answer text.
+  - `ChatMessage`'s action bar pulls the Copy icon back by the same amount; the sources trigger and answer text already share the column edge.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`fcb0533`](https://github.com/rodson/motet-ui/commit/fcb0533a220b74ee49965f4e34f8e25ffb30cdef) Thanks [@rodson](https://github.com/rodson)! - Cap the height of an expanded `ProcessTimeline` step body so long reasoning or tool output scrolls instead of stretching the whole turn.
+  
+  - The detail region now uses `max-height: min(50vh, 320px)` with vertical scrolling. Short bodies look unchanged; custom bodies rendered through `renderDetail` get the same cap.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`23ab332`](https://github.com/rodson/motet-ui/commit/23ab3323684a2fffe55cbd9329cf9231191c925b) Thanks [@rodson](https://github.com/rodson)! - Left-align the content of `ChatMessage` user bubbles.
+  
+  - The bubble keeps its right-side position in the row, but `text-right` becomes `text-left` and the thumbnail row's `justify-end` becomes `justify-start`. Inline file references and text now wrap from one left edge instead of forming a ragged right-aligned stack.
+  - Inline formatting context, part order, `Open <name>` semantics and the bubble's rounded corner are unchanged.
+  
+  Includes a unit test and en/zh docs updates.
+
+- [#15](https://github.com/rodson/motet-ui/pull/15) [`d3151af`](https://github.com/rodson/motet-ui/commit/d3151afdc8c01252335287d3d6aacea7896664b1) Thanks [@rodson](https://github.com/rodson)! - Render user messages with attachments as one bubble with inline file references.
+  
+  - `ChatMessage` user turns no longer split into a thumbnail row, a document-chip row and a separate text bubble. Local `data:image/*` previews sit in a row at the top of the existing user bubble, then document references and plain text flow together below, wrapping with the bubble.
+  - New internal `FileReference` is a subtle rounded chip (`--mt-bg-subtle`, `--mt-border-default`, `--mt-bg-active` on hover) with the shared 14px `File*` type icon and a `--mt-text-primary` filename. With `onOpenFile` the name is a button labelled "Open <name>"; without it, plain text. Icons are `aria-hidden` and carry `data-mt-file-kind`; no `<a>` is rendered and remote URLs are never loaded.
+  - Assistant `file` parts, the composer's attachment chips, the thumbnail lightbox, copying, streaming and part ordering are unchanged. Only `--mt-*` tokens are used.
+  
+  Includes unit tests and en/zh docs updates.
+
 ## 0.5.0
 
 ### Minor Changes

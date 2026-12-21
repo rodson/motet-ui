@@ -2,6 +2,43 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.6.0 — unreleased
+
+The AI surfaces are trimmed to the parts a host really needs and rebuilt around declarative, host-owned data. Several changes below are breaking relative to 0.5.0.
+
+### Added
+
+- `ChatMessage` gains `plan` and `artifact` parts: `ChatMessagePart` adds `{ type: 'plan', steps: PlanStep[] }` and `{ type: 'artifact', artifacts: ArtifactFile[] }`, with `PlanStep` and `ArtifactFile` exported from `motet-ui/ai`. `onOpenArtifact` and `onDownloadArtifact` report an artifact's file as "Open" and "Download" buttons; the library never loads a URL or implements a download. `motet-ui/ai-sdk`'s `ToolPartMapping` adds `parts` so `rules.tool` can declare these parts from a tool's output.
+- A `sources` part on `ChatMessage` renders an "N sources" trigger and a portalled, scrollable popover of titled links and domains. `CitationSource` is exported from `motet-ui/ai`; only http(s) URLs become links or favicons, an outside click or Escape closes the popover, and `streaming` holds it back.
+- Assistant text is Markdown (GFM) by default through `react-markdown` and `remark-gfm`, which ship as dependencies; fenced code uses `CodeBlock`, raw HTML and Markdown images are not parsed, and user messages stay plain text. `renderText` still takes over both roles, and Copy keeps the original Markdown source. The CommonJS entries now need Node 22.12 or newer; ESM builds are unaffected.
+- `FilePreviewPane`, exported from `motet-ui/ai`, shows tabbed attachment previews: the host owns `tabs`, `activeId`, selection/close callbacks and placement, while the pane owns `tablist` / `tabpanel` semantics, roving keyboard behaviour and `--mt-*` styling. Built-in viewers handle PDFs, images and text from local `data:` URLs only.
+- `renderPreview` on `FilePreviewPane` injects a host-owned viewer for `(file, kind)`; returning nothing falls back to the built-in viewers and the `unsupportedLabel` placeholder. `PreviewKind` is exported from `motet-ui/ai`, and custom bodies own their loading state and accessibility.
+- `PromptComposer` renders attachments from props with `attachments`, `onAttach`, `onRemoveAttachment` and `accept`, and `ChatMessage` renders `{ type: 'file' }` parts. `ComposerAttachment` is exported; only local `data:image/*` URLs ever reach an `<img>`, and no `<a>` is rendered for a file part.
+- Shared `AttachmentChip` and `AttachmentThumbnail` internals give composer rows and message `file` parts one look: image thumbnails, document chips with a coloured type icon, a 240px name cap with `title`, and an `aria-modal` lightbox with a focus trap. `onOpenAttachment(id)` and `onOpenFile(part)` turn a chip's icon and name into an "Open" button, separate from remove.
+- User messages with attachments now render as one bubble: local image previews sit at the top, then `FileReference` chips and plain text wrap together. Assistant `file` parts, the thumbnail lightbox, copying and part ordering are unchanged.
+- `attachmentKind` gains a `presentation` kind with an orange `--mt-file-presentation` token and a `FileChartColumn` marker; a shared `FileKindIcon` gives PDFs, sheets, documents, presentations, images and generic files shape-distinct `--mt-file-*` coloured icons in both chips and preview tabs.
+- `PromptComposer` gets host-owned controls: `canSubmit` vetoes submission while leaving the field and chips usable, `disabledModes` disables one of the `think` / `web` chips, `models` / `model` / `onModelChange` render a compact picker, and `noModelsLabel` localizes the empty state. `toolbar` stays available, and the bottom row orders attachment, picker, chips then toolbar with gaps alone.
+- `SlideOverDrawer` gains `side` (left or right edge, default `right`), `hideHeader` (the host's content fills the panel while `title` becomes its `aria-label`) and `backdropClassName`. Focus trapping and Escape keep working.
+- `useStickyScroll` keeps a streamed thread pinned to the bottom within a 48px `threshold`; `follow(true)` forces the bottom for a new turn, and `deps` calls `follow()` when values change without overriding a reader who scrolled up.
+- `motet-ui/ai-sdk`'s `toMotetParts` accepts host-owned `rules`: `rules.reasoning`, `rules.tool`, `rules.answer`, `rules.url` and `rules.duration` replace the adapter's default labels, answer selection, URL normalization and metadata duration. `MotetPartRules`, `ToolPartMapping` and `ToMotetPartsOptions` are exported; the adapter still owns assembly, URL validation and deduplication, and `rules.tool` can also return citations.
+- `ProcessTimeline` gains structured tool-call rows: `ProcessStep` adds `badge`, `meta` and `sections?: ProcessStepSection[]`, and `label` becomes optional. The body priority is `renderDetail`, then `sections`, then plain-text `detail`; `ProcessStepKind` adds `toolCall` and `skill`, and every row carries `data-mt-step-kind`.
+- `SelectOption.disabled` shows an unavailable choice without letting the reader pick it: it stays in the listbox with `aria-disabled`, is skipped by keyboard navigation, and moves the opening highlight to the first enabled option.
+- `ModelSelector` disables its trigger when a non-empty `models` list has no enabled option and closes an open menu; used on its own it keeps `compact = false` and `itemLayout = 'detailed'` as defaults.
+- `ChatMessage` no longer renders a default avatar glyph; pass `avatar` to show one. `ProcessTimeline`'s done label reports only the duration ("Worked for 47s") and shows "Done" when it is unknown, instead of counting steps; `formatDoneLabel` still works.
+
+### Removed
+
+- `CommandPalette`, `SourceCitations`, `InlineCitation`, `StreamingText`, `ThinkingAccordion`, `ToolCallCard` and `VoiceWave` are removed from the public API and from the shadcn registry.
+- Reasoning and tool steps are no longer separate part types: they belong in one `process` part rendered by `ProcessTimeline`. `ChatMessage` loses `renderData`, `vote` / `onVoteChange`, `reasoningLabels`, `onRegenerate`, `onSpeak` and `speaking`; the process labels now use `processLabels`.
+- `PromptComposer` loses `visibleModes`, `modelSelectorProps`, `compact`, `onAddAttachment`, `onVoiceTrigger` and `ComposerModes.deepSearch`; its two mode chips are `think` and `web`, and the built-in picker is always compact with names only.
+- The optional `motet-ui/ai-sdk` adapter now exports only `toMotetParts` (plus its types). `toToolCall`, `ToolKinds` / `ToolKindOptions` and the `mapData`, `toolKinds`, `thoughtFor` options are gone.
+
+### Fixed
+
+- `FilePreviewPane` tabs shrink proportionally instead of scrolling the tab bar, ellipsize long names with the full name in `title`, and show a rounded active pill with `--mt-bg-hover` on hover and no hairline separators.
+- `FilePreviewPane` tab close buttons now appear on tab hover or their own keyboard focus (with a visible touch-pointer fallback), grow to a 24px hit area with a 16px ×, and reserve label padding so they never cover the name.
+- Assistant message content aligns on one left edge when no avatar is supplied, user bubble content is left-aligned while the bubble stays on the right, and an expanded `ProcessTimeline` step body scrolls at `min(50vh, 320px)` instead of stretching the turn.
+
 ## 0.5.0 — 2026-12-15
 
 ### Added
