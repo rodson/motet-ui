@@ -353,6 +353,22 @@ describe('ai previews', () => {
       }
     })
 
+    it('shows the nested agent step and its children in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="agent"]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-step-kind="agent"]')).not.toBeNull()
+        expect(
+          container.querySelector('[data-mt-step-kind="agent"] [data-mt-step-kind="search"]'),
+        ).not.toBeNull()
+        expect(screen.getByText(zh ? '子代理' : 'subagent')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
     it('uses the Chinese labels under zh', () => {
       render(<Zh><previews.ProcessTimelineDemo /></Zh>)
       expect(screen.getByRole('button', { name: /正在处理…/ })).toBeInTheDocument()

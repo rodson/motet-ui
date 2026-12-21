@@ -650,6 +650,13 @@ export function ProcessTimelineDemo() {
           id: '7', kind: 'skill', badge: 'workspace-summary',
           sections: [{ label: 'Instructions', text: '1. Call listFiles() first.\n2. Report paths.' }],
         },
+        {
+          id: '8', kind: 'agent', label: 'Researcher', badge: 'subagent', meta: '2 steps',
+          children: [
+            { id: '8-1', kind: 'search', label: 'Searched the web: motet-ui nested' },
+            { id: '8-2', kind: 'toolCall', badge: 'readFile', meta: 'package.json' },
+          ],
+        },
       ],
       finish: 'Finish',
       again: 'Run again',
@@ -674,6 +681,13 @@ export function ProcessTimelineDemo() {
         {
           id: '7', kind: 'skill', badge: 'workspace-summary',
           sections: [{ label: 'Instructions', text: '1. 先调用 listFiles()。\n2. 按路径汇报。' }],
+        },
+        {
+          id: '8', kind: 'agent', label: '研究员', badge: '子代理', meta: '2 个步骤',
+          children: [
+            { id: '8-1', kind: 'search', label: '已搜索网页：motet-ui 嵌套' },
+            { id: '8-2', kind: 'toolCall', badge: 'readFile', meta: 'package.json' },
+          ],
         },
       ],
       finish: '完成',

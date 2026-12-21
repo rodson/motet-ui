@@ -35,14 +35,15 @@ import { ProcessTimeline } from 'motet-ui/ai'
 />
 ```
 
-Each step is `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`:
+Each step is `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`:
 
-- `kind` picks the icon: `thinking`, `search`, `open`, `command`, `toolCall` (a bare wrench with a status dot), `skill` (a book in the same bare icon style, with a status dot) or `tool` (the legacy code icon). `note` is plain text between steps, with no icon and no guide line.
+- `kind` picks the icon: `thinking`, `search`, `open`, `command`, `toolCall` (a bare wrench with a status dot), `skill` (a book in the same bare icon style, with a status dot), `agent` (a bot in the same bare icon style, with a status dot, for a subagent row) or `tool` (the legacy code icon). `note` is plain text between steps, with no icon and no guide line.
 - `label` is optional: when `badge` and `meta` already say what happened, omit it so the row stays compact. If present it is one line, cut with an ellipsis when too long. A `note` wraps instead.
 - `badge` is a small monospace chip before the label (a tool name), and `meta` is a dim, one-line preview after it (arguments). Row text is truncated.
 - `sections` is an array of `{ label, text, tone? }`: the expanded body shows one labelled monospace block per section, clipped to a bounded length; `tone: 'error'` uses the danger colour.
 - `detail` is the plain-text body. A row is a disclosure button when it has `sections` or a `detail`, and is not clickable with neither.
 - `status` is `running`, `done` (the default) or `error`. A running row shows a spinner in place of its icon and is marked `aria-busy`; an error row's icon is red.
+- `children` is an array of steps drawn beneath the row as a nested ordered list, for example what a subagent did. Nesting stops after `MAX_STEP_DEPTH` (4) levels below the top-level steps. Children do not make a row expandable.
 
 `durationSeconds` is required but may be `null`. With a number the done label reads "Worked for 47s" (one decimal for non-integers: "4.6s"); with `null` it reads "Done", because an unknown duration should not be shown as a time. The label no longer counts steps.
 
@@ -59,6 +60,32 @@ To change the wording, for example in another language, pass `runningLabel` and 
   }
 />
 ```
+
+## Nested steps [#nested-steps]
+
+Give a step `children` to show another process timeline nested underneath it — for example what a subagent did. An `agent` row draws the bare bot icon (`data-mt-tool-icon="agent"`) and reuses the tool-call row's status dot, badge, `meta` and `sections`:
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={12}
+  steps={[
+    {
+      id: 'researcher',
+      kind: 'agent',
+      label: 'Researcher',
+      badge: 'subagent',
+      meta: '2 steps',
+      children: [
+        { id: 'search', kind: 'search', label: 'Searched the web: motet-ui' },
+        { id: 'read', kind: 'toolCall', badge: 'readFile', meta: 'package.json' },
+      ],
+    },
+  ]}
+/>
+```
+
+Children render recursively up to `MAX_STEP_DEPTH` levels below the top-level steps (`MAX_STEP_DEPTH` defaults to 4 and is exported from `motet-ui/ai`). Anything deeper is skipped, so a deep chain or a self-referencing `children` array never overflows the stack. Each nested row still owns its own body: `renderDetail` wins over `sections`, which win over plain `detail`.
 
 ## Custom step bodies [#custom-bodies]
 
@@ -88,7 +115,7 @@ Returning `null` or `undefined` keeps the `sections` body, or the plain-text `de
 ## Accessibility [#accessibility]
 
 - The header is a native `<button>` with `aria-expanded` and `aria-controls`, so Enter and Space toggle it.
-- The open body is a `role="region"` labelled by the header button. The steps are an ordered list.
+- The open body is a `role="region"` labelled by the header button. The steps are an ordered list, and nested `children` are an ordered list inside the parent item.
 - A step with a `detail` or `sections` is a `<button>` with `aria-expanded` and `aria-controls`, and its body is a `role="region"` labelled by it. Steps without either are plain text.
 - The icons are `aria-hidden`. A running step is marked `aria-busy`, and the running header says so in text. The shimmer on the running label is decoration only.
 - There is no live region: when `status` changes from `running` to `done` the new label is not announced.
@@ -99,4 +126,5 @@ Returning `null` or `undefined` keeps the `sections` body, or the plain-text `de
 - The steps are mounted only while the block is open.
 - With no steps it renders nothing.
 - `renderDetail` is called only for expandable steps; when it returns a node, the body's whitespace and colour are the renderer's to choose.
-- Each row carries `data-mt-step-kind` (its `kind`), and tool-like rows also carry `data-mt-tool-call`; the icon carries `data-mt-tool-icon`. A `skill` row uses the same token-driven colours as every other row, so it follows both themes.
+- Each row carries `data-mt-step-kind` (its `kind`), and tool-like rows (`toolCall`, `skill`, `agent`) also carry `data-mt-tool-call`; the icon carries `data-mt-tool-icon`. An `agent` row uses the same token-driven colours as every other row, so it follows both themes.
+- Nesting is cut off after `MAX_STEP_DEPTH` (4) levels below the top-level steps; deeper `children` are not rendered.

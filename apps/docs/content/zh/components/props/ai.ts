@@ -60,7 +60,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` 显示闪动的标签并保持展开；`done` 显示完成后的标签并收起过程块，读者手动切换过则保持原样。' },
     { name: 'durationSeconds', type: 'number | null', required: true, description: '完成标签使用的耗时（秒）。`null` 表示未知，此时标签不带时间。' },
-    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`：`badge` 是等宽徽章，`meta` 是一行预览，`sections` 是带标签的 `{ label, text, tone? }` 文本块。`kind` 取 `thinking`、`search`、`open`、`command`、`toolCall`、`skill`、`tool` 或 `note`；`toolCall` 带与其他 kind 相同的裸扳手图标与状态点，`skill` 则带共样的裸书本图标与状态点；`status` 取 `running`、`done` 或 `error`。' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`：`badge` 是等宽徽章，`meta` 是一行预览，`sections` 是带标签的 `{ label, text, tone? }` 文本块，`children` 是最多递归渲染 `MAX_STEP_DEPTH`（4）层的嵌套步骤。`kind` 取 `thinking`、`search`、`open`、`command`、`toolCall`、`skill`、`agent`、`tool` 或 `note`；`toolCall` 带与其他 kind 相同的裸扳手图标与状态点，`skill` 带共样的裸书本图标，`agent` 带共样的裸机器人图标，二者都有同样的状态点；`status` 取 `running`、`done` 或 `error`。' },
     { name: 'open', type: 'boolean', description: '步骤是否展开，用于受控模式。' },
     { name: 'defaultOpen', type: 'boolean', description: '非受控模式下的初始状态。`status` 为 `running` 时展开，为 `done` 时收起。' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },

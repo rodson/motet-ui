@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Brain, ChevronDown, ChevronRight, Code2, Globe, Loader2, Search, Terminal, Wrench } from 'lucide-react'
+import { BookOpen, Bot, Brain, ChevronDown, ChevronRight, Code2, Globe, Loader2, Search, Terminal, Wrench } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -13,8 +13,11 @@ import {
 import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
-export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'toolCall' | 'skill' | 'tool' | 'note'
+export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
 export type ProcessStepStatus = 'running' | 'done' | 'error'
+
+/** Nesting levels of `ProcessStep.children` rendered below the top-level steps. */
+export const MAX_STEP_DEPTH = 4
 
 /** One labelled section revealed when a step is expanded. */
 export interface ProcessStepSection {
@@ -38,6 +41,11 @@ export interface ProcessStep {
   sections?: ProcessStepSection[]
   /** Defaults to `done`. */
   status?: ProcessStepStatus
+  /**
+   * Nested steps shown beneath this row, e.g. what a subagent did. Rendered
+   * recursively as an ordered list, capped at `MAX_STEP_DEPTH` levels.
+   */
+  children?: ProcessStep[]
 }
 
 export interface ProcessTimelineProps
@@ -82,14 +90,19 @@ function KindIcon({ kind, error }: { kind: Exclude<ProcessStepKind, 'note'>; err
   if (kind === 'skill') {
     return <BookOpen data-mt-tool-icon="skill" className={cls} aria-hidden="true" />
   }
+  if (kind === 'agent') {
+    return <Bot data-mt-tool-icon="agent" className={cls} aria-hidden="true" />
+  }
   return <Code2 className={cls} aria-hidden="true" />
 }
 
 function Row({
   step,
+  depth,
   renderDetail,
 }: {
   step: ProcessStep
+  depth: number
   renderDetail?: (step: ProcessStep) => ReactNode
 }) {
   const uid = useId()
@@ -98,17 +111,22 @@ function Row({
   const [open, setOpen] = useState(false)
   const status = step.status ?? 'done'
   const running = status === 'running'
+  const nested =
+    depth < MAX_STEP_DEPTH && (step.children?.length ?? 0) > 0 ? (
+      <StepList steps={step.children!} depth={depth + 1} renderDetail={renderDetail} />
+    ) : undefined
 
   // Narration between steps: plain text, no icon and no guide line.
   if (step.kind === 'note') {
     return (
       <li className="py-1">
         <p className="m-0 text-[13px] leading-relaxed text-[var(--mt-text-secondary)]">{step.label}</p>
+        {nested}
       </li>
     )
   }
 
-  const toolCall = step.kind === 'toolCall' || step.kind === 'skill'
+  const toolCall = step.kind === 'toolCall' || step.kind === 'skill' || step.kind === 'agent'
   const icon = running ? (
     <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />
   ) : (
@@ -223,7 +241,26 @@ function Row({
           )}
         </>
       )}
+      {nested}
     </li>
+  )
+}
+
+function StepList({
+  steps,
+  depth,
+  renderDetail,
+}: {
+  steps: ProcessStep[]
+  depth: number
+  renderDetail?: (step: ProcessStep) => ReactNode
+}) {
+  return (
+    <ol className="m-0 flex list-none flex-col p-0">
+      {steps.map((step, index) => (
+        <Row key={`${step.id}-${index}`} step={step} depth={depth} renderDetail={renderDetail} />
+      ))}
+    </ol>
   )
 }
 
@@ -309,11 +346,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
 
       {open && (
         <div id={regionId} role="region" aria-labelledby={buttonId} className="px-1.5">
-          <ol className="m-0 flex list-none flex-col p-0">
-            {steps.map((step) => (
-              <Row key={step.id} step={step} renderDetail={renderDetail} />
-            ))}
-          </ol>
+          <StepList steps={steps} depth={0} renderDetail={renderDetail} />
         </div>
       )}
     </div>

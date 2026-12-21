@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
-import { ProcessTimeline, type ProcessStep } from '@/components/ai/process-timeline'
+import { MAX_STEP_DEPTH as EXPORTED_MAX_STEP_DEPTH } from '@/ai'
+import { MAX_STEP_DEPTH, ProcessTimeline, type ProcessStep } from '@/components/ai/process-timeline'
 
 const steps: ProcessStep[] = [
   { id: 'a', kind: 'thinking', label: 'Thought: check the docs', detail: 'The docs say to pass parts.' },
@@ -474,6 +475,154 @@ describe('tool-call steps', () => {
   it('has no a11y violations', async () => {
     const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[toolCall]} defaultOpen />)
     fireEvent.click(screen.getByRole('button', { name: /sort/ }))
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('nested agent steps', () => {
+  const nested: ProcessStep[] = [
+    {
+      id: 'agent-1',
+      kind: 'agent',
+      label: 'Researcher',
+      badge: 'subagent',
+      meta: '2 steps',
+      children: [
+        { id: 'child-1', kind: 'search', label: 'Searched the web: motet-ui nested' },
+        {
+          id: 'child-2',
+          kind: 'toolCall',
+          badge: 'readFile',
+          meta: 'package.json',
+          children: [{ id: 'grandchild-1', kind: 'open', label: 'Opened a page: nested' }],
+        },
+      ],
+    },
+    { id: 'agent-2', kind: 'agent', label: 'Writer' },
+  ]
+
+  it('exports MAX_STEP_DEPTH from the ai entry', () => {
+    expect(MAX_STEP_DEPTH).toBe(4)
+    expect(EXPORTED_MAX_STEP_DEPTH).toBe(MAX_STEP_DEPTH)
+  })
+
+  it('renders nested steps of an agent row in order with their kinds', () => {
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={3} steps={nested} defaultOpen />,
+    )
+    const agentRows = container.querySelectorAll('[data-mt-step-kind="agent"]')
+    expect(agentRows).toHaveLength(2)
+    const nestedList = agentRows[0]!.querySelector('ol')
+    expect(nestedList).not.toBeNull()
+    const items = Array.from(nestedList!.children)
+    expect(items.map((item) => item.getAttribute('data-mt-step-kind'))).toEqual(['search', 'toolCall'])
+    expect(items[0]).toHaveTextContent('Searched the web: motet-ui nested')
+    expect(items[1]).toHaveTextContent('readFile')
+    const grandchild = items[1]!.querySelector('[data-mt-step-kind="open"]')
+    expect(grandchild).not.toBeNull()
+    expect(grandchild).toHaveTextContent('Opened a page: nested')
+  })
+
+  it('renders nested agent children without opening the parent row', () => {
+    render(<ProcessTimeline status="done" durationSeconds={3} steps={nested} defaultOpen />)
+    expect(screen.queryByRole('button', { name: /Researcher/ })).toBeNull()
+    expect(screen.getByText('Searched the web: motet-ui nested')).toBeInTheDocument()
+  })
+
+  it('stops recursing past MAX_STEP_DEPTH', () => {
+    const chain = (depth: number): ProcessStep => ({
+      id: `depth-${depth}`,
+      kind: 'agent',
+      label: `Level ${depth}`,
+      children: depth < MAX_STEP_DEPTH + 2 ? [chain(depth + 1)] : undefined,
+    })
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[chain(0)]} defaultOpen />,
+    )
+    for (let depth = 0; depth <= MAX_STEP_DEPTH; depth += 1) {
+      expect(screen.getByText(`Level ${depth}`)).toBeInTheDocument()
+    }
+    expect(screen.queryByText(`Level ${MAX_STEP_DEPTH + 1}`)).toBeNull()
+    expect(container.querySelectorAll('[data-mt-step-kind="agent"]')).toHaveLength(MAX_STEP_DEPTH + 1)
+  })
+
+  it('does not overflow on self-referencing children', () => {
+    const cyclic: ProcessStep = { id: 'loop', kind: 'agent', label: 'Loop' }
+    cyclic.children = [cyclic]
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[cyclic]} defaultOpen />,
+    )
+    expect(container.querySelectorAll('[data-mt-step-kind="agent"]')).toHaveLength(MAX_STEP_DEPTH + 1)
+    expect(screen.getAllByText('Loop')).toHaveLength(MAX_STEP_DEPTH + 1)
+  })
+
+  it('reuses the tool-call bare icon, badge and status dot for agent rows', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[
+          { id: 'a1', kind: 'agent', badge: 'researcher', meta: 'looked it up' },
+          { id: 'a2', kind: 'agent', badge: 'writer', status: 'error' },
+        ]}
+        defaultOpen
+      />,
+    )
+    const icons = container.querySelectorAll('[data-mt-tool-icon="agent"]')
+    expect(icons).toHaveLength(2)
+    expect(icons[0]).toHaveClass('text-[var(--mt-text-tertiary)]')
+    expect(icons[0]!.parentElement).not.toHaveClass('bg-[var(--mt-bg-subtle)]')
+    expect(icons[1]).toHaveClass('text-[var(--mt-status-danger)]')
+    expect(container.querySelectorAll('[data-mt-tool-call]')).toHaveLength(2)
+    expect(container.querySelector('[data-mt-tool-status="done"]')).toHaveClass('bg-[var(--mt-status-success)]')
+    expect(container.querySelector('[data-mt-tool-status="error"]')).toHaveClass('bg-[var(--mt-status-danger)]')
+    expect(screen.getByText('researcher')).toHaveClass('bg-[var(--mt-bg-subtle)]')
+    expect(screen.getByText('looked it up')).toBeInTheDocument()
+  })
+
+  it('prefers renderDetail over sections and detail on an agent step while keeping its children', () => {
+    const withBody: ProcessStep = {
+      id: 'agent-body',
+      kind: 'agent',
+      label: 'Researcher',
+      detail: 'PLAIN DETAIL',
+      sections: [{ label: 'Summary', text: 'SECTION BODY' }],
+      children: [{ id: 'kid', kind: 'thinking', label: 'Thought: child' }],
+    }
+    const { rerender } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[withBody]}
+        defaultOpen
+        renderDetail={() => <strong>custom body</strong>}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Researcher/ }))
+    const region = screen.getByRole('region', { name: /Researcher/ })
+    expect(within(region).getByText('custom body')).toBeInTheDocument()
+    expect(region).not.toHaveTextContent('SECTION BODY')
+    expect(region).not.toHaveTextContent('PLAIN DETAIL')
+    expect(screen.getByText('Thought: child')).toBeInTheDocument()
+
+    rerender(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[withBody]}
+        defaultOpen
+        renderDetail={() => null}
+      />,
+    )
+    const fallback = screen.getByRole('region', { name: /Researcher/ })
+    expect(fallback).toHaveTextContent('SECTION BODY')
+    expect(fallback).not.toHaveTextContent('PLAIN DETAIL')
+  })
+
+  it('has no a11y violations with nested steps', async () => {
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={3} steps={nested} defaultOpen />,
+    )
     expect(await axe(container)).toHaveNoViolations()
   })
 })
