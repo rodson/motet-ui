@@ -9,7 +9,7 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 - [Introduction](https://rodson.github.io/motet-ui/en/docs/): what ships in the three component groups and the two install routes.
 - [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): npm package setup, registry setup, the `@motet` registry namespace, SSR and sub-path imports.
 - [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/): scope, boundaries, trade-offs and when Motet is the wrong choice.
-- [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage` text and process parts, with tool and reasoning steps in one `ProcessTimeline`.
+- [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage` text, process, plan, artifact, interjection, file and sources parts, with tool, skill and nested `agent` steps in one `ProcessTimeline`.
 - [Theming](https://rodson.github.io/motet-ui/en/docs/theming/): Obsidian and Paper, the `--mt-*` tokens, and cascade-safe overrides.
 
 ## 中文文档
@@ -17,11 +17,11 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 - [简介](https://rodson.github.io/motet-ui/zh/docs/): 三组组件与两种安装方式。
 - [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/): npm 包与 registry 配置、`@motet` 注册表命名空间、服务端渲染和子路径导入。
 - [为什么选择 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/): 定位、边界与取舍，以及不适用场景。
-- [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的文本与过程 part，工具与推理步骤收进一个 `ProcessTimeline`。
+- [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的文本、过程、计划、产物、插话、文件与来源 part，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
 - [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
 
 ## Registry and packages
 
-- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 46 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
+- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 54 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
 - [npm: motet-ui](https://www.npmjs.com/package/motet-ui): install with `pnpm add motet-ui`, then `import 'motet-ui/styles.css'` once and render inside a `.motet` root or `MotetProvider`.
 - [shadcn CLI](https://ui.shadcn.com/docs/cli): install with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json`, or configure the `@motet` namespace and use `npx shadcn@latest add @motet/chat-message`.
