@@ -10,7 +10,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ChatMessage: [
     { name: 'id', type: 'string', required: true, description: '消息的标识，会作为 `data-message-id` 渲染在根元素上。' },
     { name: 'role', type: "'user' | 'assistant'", required: true, description: '用户消息是靠右的气泡，只显示其中的文本与文件分段；助手消息显示全部分段，并带复制操作；除非传入 `avatar`，否则不显示头像。' },
-    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }`、`{ type: \'process\', status, durationSeconds?, steps }`、`{ type: \'sources\', sources }`、`{ type: \'file\', mediaType, filename?, url? }`、`{ type: \'plan\', steps }` 或 `{ type: \'artifact\', artifacts }`。`process` 分段渲染成 `ProcessTimeline`；`file` 分段绘制与 composer 相同的彩色类型图标和截断文件名（缺省用 `mediaType`），本地 `data:image/*` 显示缩略图，远程 `url` 不加载；`plan` 分段渲染待办状态，`artifact` 分段渲染文件名、体积、纯文本 diff 与两个宿主回调。' },
+    { name: 'parts', type: 'ChatMessagePart[]', description: '消息正文：一个有序的分段列表，每段是 `{ type: \'text\', text }`、`{ type: \'process\', status, durationSeconds?, steps }`、`{ type: \'sources\', sources }`、`{ type: \'file\', mediaType, filename?, url? }`、`{ type: \'plan\', steps }` 或 `{ type: \'artifact\', artifacts }`。`process` 分段渲染成 `ProcessTimeline`；`file` 分段绘制与 composer 相同的彩色类型图标和截断文件名（缺省用 `mediaType`），本地 `data:image/*` 显示缩略图，远程 `url` 不加载；`plan` 分段渲染待办状态（每项可带一段有界纯文本 `assignee`，超过 64 个字符裁剪），`artifact` 分段渲染文件名、体积、纯文本 diff 与两个宿主回调。' },
     { name: 'content', type: 'string', description: '单个文本分段的简写。给了 `parts` 时会被忽略。' },
     { name: 'modelName', type: 'string', description: '显示在助手消息上方的名称。`timestamp` 只会与它一起显示。' },
     { name: 'timestamp', type: 'string', description: '显示在 `modelName` 旁的小号等宽文字。' },
@@ -60,7 +60,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` 显示闪动的标签并保持展开；`done` 显示完成后的标签并收起过程块，读者手动切换过则保持原样。' },
     { name: 'durationSeconds', type: 'number | null', required: true, description: '完成标签使用的耗时（秒）。`null` 表示未知，此时标签不带时间。' },
-    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`：`badge` 是等宽徽章，`meta` 是一行预览，`sections` 是带标签的 `{ label, text, tone? }` 文本块，`children` 是最多递归渲染 `MAX_STEP_DEPTH`（4）层的嵌套步骤。`kind` 取 `thinking`、`search`、`open`、`command`、`toolCall`、`skill`、`agent`、`tool` 或 `note`；`toolCall` 带与其他 kind 相同的裸扳手图标与状态点，`skill` 带共样的裸书本图标，`agent` 带共样的裸机器人图标，二者都有同样的状态点；`status` 取 `running`、`done` 或 `error`。' },
+    { name: 'steps', type: 'ProcessStep[]', required: true, description: '步骤，每项为 `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`：`badge` 是等宽徽章，`meta` 是一行预览，`sections` 是带标签的 `{ label, text, tone? }` 文本块，`children` 是最多递归渲染 `MAX_STEP_DEPTH`（4）层的嵌套步骤。`kind` 取 `thinking`、`search`、`open`、`command`、`toolCall`、`skill`、`agent`、`tool` 或 `note`；`toolCall` 带与其他 kind 相同的裸扳手图标与状态点，`skill` 带共样的裸书本图标，`agent` 带共样的裸机器人图标，二者都有同样的状态点；`status` 取 `running`、`done`、`error` 或 `waiting`——等待中的步骤保留中性状态点（`data-mt-tool-status="waiting"`）并显示可读文字“Waiting”，不绘制 approve/deny 控件。' },
     { name: 'open', type: 'boolean', description: '步骤是否展开，用于受控模式。' },
     { name: 'defaultOpen', type: 'boolean', description: '非受控模式下的初始状态。`status` 为 `running` 时展开，为 `done` 时收起。' },
     { name: 'onOpenChange', type: '(open: boolean) => void', description: '点击头部时调用。' },

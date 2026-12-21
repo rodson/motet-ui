@@ -197,8 +197,8 @@ export function PlanArtifactDemo() {
     {
       type: 'plan',
       steps: [
-        { id: '1', label: 'Read the input files', status: 'completed' },
-        { id: '2', label: 'Write the summary', status: 'in_progress' },
+        { id: '1', label: 'Read the input files', status: 'completed', assignee: 'researcher' },
+        { id: '2', label: 'Write the summary', status: 'in_progress', assignee: 'writer' },
         { id: '3', label: 'Check the diff', status: 'pending' },
       ],
     },

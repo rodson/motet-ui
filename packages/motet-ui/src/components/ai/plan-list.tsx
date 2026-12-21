@@ -8,6 +8,14 @@ export interface PlanStep {
   id: string
   label: string
   status: 'pending' | 'in_progress' | 'completed'
+  /** Owner shown as bounded plain text on the right of the row, e.g. a subagent name. */
+  assignee?: string
+}
+
+const MAX_ASSIGNEE_CHARS = 64
+
+function clipAssignee(text: string): string {
+  return text.length > MAX_ASSIGNEE_CHARS ? `${text.slice(0, MAX_ASSIGNEE_CHARS)}…` : text
 }
 
 export interface PlanListProps {
@@ -53,6 +61,14 @@ export function PlanList({ steps }: PlanListProps) {
             <span className={cn('min-w-0 flex-1', step.status === 'completed' ? 'text-[var(--mt-text-secondary)]' : 'text-[var(--mt-text-primary)]')}>
               {step.label}
             </span>
+            {step.assignee && (
+              <span
+                data-mt-plan-assignee
+                className="max-w-36 min-w-0 shrink truncate text-[11px] text-[var(--mt-text-tertiary)]"
+              >
+                {clipAssignee(step.assignee)}
+              </span>
+            )}
             <span className="shrink-0 text-[11px] text-[var(--mt-text-tertiary)]">
               {STATUS_LABEL[step.status]}
             </span>

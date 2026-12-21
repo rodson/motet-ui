@@ -626,3 +626,85 @@ describe('nested agent steps', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('waiting steps', () => {
+  const waiting: ProcessStep = { id: 'w', kind: 'toolCall', badge: 'deleteFile', status: 'waiting' }
+  const done: ProcessStep = { id: 'd', kind: 'toolCall', badge: 'readFile', status: 'done' }
+
+  it('uses a neutral status dot and readable Waiting text instead of success or danger', () => {
+    const { container } = render(
+      <ProcessTimeline status="running" durationSeconds={null} steps={[waiting]} defaultOpen />,
+    )
+    const dot = container.querySelector('[data-mt-tool-status="waiting"]')
+    expect(dot).not.toBeNull()
+    expect(dot).toHaveClass('bg-[var(--mt-text-tertiary)]')
+    expect(dot).not.toHaveClass('bg-[var(--mt-status-success)]')
+    expect(dot).not.toHaveClass('bg-[var(--mt-status-danger)]')
+    expect(screen.getByText('Waiting')).toBeInTheDocument()
+    const row = container.querySelector('[data-mt-step-kind="toolCall"]')!
+    expect(row).not.toHaveAttribute('aria-busy')
+    expect(row.querySelector('svg.animate-spin')).toBeNull()
+  })
+
+  it('keeps waiting and done rows distinct when they coexist', () => {
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[done, waiting]} defaultOpen />,
+    )
+    const rows = Array.from(container.querySelectorAll('[data-mt-step-kind="toolCall"]'))
+    expect(rows).toHaveLength(2)
+
+    const doneRow = rows[0]!
+    expect(doneRow.querySelector('[data-mt-tool-status="done"]')).toHaveClass(
+      'bg-[var(--mt-status-success)]',
+    )
+    expect(doneRow.querySelector('[data-mt-tool-status="waiting"]')).toBeNull()
+    expect(doneRow.textContent).not.toContain('Waiting')
+
+    const waitingRow = rows[1]!
+    const waitingDot = waitingRow.querySelector('[data-mt-tool-status="waiting"]')
+    expect(waitingDot).not.toBeNull()
+    expect(waitingDot).toHaveClass('bg-[var(--mt-text-tertiary)]')
+    expect(waitingDot).not.toHaveClass('bg-[var(--mt-status-success)]')
+    expect(waitingDot).not.toHaveClass('bg-[var(--mt-status-danger)]')
+    expect(waitingRow).toHaveTextContent('Waiting')
+    expect(waitingRow.querySelector('[data-mt-tool-status="done"]')).toBeNull()
+
+    expect(container.querySelectorAll('[data-mt-tool-status="done"]')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-mt-tool-status="waiting"]')).toHaveLength(1)
+  })
+
+  it('shows Waiting on an expandable row and keeps its body working', () => {
+    const withBody: ProcessStep = {
+      ...waiting,
+      sections: [{ label: 'Input', text: '{"path":"notes.md"}' }],
+    }
+    render(<ProcessTimeline status="running" durationSeconds={null} steps={[withBody]} defaultOpen />)
+    const row = screen.getByRole('button', { name: /deleteFile/ })
+    expect(within(row).getByText('Waiting')).toBeInTheDocument()
+    fireEvent.click(row)
+    expect(screen.getByRole('region', { name: /deleteFile/ })).toHaveTextContent('notes.md')
+  })
+
+  it('shows readable Waiting text on non-tool steps without adding a status dot', () => {
+    const plain: ProcessStep = { id: 'p', kind: 'tool', label: 'Needs approval', status: 'waiting' }
+    const { container } = render(
+      <ProcessTimeline status="running" durationSeconds={null} steps={[plain]} defaultOpen />,
+    )
+    const row = container.querySelector('[data-mt-step-kind="tool"]')!
+    expect(row).toHaveTextContent('Waiting')
+    expect(row.querySelector('[data-mt-tool-status]')).toBeNull()
+  })
+
+  it('renders no approve or deny controls', () => {
+    render(<ProcessTimeline status="running" durationSeconds={null} steps={[waiting]} defaultOpen />)
+    expect(screen.queryByRole('button', { name: /approve|deny/i })).toBeNull()
+    expect(screen.queryByText(/approve|deny/i)).toBeNull()
+  })
+
+  it('has no a11y violations', async () => {
+    const { container } = render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[done, waiting]} defaultOpen />,
+    )
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})

@@ -14,7 +14,7 @@ import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
 export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
-export type ProcessStepStatus = 'running' | 'done' | 'error'
+export type ProcessStepStatus = 'running' | 'done' | 'error' | 'waiting'
 
 /** Nesting levels of `ProcessStep.children` rendered below the top-level steps. */
 export const MAX_STEP_DEPTH = 4
@@ -111,6 +111,10 @@ function Row({
   const [open, setOpen] = useState(false)
   const status = step.status ?? 'done'
   const running = status === 'running'
+  const waiting = status === 'waiting'
+  const waitingLabel = waiting ? (
+    <span className="shrink-0 text-[11px] text-[var(--mt-text-tertiary)]">Waiting</span>
+  ) : undefined
   const nested =
     depth < MAX_STEP_DEPTH && (step.children?.length ?? 0) > 0 ? (
       <StepList steps={step.children!} depth={depth + 1} renderDetail={renderDetail} />
@@ -137,7 +141,11 @@ function Row({
       data-mt-tool-status={status}
       className={cn(
         'h-1.5 w-1.5 shrink-0 rounded-full',
-        status === 'error' ? 'bg-[var(--mt-status-danger)]' : 'bg-[var(--mt-status-success)]',
+        status === 'error'
+          ? 'bg-[var(--mt-status-danger)]'
+          : status === 'waiting'
+            ? 'bg-[var(--mt-text-tertiary)]'
+            : 'bg-[var(--mt-status-success)]',
       )}
       aria-hidden="true"
     />
@@ -191,7 +199,12 @@ function Row({
               {clip(step.meta, MAX_META_CHARS)}
             </span>
           )}
-          {statusDot && <span className="ml-auto">{statusDot}</span>}
+          {(waitingLabel || statusDot) && (
+            <span className="ml-auto flex shrink-0 items-center gap-1.5">
+              {waitingLabel}
+              {statusDot}
+            </span>
+          )}
         </div>
       ) : (
         <>
@@ -216,6 +229,7 @@ function Row({
               </span>
             )}
             <span className="ml-auto flex shrink-0 items-center gap-2">
+              {waitingLabel}
               {statusDot}
               <ChevronRight
                 className={cn(
