@@ -820,4 +820,102 @@ describe('ChatMessage', () => {
     expect(screen.getByRole('button', { name: 'Download report.md' })).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
   })
+
+  describe('interjection parts', () => {
+    const delivered: ChatMessagePart = {
+      type: 'interjection',
+      id: 's1',
+      text: 'Actually, check the tests first.',
+      state: 'delivered',
+    }
+
+    it('renders an interjection as a right-aligned user-style bubble with its state', () => {
+      const { container } = render(
+        <ChatMessage id="m" role="assistant" parts={[delivered, { type: 'text', text: 'Done.' }]} />,
+      )
+      const bubble = container.querySelector('[data-mt-interjection-state]')
+      expect(bubble).not.toBeNull()
+      expect(bubble).toHaveAttribute('data-mt-interjection-state', 'delivered')
+      expect(bubble).toHaveTextContent('Actually, check the tests first.')
+      // Same bubble tokens as a user turn.
+      expect(bubble?.className).toContain('bg-[var(--mt-bg-user-bubble)]')
+      expect(bubble?.className).toContain('rounded-[22px]')
+      expect(bubble?.className).toContain('rounded-br-md')
+      expect(bubble?.className).toContain('border-[var(--mt-border-subtle)]')
+      expect(bubble?.parentElement?.className).toContain('justify-end')
+      expect(before(bubble as Element, screen.getByText('Done.'))).toBe(true)
+    })
+
+    it('exposes the queued state', () => {
+      const { container } = render(
+        <ChatMessage id="m" role="assistant" parts={[{ ...delivered, state: 'queued' }]} />,
+      )
+      expect(container.querySelector('[data-mt-interjection-state]')).toHaveAttribute(
+        'data-mt-interjection-state',
+        'queued',
+      )
+    })
+
+    it('renders interjection text as plain text without injecting HTML or Markdown', () => {
+      const { container } = render(
+        <ChatMessage
+          id="m"
+          role="assistant"
+          parts={[
+            { ...delivered, text: '<img src=x onerror=alert(1)>\n<script>alert(2)</script>\n**bold**' },
+          ]}
+        />,
+      )
+      const bubble = container.querySelector('[data-mt-interjection-state]')
+      expect(container.querySelector('img')).toBeNull()
+      expect(container.querySelector('script')).toBeNull()
+      expect(bubble?.querySelector('strong')).toBeNull()
+      expect(container.innerHTML).toContain('&lt;img')
+      expect(bubble?.textContent).toContain('<script>alert(2)</script>')
+      expect(bubble?.textContent).toContain('**bold**')
+      expect(bubble?.className).toContain('whitespace-pre-line')
+    })
+
+    it('keeps interjections visible while streaming and holds back the action bar', () => {
+      const { container } = render(
+        <ChatMessage
+          id="m"
+          role="assistant"
+          streaming
+          parts={[delivered, { type: 'text', text: 'Working' }]}
+        />,
+      )
+      expect(container.querySelector('[data-mt-interjection-state]')).not.toBeNull()
+      expect(screen.getByText('Actually, check the tests first.')).toBeInTheDocument()
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+    })
+
+    it('renders no action bar for an interjection-only reply and excludes it from Copy', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+      const { rerender } = render(<ChatMessage id="m" role="assistant" parts={[delivered]} />)
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      rerender(
+        <ChatMessage id="m" role="assistant" parts={[delivered, { type: 'text', text: 'Done.' }]} />,
+      )
+      await user.click(screen.getByRole('button', { name: 'Copy' }))
+      expect(writeText).toHaveBeenCalledWith('Done.')
+    })
+
+    it('has no a11y violations (interjection part)', async () => {
+      const { container } = render(
+        <ChatMessage
+          id="m"
+          role="assistant"
+          parts={[
+            delivered,
+            { type: 'interjection', id: 's2', text: 'Queued note', state: 'queued' },
+            { type: 'text', text: 'Done.' },
+          ]}
+        />,
+      )
+      expect(await axe(container)).toHaveNoViolations()
+    })
+  })
 })

@@ -99,6 +99,7 @@ export function ChatMessageDemo() {
       step2: 'Searched the docs: message parts',
       step3: 'Opened the process timeline page',
       detail3: 'A process part renders through ProcessTimeline, step by step.',
+      interjection: 'Wait — check the docs tests before answering.',
       answer:
         'Pass the turn to ChatMessage as parts. Reasoning and tool calls share one process part, the answer is a text part, and the streaming cursor goes at the end of the last text part.',
       state: 'Shows both states: finish the turn to close the timeline.',
@@ -114,6 +115,7 @@ export function ChatMessageDemo() {
       step2: '已搜索文档：消息分段',
       step3: '已打开过程时间线页面',
       detail3: '过程分段由 ProcessTimeline 渲染，逐条展开。',
+      interjection: '等等，先检查文档测试再回答。',
       answer:
         '把这一轮对话以 parts 传给 ChatMessage。推理与工具调用合成一个过程分段，回答是文本分段，流式光标出现在最后一个文本分段末尾。',
       state: '两种状态都展示：点击“完成”可以收起时间线。',
@@ -137,6 +139,7 @@ export function ChatMessageDemo() {
       durationSeconds: status === 'done' ? 4 : null,
       steps,
     },
+    { type: 'interjection', id: 'i1', text: t.interjection, state: 'delivered' },
     { type: 'text', text: t.answer },
   ]
   return (

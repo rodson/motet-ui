@@ -1,4 +1,11 @@
-import { getToolName, isToolUIPart, type DynamicToolUIPart, type ToolUIPart, type UIMessage } from 'ai'
+import {
+  getToolName,
+  isToolUIPart,
+  type DynamicToolUIPart,
+  type Experimental_SteeringMessageUIPart,
+  type ToolUIPart,
+  type UIMessage,
+} from 'ai'
 import type { ArtifactFile, ChatMessagePart, CitationSource, PlanStep } from '../../components/ai/chat-message'
 import type { ProcessStep } from '../../components/ai/process-timeline'
 
@@ -31,6 +38,13 @@ export interface MotetPartRules<METADATA = unknown> {
   /** Index of the text that answers the turn; earlier text becomes `note` steps.
    * Return -1 for "no answer". */
   answer?: (texts: string[]) => number
+  /**
+   * Maps a `steering-message` part (a user message sent while the turn ran) to
+   * an `interjection` part, or `undefined` to skip it. Without a rule, the
+   * steering message's text parts become a `delivered` interjection; empty and
+   * non-text content is dropped. Only the `interjection` branch is drawn.
+   */
+  interjection?: (part: Experimental_SteeringMessageUIPart) => ChatMessagePart | undefined
   /** Normalizes a URL before validation and deduplication. */
   url?: (url: string) => string
   /** Turn duration from host-defined metadata. */
@@ -77,6 +91,26 @@ function isWebUrl(url: string): boolean {
   } catch {
     return false
   }
+}
+
+type InterjectionPart = Extract<ChatMessagePart, { type: 'interjection' }>
+
+/** Ids come from model-adjacent streams too, so accept only a bounded, markup-free shape. */
+const INTERJECTION_ID = /^[A-Za-z0-9_.:-]{1,200}$/
+
+/** The user-authored text of a steering message. Files and other non-text parts are dropped. */
+function steeringText(part: Experimental_SteeringMessageUIPart): string {
+  const content: unknown = (part as { parts?: unknown }).parts
+  if (!Array.isArray(content)) return ''
+  const texts: string[] = []
+  for (const item of content) {
+    if (typeof item !== 'object' || item === null) continue
+    const candidate = item as { type?: unknown; text?: unknown }
+    if (candidate.type === 'text' && typeof candidate.text === 'string' && candidate.text.trim() !== '') {
+      texts.push(candidate.text)
+    }
+  }
+  return texts.join('\n\n')
 }
 
 /** One tool part becomes one step; detail is the input followed by the outcome.
@@ -138,7 +172,34 @@ export function toMotetParts<METADATA = unknown>(
   const sources: CitationSource[] = []
   const planSteps = new Map<string, PlanStep>()
   const artifacts = new Map<string, ArtifactFile>()
+  const interjections: InterjectionPart[] = []
   const seen = new Set<string>()
+  const seenInterjections = new Set<string>()
+
+  // Steering messages are collected in stream order. A candidate is validated
+  // here whether it came from the default mapping or a host rule: empty text
+  // and non-interjection parts draw nothing, a missing or malformed id becomes
+  // a deterministic `interjection-<index>` id, and duplicate ids keep the first.
+  const addInterjection = (candidate: ChatMessagePart | undefined, index: number) => {
+    if (!candidate || candidate.type !== 'interjection') return
+    if (typeof candidate.text !== 'string' || candidate.text.trim() === '') return
+    let id: string
+    if (typeof candidate.id === 'string' && INTERJECTION_ID.test(candidate.id)) {
+      id = candidate.id
+    } else {
+      id = `interjection-${index}`
+      let suffix = 1
+      while (seenInterjections.has(id)) id = `interjection-${index}-${suffix++}`
+    }
+    if (seenInterjections.has(id)) return
+    seenInterjections.add(id)
+    interjections.push({
+      type: 'interjection',
+      id,
+      text: candidate.text,
+      state: candidate.state === 'queued' ? 'queued' : 'delivered',
+    })
+  }
 
   // An answer rule needs the whole text of the turn before any part is mapped.
   for (const part of message.parts) {
@@ -201,6 +262,17 @@ export function toMotetParts<METADATA = unknown>(
         files.push(file)
         break
       }
+      case 'steering-message': {
+        if (rules.interjection) {
+          addInterjection(rules.interjection(part), index)
+        } else {
+          addInterjection(
+            { type: 'interjection', id: part.id, text: steeringText(part), state: 'delivered' },
+            index,
+          )
+        }
+        break
+      }
       // step-start, source, data-* and the rest are not drawn.
     }
   })
@@ -216,6 +288,7 @@ export function toMotetParts<METADATA = unknown>(
   // One plan and one artifact part per turn, after files and before the process.
   if (planSteps.size > 0) parts.push({ type: 'plan', steps: [...planSteps.values()] })
   if (artifacts.size > 0) parts.push({ type: 'artifact', artifacts: [...artifacts.values()] })
+  parts.push(...interjections)
 
   // Notes alone are not a process: a turn with only text stays plain text.
   const hasProcess = steps.length > 0 && (!answerPolicy || steps.some((step) => step.kind !== 'note'))

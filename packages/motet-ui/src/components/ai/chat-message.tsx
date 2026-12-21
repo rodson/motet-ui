@@ -52,6 +52,7 @@ export type ChatMessagePart =
   | { type: 'file'; mediaType: string; filename?: string; url?: string }
   | { type: 'plan'; steps: PlanStep[] }
   | { type: 'artifact'; artifacts: ArtifactFile[] }
+  | { type: 'interjection'; id: string; text: string; state: 'queued' | 'delivered' }
 
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
 type FilePart = Extract<ChatMessagePart, { type: 'file' }>
@@ -247,6 +248,20 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             onOpenArtifact={onOpenArtifact}
             onDownloadArtifact={onDownloadArtifact}
           />
+        )
+      case 'interjection':
+        // A user message sent while the turn was running. It stays visible
+        // while streaming, is plain text (never Markdown or HTML), and is not
+        // part of the Copy action.
+        return (
+          <div key={index} className="flex justify-end">
+            <div
+              data-mt-interjection-state={part.state}
+              className="max-w-[82%] whitespace-pre-line rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"
+            >
+              {part.text}
+            </div>
+          </div>
         )
     }
   }

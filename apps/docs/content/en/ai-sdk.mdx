@@ -5,7 +5,7 @@ description: Render AI SDK chats with ChatMessage. Map UI messages to parts, str
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` takes parts: a message is an ordered list of text, process, plan, artifact, file and sources parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts.
+`ChatMessage` takes parts: a message is an ordered list of text, process, plan, artifact, interjection, file and sources parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts.
 
 The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/react@4`).
 
@@ -22,10 +22,13 @@ The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/re
 | `tool-<name>`, `dynamic-tool`      | one step of the same `process` part              | `ProcessTimeline`                  |
 | `source-url`                       | one deduplicated `sources` part at the end         | `ChatMessage` sources popover       |
 | `file`                             | `{ type: 'file', mediaType, filename?, url? }`     | `ChatMessage` file chip             |
+| `steering-message`                 | `{ type: 'interjection', id, text, state }`         | `ChatMessage` user-style bubble     |
 | `rules.tool`'s `parts`             | one `plan` and one `artifact` part                  | `PlanList` / `ArtifactCard`         |
 | `step-start`, `data-<name>` and others | none                    | Not drawn                          |
 
-The adapter emits at most one `process` part, placed before the text, plus one `text` part for every text part in the message. `file` parts are emitted first, in stream order. When a tool rule declares `plan` or `artifact` parts, the adapter merges them into one part of each kind, after the `file` parts and before the `process` part. The order is therefore `file` → `plan` → `artifact` → `process` → `text` → `sources`, with absent kinds left out. A turn that neither reasoned nor called a tool gets no `process` part and is just its text.
+The adapter emits at most one `process` part, placed before the text, plus one `text` part for every text part in the message. `file` parts are emitted first, in stream order. When a tool rule declares `plan` or `artifact` parts, the adapter merges them into one part of each kind, after the `file` parts and before the `process` part. `steering-message` parts become `interjection` parts in stream order, after `plan` / `artifact` and before the `process` part. The order is therefore `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`, with absent kinds left out. A turn that neither reasoned nor called a tool gets no `process` part and is just its text.
+
+By default a `steering-message` part becomes one `delivered` `interjection` built from its non-empty text parts, joined with a blank line. Its files and any other non-text content are dropped. A missing or malformed `id` (anything outside 1–200 letters, digits, `_`, `.`, `:` or `-`) is replaced by a deterministic `interjection-<partIndex>` id, and a repeated id keeps only its first interjection.
 
 ## Map a message [#mapper]
 
@@ -46,10 +49,11 @@ The entry exports `toMotetParts(message, options?)`, the `ChatUIMessage` alias (
 | `options` key | What it does |
 | --- | --- |
 | `thoughtFor` | Overrides the reasoning duration read from message metadata |
-| `rules` | Host-owned content policy: `reasoning`, `tool`, `answer`, `url` and `duration` |
+| `rules` | Host-owned content policy: `reasoning`, `tool`, `answer`, `url`, `duration` and `interjection` |
 
 - Inside the adapter, tool parts are checked first with `isToolUIPart`, because their `type` is `tool-<name>` rather than a fixed string.
 - By default every `reasoning` part becomes a `thinking` step labelled "Thinking", and every tool part one step whose label is its title or name. `rules.reasoning` and `rules.tool` replace those decisions; `rules.tool` can also return citations from a tool's output or declare `parts`, and an empty `steps` array means "draw nothing".
+- A `steering-message` part (a user message sent while the turn ran) becomes an `interjection` part. `rules.interjection(part)` replaces that decision: it returns another `interjection` part or `undefined` to skip it, and other part types are not drawn. The adapter still drops empty text, replaces a malformed or missing id with a stable one, and deduplicates by id.
 - By default every text part becomes a `text` part. `rules.answer(texts)` instead returns the index of the one text that answers the turn: earlier non-empty text becomes `note` steps in the same process part, in stream order, and only the answer is emitted after it. A turn with no real steps stays plain text, notes included.
 - Hosts that record a duration under their own metadata key pass `rules.duration(metadata)`; `rules.url(url)` normalizes URLs before validation and deduplication. Rules never bypass the adapter's http(s)-only, deduplicated sources part.
 
@@ -273,7 +277,7 @@ The adapter turns each tool part into one step of the process block. The step fo
 - `kind` picks the icon, from the tool's name: a name with "search" in it is a `search` step, "open" or "browse" an `open` step, "command", "bash" or "exec" a `command` step; anything else is a `toolCall` step (the wrench icon and status dot).
 - A step with a `detail` or `sections` is a disclosure button; one with neither stays a plain row.
 - `rules.tool` can return `badge` (a monospace tool-name chip), `meta` (a one-line argument preview) and `sections` (labelled `{ label, text, tone? }` blocks) on any step, and can set `kind: 'skill'` for a book icon in the same bare style. Sections take priority over the plain-text `detail`; `renderDetail` can still override the whole body.
-- `rules.tool` may also return `parts` for the same tool call. Every `plan` part is a snapshot of the whole plan (the last one wins, so removed steps disappear); `artifact` entries merge latest-wins-by-id into one `artifact` part. Empty arrays produce no part. Those parts sit after `file` parts and before the `process` part, so the final order is `file` → `plan` → `artifact` → `process` → `text` → `sources`. Steps, text and citations are assembled exactly as before; other part branches in `parts` are not drawn. See [How parts map](#parts).
+- `rules.tool` may also return `parts` for the same tool call. Every `plan` part is a snapshot of the whole plan (the last one wins, so removed steps disappear); `artifact` entries merge latest-wins-by-id into one `artifact` part. Empty arrays produce no part. Those parts sit after `file` parts and before the `process` part, alongside any `interjection` parts, so the final order is `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`. Steps, text and citations are assembled exactly as before; other part branches in `parts` are not drawn. See [How parts map](#parts).
 
 The process block has no approve or deny affordance. If your tools need approval, render that UI yourself next to the message, and call `addToolApprovalResponse` from `useChat` when the reader answers.
 

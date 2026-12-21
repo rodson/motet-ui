@@ -35,8 +35,11 @@ describe('ai previews', () => {
 
   describe('ChatMessage', () => {
     it('renders a user turn and an assistant turn made of parts', () => {
-      render(<previews.ChatMessageDemo />)
+      const { container } = render(<previews.ChatMessageDemo />)
       expect(screen.getByText(/How do I show a streamed reply/)).toBeInTheDocument()
+      expect(container.querySelector('[data-mt-interjection-state="delivered"]')).toHaveTextContent(
+        'check the docs tests',
+      )
       expect(screen.getByText('Balanced')).toBeInTheDocument()
       expect(screen.getByText('10:42')).toBeInTheDocument()
 
