@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is 31 monochrome React components (`ChatMessage`, `PromptComposer`, `DataTable`, `UsageQuotaBar`…) sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
+Motet is 32 monochrome React components (`ChatMessage`, `PromptComposer`, `DataTable`, `UsageQuotaBar`…) sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -52,7 +52,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of all 45 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of all 46 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
 
 ## AI SDK messages
 
@@ -68,7 +68,7 @@ import { toMotetParts } from 'motet-ui/ai-sdk'
 <ChatMessage id={message.id} role="assistant" parts={toMotetParts(message)} />
 ```
 
-`toMotetParts(message)` keeps text parts in order and gathers reasoning and tool parts into one leading `process` part; sources, files and data parts are not drawn. Pass `processLabels` and `renderStepDetail` to `ChatMessage` to change the timeline's labels and step bodies. The `motet-ui/ai-sdk` entry is optional: the core entries stay free of any AI SDK dependency, so hosts can also write their own mapper. See `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text stays plain and `renderText` overrides both roles. Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
+`toMotetParts(message)` keeps text parts in order and gathers reasoning and tool parts into one leading `process` part; `source-url` parts become one `sources` part rendered by `ChatMessage`; files and data parts are not drawn. Pass `processLabels` and `renderStepDetail` to `ChatMessage` to change the timeline's labels and step bodies. The `motet-ui/ai-sdk` entry is optional: the core entries stay free of any AI SDK dependency, so hosts can also write their own mapper. See `https://rodson.github.io/motet-ui/en/docs/ai-sdk/` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/ai-sdk/`). Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text stays plain and `renderText` overrides both roles. Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
 
 ## Where to look up props
 

@@ -19,17 +19,23 @@ import {
   Button,
   ChatMessage,
   CodeBlock,
+  FilePreviewPane,
   ProcessTimeline,
+  ModelSelector,
   PromptComposer,
   PromptStarterGrid,
   Typography,
+  DEFAULT_MODELS,
   DEFAULT_STARTERS,
+  type AIModelOption,
   type ChatMessagePart,
+  type ComposerAttachment,
   type ComposerModes,
+  type PreviewFile,
   type ProcessStep,
   type PromptStarter,
 } from 'motet-ui'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
 
 /** Picks the string for the page locale. */
@@ -159,6 +165,68 @@ export function ChatMessageDemo() {
           {status === 'running' ? t.state : t.note}
         </Typography>
       </div>
+    </div>
+  )
+}
+
+/** The default interactive citation list, driven by a `sources` part. */
+export function ChatMessageSourcesDemo() {
+  const parts: ChatMessagePart[] = [
+    { type: 'text', text: 'Here is what the sources say.' },
+    {
+      type: 'sources',
+      sources: [
+        { id: 's1', title: 'Message parts', url: 'https://example.com/docs/message', domain: 'example.com' },
+        { id: 's2', title: 'Process timeline', url: 'https://example.com/docs/timeline', domain: 'example.com' },
+        { id: 's3', title: 'AI SDK adapter', url: 'https://example.com/docs/ai-sdk', domain: 'example.com' },
+        { id: 's4', title: 'Theming tokens', url: 'https://example.com/docs/tokens', domain: 'example.com' },
+      ],
+    },
+  ]
+  return <ChatMessage id="sources-demo" role="assistant" parts={parts} />
+}
+
+/** The `plan` and `artifact` parts: declarative states, a plain-text diff and host callbacks. */
+export function PlanArtifactDemo() {
+  const t = useText({
+    en: { action: 'Last action:', none: 'No action yet.' },
+    zh: { action: '最近一次操作：', none: '尚未操作。' },
+  })
+  const [action, setAction] = useState<string | null>(null)
+  const parts: ChatMessagePart[] = [
+    {
+      type: 'plan',
+      steps: [
+        { id: '1', label: 'Read the input files', status: 'completed' },
+        { id: '2', label: 'Write the summary', status: 'in_progress' },
+        { id: '3', label: 'Check the diff', status: 'pending' },
+      ],
+    },
+    {
+      type: 'artifact',
+      artifacts: [
+        {
+          id: 'reports/summary.md',
+          name: 'summary.md',
+          mediaType: 'text/markdown',
+          size: 2048,
+          diff: { before: '# Summary\n\nold text\n', after: '# Summary\n\nnew text\n' },
+        },
+      ],
+    },
+  ]
+  return (
+    <div className={col}>
+      <ChatMessage
+        id="plan-artifact"
+        role="assistant"
+        parts={parts}
+        onOpenArtifact={(artifact) => setAction(`Open ${artifact.name}`)}
+        onDownloadArtifact={(artifact) => setAction(`Download ${artifact.name}`)}
+      />
+      <Typography variant="caption" aria-live="polite">
+        {action ? `${t.action} ${action}` : t.none}
+      </Typography>
     </div>
   )
 }
@@ -323,8 +391,8 @@ export function PromptComposerDemo() {
         onModesChange={setModes}
         isStreaming={streaming}
         toolbar={
-          // No model picker component ships with the library: the toolbar slot
-          // is host-owned, so a plain set of buttons does the job.
+          // The toolbar slot is host-owned; this plain button group shows one
+          // way a host can fill it. The library also ships ModelSelector.
           <div
             role="group"
             aria-label={t.model}
@@ -367,6 +435,138 @@ export function PromptComposerDemo() {
           </ul>
         )}
       </div>
+    </div>
+  )
+}
+
+export function PromptComposerControlsDemo() {
+  const t = useText({
+    en: { disable: 'Disable search', empty: 'Toggle empty models' },
+    zh: { disable: '禁用联网', empty: '切换空列表' },
+  })
+  const [value, setValue] = useState('')
+  const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
+  const [model, setModel] = useState('deep-reasoning')
+  const [webDisabled, setWebDisabled] = useState(false)
+  const [empty, setEmpty] = useState(false)
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setWebDisabled((v) => !v)} className="text-xs text-[var(--mt-text-secondary)]">
+          {t.disable}
+        </button>
+        <button type="button" onClick={() => setEmpty((v) => !v)} className="text-xs text-[var(--mt-text-secondary)]">
+          {t.empty}
+        </button>
+      </div>
+      <PromptComposer
+        value={value}
+        onChange={setValue}
+        onSubmit={() => setValue('')}
+        modes={modes}
+        onModesChange={setModes}
+        disabledModes={webDisabled ? { web: true } : undefined}
+        models={empty ? [] : DEFAULT_MODELS}
+        model={model}
+        onModelChange={setModel}
+      />
+    </div>
+  )
+}
+
+export function PromptComposerAttachmentsDemo() {
+  const t = useText({
+    en: {
+      placeholder: 'Ask anything, or attach a file…',
+      hint: 'The host owns the attachment list and reads the files; the library renders the button, input, chips and remove buttons.',
+    },
+    zh: {
+      placeholder: '随便问点什么，也可以附上文件…',
+      hint: '附件列表与文件读取由宿主负责；按钮、输入框、附件条与移除按钮都由库渲染。',
+    },
+  })
+  const [value, setValue] = useState('')
+  const [attachments, setAttachments] = useState<ComposerAttachment[]>([])
+  const nextId = useRef(0)
+  return (
+    <div className={col}>
+      <PromptComposer
+        value={value}
+        onChange={setValue}
+        placeholder={t.placeholder}
+        onSubmit={() => setValue('')}
+        attachments={attachments}
+        onAttach={(files) =>
+          setAttachments((current) => [
+            ...current,
+            ...files.map((file) => {
+              nextId.current += 1
+              return {
+                id: `file-${nextId.current}`,
+                name: file.name,
+                size: file.size,
+                mediaType: file.type || undefined,
+              }
+            }),
+          ])
+        }
+        onRemoveAttachment={(id) => setAttachments((current) => current.filter((f) => f.id !== id))}
+        accept="image/*,.pdf,.md,.txt"
+      />
+      <Typography variant="caption">{t.hint}</Typography>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* ModelSelector                                                             */
+/* ------------------------------------------------------------------------ */
+
+const ZH_MODEL_TEXT: Record<string, string> = {
+  'deep-reasoning': '面向复杂分析、架构设计和数学的多步规划',
+  balanced: '均衡的通用模型，适合写作、视觉和长上下文',
+  compute: '为代码和结构化输出调优的高效推理',
+  fast: '低延迟响应，适合搜索、编辑和日常任务',
+}
+
+function useModels(): AIModelOption[] {
+  const lang = useDocsLang()
+  return lang === 'zh'
+    ? DEFAULT_MODELS.map((m) => ({ ...m, description: ZH_MODEL_TEXT[m.id] ?? m.description }))
+    : DEFAULT_MODELS
+}
+
+export function ModelSelectorDemo() {
+  const t = useText({ en: { selected: 'Selected id:' }, zh: { selected: '当前 id：' } })
+  const models = useModels()
+  const [value, setValue] = useState('deep-reasoning')
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <ModelSelector models={models} value={value} onChange={setValue} />
+      <Typography variant="caption">
+        {t.selected} <span data-testid="model-value">{value}</span>
+      </Typography>
+    </div>
+  )
+}
+
+export function ModelSelectorVariants() {
+  const models = useModels()
+  const custom: AIModelOption[] = [
+    { id: 'small', name: 'Small', tag: 'Cheap', icon: 'fast' },
+    { id: 'large', name: 'Large', tag: 'Accurate', icon: 'reasoning' },
+  ]
+  // The name-only layout also shows a disabled option: it stays in the list,
+  // is skipped by the keyboard and is left out of the "available" count.
+  const gated: AIModelOption[] = models.map((model, index) =>
+    index === 2 ? { ...model, disabled: true } : model,
+  )
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-3">
+      <ModelSelector models={models} defaultValue="fast" compact />
+      <ModelSelector models={models} defaultValue="balanced" align="right" />
+      <ModelSelector models={custom} />
+      <ModelSelector models={gated} defaultValue="fast" itemLayout="name-only" />
     </div>
   )
 }
@@ -435,6 +635,21 @@ export function ProcessTimelineDemo() {
         { id: '2', kind: 'search', label: 'Searched the web: postgres unique index' },
         { id: '3', kind: 'open', label: 'Opened a page: https://www.postgresql.org/docs/current/indexes-unique.html' },
         { id: '4', kind: 'note', label: 'Checking the migration next.' },
+        {
+          id: '5', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc · 5 numbers',
+          sections: [
+            { label: 'Input', text: '{"values":[3,-1,2,7,0]}' },
+            { label: 'Result', text: '[7, 3, 2, 0, -1]' },
+          ],
+        },
+        {
+          id: '6', kind: 'toolCall', badge: 'grepFiles', meta: 'query: "TODO" · limit: 20',
+          sections: [{ label: 'Result', text: '3 matches' }],
+        },
+        {
+          id: '7', kind: 'skill', badge: 'workspace-summary',
+          sections: [{ label: 'Instructions', text: '1. Call listFiles() first.\n2. Report paths.' }],
+        },
       ],
       finish: 'Finish',
       again: 'Run again',
@@ -445,6 +660,21 @@ export function ProcessTimelineDemo() {
         { id: '2', kind: 'search', label: '已搜索网页：postgres 唯一索引' },
         { id: '3', kind: 'open', label: '已打开网页：https://www.postgresql.org/docs/current/indexes-unique.html' },
         { id: '4', kind: 'note', label: '接下来检查迁移方案。' },
+        {
+          id: '5', kind: 'tool', label: '已运行 sort', badge: 'sort', meta: 'quick · desc · 5 个数字',
+          sections: [
+            { label: 'Input', text: '{"values":[3,-1,2,7,0]}' },
+            { label: 'Result', text: '[7, 3, 2, 0, -1]' },
+          ],
+        },
+        {
+          id: '6', kind: 'toolCall', badge: 'grepFiles', meta: 'query: "TODO" · limit: 20',
+          sections: [{ label: 'Result', text: '3 matches' }],
+        },
+        {
+          id: '7', kind: 'skill', badge: 'workspace-summary',
+          sections: [{ label: 'Instructions', text: '1. 先调用 listFiles()。\n2. 按路径汇报。' }],
+        },
       ],
       finish: '完成',
       again: '重新运行',
@@ -466,6 +696,53 @@ export function ProcessTimelineDemo() {
           {status === 'running' ? t.finish : t.again}
         </Button>
       </div>
+    </div>
+  )
+}
+
+const PREVIEW_FILES: PreviewFile[] = [
+  {
+    id: 'notes',
+    name: 'release-notes.md',
+    mediaType: 'text/markdown',
+    url: 'data:text/markdown;base64,IyBSZWxlYXNlIG5vdGVzCgotIEZpbGUgcHJldmlldyBwYW5lCi0gVGFicyBmb3IgZXZlcnkgb3BlbmVkIGZpbGUK',
+  },
+  {
+    id: 'shot',
+    name: 'pixel.png',
+    mediaType: 'image/png',
+    url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4////fwAJ+wP+gGhIgAAAAABJRU5ErkJggg==',
+  },
+  {
+    id: 'sheet',
+    name: 'quarter.xlsx',
+    mediaType: 'application/vnd.ms-excel',
+    url: 'data:application/vnd.ms-excel;base64,AAAA',
+  },
+]
+
+export function FilePreviewPaneDemo() {
+  const [tabs, setTabs] = useState<PreviewFile[]>(PREVIEW_FILES)
+  const [activeId, setActiveId] = useState<string | null>(PREVIEW_FILES[0].id)
+  const close = (id: string) => {
+    const next = tabs.filter((tab) => tab.id !== id)
+    setTabs(next)
+    if (activeId === id) setActiveId(next[0]?.id ?? null)
+  }
+  return (
+    <div className="h-[280px] overflow-hidden rounded-2xl border border-[var(--mt-border-default)]">
+      <FilePreviewPane
+        tabs={tabs}
+        activeId={activeId}
+        onSelect={setActiveId}
+        onClose={close}
+        onCloseAll={() => { setTabs(PREVIEW_FILES); setActiveId(PREVIEW_FILES[0].id) }}
+        renderPreview={(file, kind) =>
+          kind === 'unsupported'
+            ? <div className="flex h-full items-center justify-center p-6 text-sm text-[var(--mt-text-secondary)]">Custom viewer for {file.name}</div>
+            : null
+        }
+      />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { FrameworkProvider } from 'fumadocs-core/framework'
 import { I18nProvider } from 'fumadocs-ui/contexts/i18n'
 import type { ReactNode } from 'react'
@@ -48,6 +48,20 @@ describe('ai previews', () => {
       expect(screen.getByText(/Pass the turn to ChatMessage as parts/)).toBeInTheDocument()
       // Not streaming, so the action bar is there.
       expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+    })
+
+    it('opens an interactive sources popover', () => {
+      render(<previews.ChatMessageSourcesDemo />)
+      const trigger = screen.getByRole('button', { name: /4 sources/ })
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(trigger)
+      const panel = screen.getByRole('dialog', { name: 'Sources' })
+      const links = within(panel).getAllByRole('link')
+      expect(links).toHaveLength(4)
+      for (const link of links) {
+        expect(link).toHaveAttribute('target', '_blank')
+        expect(link).toHaveAttribute('rel', 'noreferrer noopener')
+      }
     })
 
     it('closes the process part when the turn finishes, and reruns it', () => {
@@ -177,6 +191,98 @@ describe('ai previews', () => {
 
   })
 
+  describe('PromptComposer declarative controls', () => {
+    it('renders a disabled Search chip from disabledModes', () => {
+      render(<previews.PromptComposerControlsDemo />)
+      expect(screen.getByRole('button', { name: 'Think' })).toBeEnabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Disable search' }))
+      expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
+    })
+
+    it('renders a model selector from models', () => {
+      render(<previews.PromptComposerControlsDemo />)
+      const trigger = screen.getByRole('button', { name: /Deep Reasoning/ })
+      expect(trigger).toHaveAttribute('aria-haspopup', 'listbox')
+      fireEvent.click(trigger)
+      const options = screen.getAllByRole('option')
+      expect(options.length).toBeGreaterThan(0)
+      fireEvent.click(screen.getByRole('option', { name: /Fast/ }))
+      expect(screen.getByRole('button', { name: /Fast/ })).toBeInTheDocument()
+    })
+
+    it('shows the no-models label for an empty list', () => {
+      render(<previews.PromptComposerControlsDemo />)
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle empty models' }))
+      expect(screen.getByRole('button', { name: 'No models configured' })).toBeDisabled()
+      expect(screen.queryByRole('button', { name: 'Deep Reasoning' })).toBeNull()
+    })
+  })
+
+  describe('PromptComposer attachments', () => {
+    it('adds a file through the attach control and removes it again', () => {
+      render(<previews.PromptComposerAttachmentsDemo />)
+      expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument()
+
+      const input = document.querySelector('input[type="file"]') as HTMLInputElement
+      expect(input).not.toBeNull()
+      fireEvent.change(input, {
+        target: { files: [new File(['x'], 'brief.md', { type: 'text/markdown' })] },
+      })
+
+      expect(screen.getByText('brief.md')).toBeInTheDocument()
+      const remove = screen.getByRole('button', { name: 'Remove brief.md' })
+      fireEvent.click(remove)
+      expect(screen.queryByText('brief.md')).toBeNull()
+    })
+  })
+
+  describe('ModelSelector', () => {
+    it('opens, switches the model with the mouse, and closes', () => {
+      render(<previews.ModelSelectorDemo />)
+      const trigger = screen.getByRole('button', { name: /Deep Reasoning/ })
+      expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(trigger)
+      expect(trigger).toHaveAttribute('aria-expanded', 'true')
+      fireEvent.click(screen.getByRole('option', { name: /Fast/ }))
+      expect(screen.queryByRole('listbox')).toBeNull()
+      expect(screen.getByRole('button', { name: /Fast/ })).toBeInTheDocument()
+      expect(screen.getByTestId('model-value')).toHaveTextContent('fast')
+    })
+
+    it('switches with the keyboard and closes on Escape', () => {
+      render(<previews.ModelSelectorDemo />)
+      const trigger = screen.getByRole('button', { name: /Deep Reasoning/ })
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' })
+      const list = screen.getByRole('listbox')
+      fireEvent.keyDown(list, { key: 'ArrowDown' })
+      fireEvent.keyDown(list, { key: 'Enter' })
+      expect(screen.getByTestId('model-value')).toHaveTextContent('balanced')
+      fireEvent.click(screen.getByRole('button', { name: /Balanced/ }))
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByRole('listbox')).toBeNull()
+    })
+
+    it('variants render compact and right-aligned triggers that open', () => {
+      render(<previews.ModelSelectorVariants />)
+      const triggers = screen.getAllByRole('button')
+      expect(triggers.length).toBe(4)
+      fireEvent.click(triggers[2])
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
+    })
+
+    it('variants include a name-only list with a disabled option', () => {
+      render(<previews.ModelSelectorVariants />)
+      fireEvent.click(screen.getAllByRole('button')[3])
+      const options = screen.getAllByRole('option')
+      expect(options).toHaveLength(4)
+      expect(options[0]).toHaveTextContent('Deep Reasoning')
+      expect(options[0]).not.toHaveTextContent('Multi-step planning')
+      expect(options[2]).toHaveAttribute('aria-disabled', 'true')
+      expect(screen.getByText('3 available')).toBeInTheDocument()
+    })
+  })
+
   describe('PromptStarterGrid', () => {
     it('reports the chosen starter, in cards and in pills', () => {
       render(<previews.PromptStarterGridDemo />)
@@ -205,6 +311,46 @@ describe('ai previews', () => {
       fireEvent.click(done)
       fireEvent.click(screen.getByRole('button', { name: /Thought:/ }))
       expect(screen.getByRole('region', { name: /Thought:/ })).toBeInTheDocument()
+    })
+
+    it('shows a structured tool step in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(screen.getByText('sort')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', { name: /Ran sort|已运行 sort/ }))
+        expect(screen.getByText('Input')).toBeInTheDocument()
+        expect(screen.getByText('[7, 3, 2, 0, -1]')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('shows the tool-call icon and status dot in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="wrench"]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-tool-call]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-tool-status="done"]')).not.toBeNull()
+        expect(screen.getByText('grepFiles')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('shows the skill icon and badge in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="skill"]')).not.toBeNull()
+        expect(screen.getByText('workspace-summary')).toBeInTheDocument()
+        cleanup()
+      }
     })
 
     it('uses the Chinese labels under zh', () => {

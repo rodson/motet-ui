@@ -22,6 +22,6 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 
 ## Registry and packages
 
-- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 45 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
+- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 46 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
 - [npm: motet-ui](https://www.npmjs.com/package/motet-ui): install with `pnpm add motet-ui`, then `import 'motet-ui/styles.css'` once and render inside a `.motet` root or `MotetProvider`.
 - [shadcn CLI](https://ui.shadcn.com/docs/cli): install with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json`, or configure the `@motet` namespace and use `npx shadcn@latest add @motet/chat-message`.

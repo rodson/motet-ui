@@ -1,6 +1,6 @@
 ---
 title: SlideOverDrawer
-description: A panel that fills the right edge of the window over a dimmed backdrop, for details, with a title, body and footer.
+description: A panel that fills a window edge over a dimmed backdrop, for details, with a title, body and footer.
 ---
 
 import { SlideOverDrawerDemo } from '@/components/previews/console'
@@ -41,6 +41,22 @@ import { Badge, Button } from 'motet-ui/foundation'
 
 Opening a drawer from a table row is the common case: keep the selected row in state and use `open={selected !== null}`, as above. The drawer is mounted only while open, so its content is created fresh each time.
 
+For a navigation panel, pass `side="left"` and `hideHeader`: the backdrop aligns to the left, the built-in title row and close button go away, and the body loses its padding so the host's own list fills the panel. `title` is still required — it becomes the dialog's accessible name. `backdropClassName` adds classes to the portalled backdrop, which makes responsive hiding possible (`className` does the same for the panel):
+
+```tsx
+<SlideOverDrawer
+  open={menuOpen}
+  onClose={() => setMenuOpen(false)}
+  title="Navigation"
+  side="left"
+  hideHeader
+  className="md:hidden w-60"
+  backdropClassName="md:hidden"
+>
+  <SidebarNav />
+</SlideOverDrawer>
+```
+
 ## Install [#install]
 
 <InstallTabs component="SlideOverDrawer" />
@@ -55,11 +71,11 @@ The registry item also installs `overlay-shell` and the small `portal`, `focus-t
 
 ## Accessibility [#accessibility]
 
-- The panel is `role="dialog"` with `aria-modal="true"`, named by the title (`aria-labelledby`) and described by `subtitle` (`aria-describedby`, only when there is one). The ids are generated.
-- Opening moves focus to the first tabbable element in the panel, the close button, unless focus is already inside. Tab and Shift+Tab wrap inside the panel; disabled controls are skipped.
+- The panel is `role="dialog"` with `aria-modal="true"`, named by the title (`aria-labelledby`, or `aria-label` with `hideHeader`) and described by `subtitle` (`aria-describedby`, only when there is one and the header is shown). The ids are generated.
+- Opening moves focus to the first tabbable element in the panel — the close button, or the host's first control with `hideHeader` — unless focus is already inside. Tab and Shift+Tab wrap inside the panel; disabled controls are skipped.
 - Closing returns focus to the element that had it when the drawer opened, if it is still on the page. If you open the drawer from a table row that you re-render, that element can be gone: focus something yourself in `onClose`. Safari does not focus a button on click, so there can be nothing to return to there either.
-- Escape calls `onClose`. With stacked layers, only the top one handles Escape and the Tab trap. A mouse press on the dimmed area to the left calls `onClose`; a press that starts inside the panel does not.
-- The close button is named "Close drawer". The name is English and fixed.
+- Escape calls `onClose`. With stacked layers, only the top one handles Escape and the Tab trap. A mouse press on the dimmed area beside the panel calls `onClose`; a press that starts inside the panel does not.
+- The close button is named "Close drawer". The name is English and fixed. With `hideHeader` there is no close button, so the host supplies one or relies on Escape and the backdrop.
 - The page behind is not inert and has no `aria-hidden`, and it can still scroll. `aria-modal` asks assistive technology to ignore it, with uneven support; use `inert` on your app root if you need a guarantee.
 - The body scrolls on its own (`overflow-y: auto`). A scroll area is only keyboard-reachable if it contains something focusable; put a focusable element in long, read-only content or give it `tabindex="0"`.
 

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatMessage, type ChatMessagePart } from '@/components/ai/chat-message'
+import type { ArtifactFile as AiArtifactFile, PlanStep as AiPlanStep } from '@/ai'
 
 const before = (a: Element, b: Element) =>
   Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -57,6 +58,28 @@ describe('ChatMessage', () => {
     )
     expect(screen.getByRole('button', { name: /Working…/ })).toBeInTheDocument()
     expect(screen.queryByText(/Worked for/)).toBeNull()
+  })
+
+  it('forwards structured process steps to the timeline', () => {
+    const withStructuredStep: ChatMessagePart[] = [
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: 1,
+        steps: [
+          {
+            id: 's1', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc',
+            sections: [{ label: 'Result', text: '[7, 3, 2, 0, -1]' }],
+          },
+        ],
+      },
+    ]
+    render(<ChatMessage id="m" role="assistant" parts={withStructuredStep} />)
+    fireEvent.click(screen.getByRole('button', { name: /Worked for 1s/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    expect(screen.getByText('sort')).toBeInTheDocument()
+    expect(screen.getByText('Result')).toBeInTheDocument()
+    expect(screen.getByText('[7, 3, 2, 0, -1]')).toBeInTheDocument()
   })
 
   it('forwards renderStepDetail to the process block', () => {
@@ -322,11 +345,341 @@ describe('ChatMessage', () => {
     expect(avatarCenter).toBe(rowHeight / 2)
   })
 
+  it('aligns the process header and copy icon with the text column when there is no avatar', () => {
+    const { container } = render(
+      <div className="motet">
+        <ChatMessage
+          id="m"
+          role="assistant"
+          parts={[
+            { type: 'process', status: 'done', durationSeconds: 7.2, steps: [{ id: 's1', kind: 'search', label: 'Searched the web: nba' }] },
+            { type: 'text', text: 'Answer.' },
+          ]}
+        />
+      </div>,
+    )
+    const header = screen.getByRole('button', { name: /Worked for 7.2s/ })
+    const headerStyle = getComputedStyle(header)
+    const headerInset = parseFloat(headerStyle.marginLeft || '0') + parseFloat(headerStyle.paddingLeft || '0')
+    expect(headerInset).toBe(0)
+
+    const actions = screen.getByRole('group', { name: 'Message actions' })
+    const copy = within(actions).getByRole('button', { name: 'Copy' })
+    const copyStyle = getComputedStyle(copy)
+    // A 28px square button with a 14px icon centres it 7px in; the group's
+    // negative margin cancels that so the icon starts at the text edge too.
+    const iconInset = parseFloat(getComputedStyle(actions).marginLeft || '0') +
+      (parseFloat(copyStyle.width || '0') - 14) / 2
+    expect(Math.abs(iconInset)).toBeLessThanOrEqual(2)
+    expect(container.querySelector('[data-slot="avatar"]')).toBeNull()
+  })
+
   it('forwards ref and merges className on the root', () => {
     const ref = { current: null as HTMLDivElement | null }
     render(<ChatMessage ref={ref} id="m" role="assistant" content="x" className="extra" data-x="1" />)
     expect(ref.current).toHaveClass('extra')
     expect(ref.current).toHaveAttribute('data-x', '1')
+  })
+
+  const sources: ChatMessagePart = {
+    type: 'sources',
+    sources: [
+      { id: 's1', title: 'ESPN scores', url: 'https://www.espn.com/nba', favicon: 'https://cdn.test/espn.png' },
+      { id: 's2', title: 'NBA schedule', url: 'https://www.nba.com/schedule', domain: 'nba.com' },
+      { id: 's3', title: 'A third page', url: 'https://example.org/page' },
+    ],
+  }
+
+  it('renders a sources trigger and opens a portalled panel', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[{ type: 'text', text: 'Answer.' }, sources]} />)
+
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await user.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    const panel = screen.getByRole('dialog', { name: 'Sources' })
+    expect(panel.closest('[data-motet-portal]')).not.toBeNull()
+    const links = within(panel).getAllByRole('link')
+    expect(links.map((link) => link.textContent)).toEqual([
+      expect.stringContaining('ESPN scores'),
+      expect.stringContaining('NBA schedule'),
+      expect.stringContaining('A third page'),
+    ])
+    expect(links[0]).toHaveAttribute('href', 'https://www.espn.com/nba')
+    expect(links[0]).toHaveAttribute('target', '_blank')
+    expect(links[0]).toHaveAttribute('rel', 'noreferrer noopener')
+    const favicon = within(panel).getByRole('link', { name: /ESPN scores/ }).querySelector('img')
+    expect(favicon).toHaveAttribute('referrerpolicy', 'no-referrer')
+    expect(within(panel).getByText('espn.com')).toBeInTheDocument()
+    expect(within(panel).getByText('nba.com')).toBeInTheDocument()
+  })
+
+  it('does not render sources for a user message', () => {
+    render(<ChatMessage id="m" role="user" parts={[{ type: 'text', text: 'Hi' }, sources]} />)
+    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
+  })
+
+  it('holds back the sources trigger while streaming', () => {
+    render(<ChatMessage id="m" role="assistant" streaming parts={[{ type: 'text', text: 'Partial' }, sources]} />)
+    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
+  })
+
+  it('skips unsafe source urls', async () => {
+    const user = userEvent.setup()
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{
+          type: 'sources',
+          sources: [
+            { id: 'a', title: 'Bad', url: 'javascript:alert(1)' },
+            { id: 'b', title: 'Relative', url: '/relative' },
+            { id: 'c', title: 'Safe', url: 'https://safe.test/p' },
+          ],
+        }]}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /3 sources/ }))
+    expect(within(screen.getByRole('dialog', { name: 'Sources' })).getAllByRole('link')).toHaveLength(1)
+  })
+
+  it('closes the sources popover with Escape and outside clicks', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[sources]} />)
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    await user.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Sources' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+    await user.click(trigger)
+    await user.click(document.body)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull())
+  })
+
+  it('focuses the first source link on open and restores focus on Escape', async () => {
+    const user = userEvent.setup()
+    render(<ChatMessage id="m" role="assistant" parts={[sources]} />)
+    const trigger = screen.getByRole('button', { name: /3 sources/ })
+    await user.click(trigger)
+    const first = within(screen.getByRole('dialog', { name: 'Sources' })).getAllByRole('link')[0]
+    expect(first).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes an open popover when keyboard focus moves to another message', async () => {
+    const user = userEvent.setup()
+    const two: ChatMessagePart = { type: 'sources', sources: (sources as Extract<ChatMessagePart, { type: 'sources' }>).sources.slice(0, 2) }
+    render(
+      <>
+        <ChatMessage id="a" role="assistant" parts={[sources]} />
+        <ChatMessage id="b" role="assistant" parts={[two]} />
+      </>,
+    )
+    const firstTrigger = screen.getByRole('button', { name: /3 sources/ })
+    const secondTrigger = screen.getByRole('button', { name: /2 sources/ })
+    await user.click(firstTrigger)
+    expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
+    fireEvent.focusIn(secondTrigger)
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sources' })).toBeNull())
+    await user.click(secondTrigger)
+    expect(screen.getAllByRole('dialog', { name: 'Sources' })).toHaveLength(1)
+  })
+
+  it('reports a file part open', async () => {
+    const user = userEvent.setup()
+    const onOpenFile = vi.fn()
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[{ type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' }]}
+        onOpenFile={onOpenFile}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open report.pdf' }))
+    expect(onOpenFile).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'application/pdf', filename: 'report.pdf' }),
+    )
+  })
+
+  it('renders a file part with a coloured type icon and no media-type badge', () => {
+    const { rerender } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'text', text: 'Done' },
+        ]}
+      />,
+    )
+    const name = screen.getByText('report.pdf')
+    expect(screen.queryByText('application/pdf')).toBeNull()
+    expect(document.querySelector('[data-mt-file-kind="pdf"]')).not.toBeNull()
+    expect(name).toHaveAttribute('title', 'report.pdf')
+    expect(document.querySelector('[data-mt-attachment-chip]')?.className).toContain('max-w-[240px]')
+    const done = screen.getByText('Done')
+    expect(before(name, done)).toBe(true)
+
+    rerender(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'file', mediaType: 'text/csv' }, { type: 'text', text: 'Done' }]}
+      />,
+    )
+    // Without a filename the media type stands in for the name, once.
+    const fallback = screen.getAllByText('text/csv')
+    expect(fallback).toHaveLength(1)
+    expect(document.querySelector('[data-mt-file-kind="sheet"]')).not.toBeNull()
+    expect(before(fallback[0], screen.getByText('Done'))).toBe(true)
+  })
+
+  it('puts thumbnails and inline file references inside one user bubble', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'a.png', url: 'data:image/png;base64,AAAA' },
+          { type: 'file', mediaType: 'image/jpeg', filename: 'b.jpg', url: 'data:image/jpeg;base64,BBBB' },
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'file', mediaType: 'application/vnd.ms-excel', filename: 'sheet.xls' },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    const bubble = container.querySelector('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')
+    const previews = container.querySelector('[data-slot="file-previews"]')
+    const references = container.querySelector('[data-slot="file-references"]')
+    const text = screen.getByText('What is this?')
+
+    expect(bubble).not.toBeNull()
+    expect(bubble?.className).toContain('text-left')
+    expect(bubble?.className).not.toContain('text-right')
+    expect(previews?.className).toContain('justify-start')
+    expect(bubble).toContainElement(previews as HTMLElement)
+    expect(bubble).toContainElement(references as HTMLElement)
+    expect(bubble).toContainElement(text)
+    // An inline formatting context lets the text wrap around the references.
+    expect(references?.className).toContain('inline')
+    expect(references?.className).not.toContain('flex-wrap')
+    expect(references?.parentElement?.className).not.toContain('flex-wrap')
+    expect(previews?.querySelectorAll('img')).toHaveLength(2)
+    expect(references?.querySelectorAll('[data-mt-file-kind]')).toHaveLength(2)
+    expect(references?.querySelectorAll('[data-mt-file-kind]')[0]).toHaveAttribute('data-mt-file-kind', 'pdf')
+    expect(references?.querySelectorAll('[data-mt-file-kind]')[1]).toHaveAttribute('data-mt-file-kind', 'sheet')
+    expect(before(previews!, references!)).toBe(true)
+    expect(before(references!, text)).toBe(true)
+    expect(container.querySelector('[data-slot="file-chips"]')).toBeNull()
+  })
+
+  it('uses the same bubble for documents only, with no thumbnail row', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf' },
+          { type: 'text', text: 'Summarise it' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('[data-slot="file-previews"]')).toBeNull()
+    expect(container.querySelector('[data-slot="file-references"]')).not.toBeNull()
+    expect(container.querySelectorAll('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')).toHaveLength(1)
+  })
+
+  it('uses the same bubble for images only, with no reference row', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'a.png', url: 'data:image/png;base64,AAAA' },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('[data-slot="file-previews"]')?.querySelectorAll('img')).toHaveLength(1)
+    expect(container.querySelector('[data-slot="file-references"]')).toBeNull()
+    expect(container.querySelectorAll('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')).toHaveLength(1)
+  })
+
+  it('never loads a remote image URL or renders a link from file parts', () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          { type: 'file', mediaType: 'image/png', filename: 'remote.png', url: 'https://example.com/a.png' },
+          { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/a.pdf' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('img[src^="https://"]')).toBeNull()
+    expect(container.querySelector('a[href]')).toBeNull()
+    expect(container.querySelector('[data-slot="file-references"]')).not.toBeNull()
+  })
+
+  it('renders image file parts as previews in a user message', () => {
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[
+          {
+            type: 'file',
+            mediaType: 'image/png',
+            filename: 'shot.png',
+            url: 'data:image/png;base64,AAAA',
+          },
+          { type: 'text', text: 'What is this?' },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('img', { name: 'shot.png' })).toBeInTheDocument()
+    expect(screen.getByText('What is this?')).toBeInTheDocument()
+  })
+
+  it('opens the image preview from a message thumbnail', async () => {
+    const user = userEvent.setup()
+    render(
+      <ChatMessage
+        id="m"
+        role="user"
+        parts={[{ type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' }]}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Preview shot.png' }))
+    expect(await screen.findByRole('dialog', { name: 'Preview shot.png' })).toBeInTheDocument()
+  })
+
+  it('never loads a remote file url', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'file', mediaType: 'image/png', url: 'https://example.com/a.png' },
+          { type: 'text', text: 'Done' },
+        ]}
+      />,
+    )
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('a')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('Done')
   })
 
   it('has no a11y violations (assistant)', async () => {
@@ -340,6 +693,131 @@ describe('ChatMessage', () => {
         onCopy={() => {}}
       />,
     )
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  const planSteps: AiPlanStep[] = [
+    { id: 'p1', label: 'Read the brief', status: 'completed' },
+    { id: 'p2', label: 'Write the report', status: 'in_progress' },
+    { id: 'p3', label: 'Review the diff', status: 'pending' },
+  ]
+
+  const report: AiArtifactFile = {
+    id: 'report.md',
+    name: 'report.md',
+    mediaType: 'text/markdown',
+    size: 2048,
+    diff: { before: 'alpha\nbeta\n', after: 'alpha\nBETA\n' },
+  }
+
+  it('renders a plan part with pending in_progress and completed states', () => {
+    const { container } = render(
+      <ChatMessage id="m" role="assistant" parts={[{ type: 'plan', steps: planSteps }]} />,
+    )
+    const rows = container.querySelectorAll('[data-mt-plan-step]')
+    expect(rows).toHaveLength(3)
+    expect(Array.from(rows, (row) => row.getAttribute('data-status'))).toEqual([
+      'completed',
+      'in_progress',
+      'pending',
+    ])
+    for (const step of planSteps) expect(screen.getByText(step.label)).toBeInTheDocument()
+    expect(screen.getByText('Completed')).toBeInTheDocument()
+    expect(screen.getByText('In progress')).toBeInTheDocument()
+    expect(screen.getByText('Pending')).toBeInTheDocument()
+  })
+
+  it('renders artifact name size and a unified diff', () => {
+    const { container } = render(
+      <ChatMessage id="m" role="assistant" parts={[{ type: 'artifact', artifacts: [report] }]} />,
+    )
+    expect(screen.getByText('report.md')).toBeInTheDocument()
+    expect(screen.getByText('2 KB')).toBeInTheDocument()
+    const diff = container.querySelector('[data-slot="artifact-diff"]')
+    expect(diff?.tagName).toBe('PRE')
+    expect(diff?.textContent).toContain('@@ -2,1 +2,1 @@')
+    expect(diff?.textContent).toContain('-beta')
+    expect(diff?.textContent).toContain('+BETA')
+  })
+
+  it('calls onOpenArtifact and onDownloadArtifact from explicit buttons', async () => {
+    const user = userEvent.setup()
+    const onOpenArtifact = vi.fn()
+    const onDownloadArtifact = vi.fn()
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'artifact', artifacts: [report] }]}
+        onOpenArtifact={onOpenArtifact}
+        onDownloadArtifact={onDownloadArtifact}
+      />,
+    )
+    const open = screen.getByRole('button', { name: 'Open report.md' })
+    const download = screen.getByRole('button', { name: 'Download report.md' })
+    expect(open).toHaveTextContent('Open')
+    expect(download).toHaveTextContent('Download')
+
+    await user.click(open)
+    await user.click(download)
+    expect(onOpenArtifact).toHaveBeenCalledWith(report)
+    expect(onDownloadArtifact).toHaveBeenCalledWith(report)
+  })
+
+  it('never loads a url or injects html for artifact content', () => {
+    // Extra `url` and html-looking diff text are just data: neither becomes a
+    // resource, a link or markup. The card reports the file through callbacks.
+    const withUrl = {
+      ...report,
+      id: 'https://example.com/report.md',
+      url: 'https://example.com/report.md',
+      diff: {
+        before: '<img src=x onerror=alert(1)>',
+        after: '<script>alert(1)</script>\n<a href="javascript:alert(1)">x</a>',
+      },
+    }
+    const onOpenArtifact = vi.fn()
+    const onDownloadArtifact = vi.fn()
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[{ type: 'artifact', artifacts: [withUrl] }]}
+        onOpenArtifact={onOpenArtifact}
+        onDownloadArtifact={onDownloadArtifact}
+      />,
+    )
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('script')).toBeNull()
+    expect(container.querySelector('a')).toBeNull()
+    expect(container.querySelector('[src]')).toBeNull()
+    expect(container.querySelector('[href]')).toBeNull()
+    expect(container.querySelector('[download]')).toBeNull()
+    const diff = container.querySelector('[data-slot="artifact-diff"]')
+    expect(diff?.textContent).toContain('<img src=x onerror=alert(1)>')
+    expect(diff?.textContent).toContain('<script>alert(1)</script>')
+    expect(container.innerHTML).toContain('&lt;img')
+    expect(screen.getByRole('button', { name: 'Open report.md' })).toBeInTheDocument()
+  })
+
+  it('has no a11y violations (plan and artifact parts)', async () => {
+    const { container } = render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'plan', steps: planSteps },
+          { type: 'artifact', artifacts: [report] },
+          { type: 'text', text: 'Done.' },
+        ]}
+        onOpenArtifact={() => {}}
+        onDownloadArtifact={() => {}}
+      />,
+    )
+    expect(container.querySelectorAll('[data-mt-plan-step]')).toHaveLength(3)
+    expect(container.querySelector('[data-mt-artifact]')).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Open report.md' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download report.md' })).toBeInTheDocument()
     expect(await axe(container)).toHaveNoViolations()
   })
 })

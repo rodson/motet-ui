@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { ModelSelector } from '@/components/ai/model-selector'
 import { PromptComposer } from '@/components/ai/prompt-composer'
 import { AlertBanner } from '@/components/console/alert-banner'
 import { DataTable } from '@/components/console/data-table'
@@ -41,6 +42,13 @@ describe('responsive switches use namespaced classes', () => {
     )
     expectNamespaced(container.querySelector('.motet-toolbar-row'), 'motet-toolbar-row')
     expectNamespaced(container.querySelector('.motet-search-field'), 'motet-search-field', ['w-full'])
+  })
+
+  it('ModelSelector tag', () => {
+    const { container } = render(
+      <ModelSelector models={[{ id: 'a', name: 'Alpha', description: 'd', tag: 'Fast' }]} defaultValue="a" />,
+    )
+    expectNamespaced(container.querySelector('.motet-reveal-inline-flex'), 'motet-reveal-inline-flex')
   })
 
   it('PromptComposer has no send hint', () => {

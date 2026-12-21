@@ -3,6 +3,8 @@
   "pages": [
     "chat-message",
     "code-block",
+    "file-preview-pane",
+    "model-selector",
     "process-timeline",
     "prompt-composer",
     "prompt-starter-grid"

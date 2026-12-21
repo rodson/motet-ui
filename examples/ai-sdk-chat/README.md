@@ -77,7 +77,7 @@ Both need no API key and no network call to the model. CI runs `pnpm typecheck` 
 | File | Role |
 | --- | --- |
 | `server/index.mjs` | One `/api/chat` POST handler: picks the provider from `AI_PROVIDER`, then `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`. |
-| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. `useStickyScroll` keeps the full-width `.thread` wrapper pinned to the bottom as the reply grows, pausing once the reader is 48px or more from the bottom and resuming when they return within it. |
+| `src/App.tsx` | `useChat()`, `toMotetParts` from `motet-ui/ai-sdk`, `ChatMessage` with `streaming` driven by `status`, and `PromptComposer`. `useStickyScroll` watches `deps: [messages, status, error]` and keeps the full-width `.thread` wrapper pinned to the bottom as the reply grows, pausing once the reader is 48px or more from the bottom and resuming when they return within it. |
 | `src/app.css` | `.thread` is the only scroll container (full width, so its scrollbar sits at the window edge); `.messages` centers the 720px conversation column inside it. |
 | `vite.config.ts` | Proxies `/api/chat` to the local server, so the key stays server-side. |
 | `scripts/dev.mjs` | Starts both processes together without extra dependencies. |
@@ -91,8 +91,8 @@ local, not-yet-published build; its `./ai-sdk` entry needs `ai@^7.1.5`.
 `@ai-sdk/provider` / `@ai-sdk/provider-utils` versions.
 
 `toMotetParts` keeps text parts in order and collects reasoning and tool parts into a
-single leading `process` part; sources, files and data parts are not drawn, so pass your
-own `parts` if you need them. For the mapper, tool steps, message metadata, the route
+single leading `process` part and appends a deduplicated `sources` part that `ChatMessage`
+renders as an interactive popover; files and data parts are not drawn. For the mapper, tool steps, message metadata, the route
 handler and Markdown rendering, see the [AI SDK guide](https://rodson.github.io/motet-ui/en/docs/ai-sdk/),
 especially [the mapper section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#mapper),
 [the route section](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route)

@@ -90,6 +90,9 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'headerBadge', type: 'ReactNode', description: 'Shown next to the title, such as a status `Badge`.' },
     { name: 'footer', type: 'ReactNode', description: 'An action bar with its children spread to both ends. Not rendered when absent.' },
     { name: 'width', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Maximum width: 24rem, 28rem or 36rem.' },
+    { name: 'side', type: "'left' | 'right'", default: "'right'", description: 'Which window edge the panel is anchored to; the backdrop aligns to the same side.' },
+    { name: 'hideHeader', type: 'boolean', default: 'false', description: 'Hides the title row, its close button and the body padding. `title` still names the dialog, and the host supplies its own chrome.' },
+    { name: 'backdropClassName', type: 'string', description: 'Extra classes for the portalled backdrop, merged with its default styling.' },
     { name: 'children', type: 'ReactNode', required: true, description: 'The body, which scrolls when it is taller than the panel.' },
   ],
   UsageQuotaBar: [

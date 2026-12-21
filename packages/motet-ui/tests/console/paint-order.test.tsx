@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { ModelSelector } from '@/components/ai/model-selector'
 import { Modal } from '@/components/console/modal'
 import { Select } from '@/components/console/select'
 import { Tooltip } from '@/components/foundation/tooltip'
@@ -47,6 +48,17 @@ describe('overlay paint order inside a Modal', () => {
     await userEvent.hover(await screen.findByText('target'))
     const tip = (await screen.findByRole('tooltip')).closest('[style*="z-index"]')
     expect(z(tip)).toBeGreaterThan(z(backdrop()))
+  })
+
+  it('paints a ModelSelector menu above the backdrop', async () => {
+    render(
+      <Modal open onClose={() => {}} title="Dialog">
+        <ModelSelector />
+      </Modal>,
+    )
+    await userEvent.click(trigger())
+    const menu = (await screen.findByRole('listbox')).closest('[style*="z-index"]')
+    expect(z(menu)).toBeGreaterThan(z(backdrop()))
   })
 
   it('paints a Modal opened later above an open Select menu', async () => {

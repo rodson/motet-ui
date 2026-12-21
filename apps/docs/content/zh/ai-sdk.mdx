@@ -5,7 +5,7 @@ description: 用 ChatMessage 渲染 AI SDK 对话：把 UI 消息映射成分段
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` 接收分段（part）：一条消息是一个由文本分段和过程分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
+`ChatMessage` 接收分段（part）：一条消息是一个由文本、过程、计划、产物、文件与来源分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
 
 本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
 
@@ -20,9 +20,12 @@ import { AiSdkMessage } from '@/components/previews/guides'
 | `text`                               | `{ type: 'text' }`                          | 默认 Markdown（`renderText`）    |
 | `reasoning`                          | 这一轮 `process` 分段中的一个 `thinking` 步骤 | `ProcessTimeline`              |
 | `tool-<name>`、`dynamic-tool`        | 同一个 `process` 分段中的一个步骤            | `ProcessTimeline`                |
-| `step-start`、`source-url`、`file`、`data-<name>` 等 | 无                             | 不渲染                           |
+| `source-url`                        | 末尾一个去重的 `sources` 分段                   | `ChatMessage` 来源浮层                |
+| `file`                               | `{ type: 'file', mediaType, filename?, url? }` | `ChatMessage` 文件条目 |
+| `rules.tool` 返回的 `parts`          | 一个 `plan` 与一个 `artifact` 分段               | `PlanList` / `ArtifactCard` |
+| `step-start`、`data-<name>` 等 | 无                              | 不渲染                               |
 
-适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
+适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，并保持流中顺序。工具规则若声明了 `plan` 或 `artifact` 分段，适配器会把它们各合并成一个，放在 `file` 分段之后、`process` 分段之前。因此顺序是 `file` → `plan` → `artifact` → `process` → `text` → `sources`，没有的分段自然略过。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
 ## 映射一条消息 [#mapper]
 
@@ -38,18 +41,33 @@ import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 export { toMotetParts, type ChatUIMessage }
 ```
 
-该入口导出 `toMotetParts(message, options?)`，以及[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`）。可选项只有一个：
+该入口导出 `toMotetParts(message, options?)`、[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`），以及 `MotetPartRules` / `ToolPartMapping` / `ToMotetPartsOptions` 类型。可选项有两个：
 
 | `options` 键 | 作用 |
 | --- | --- |
 | `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
+| `rules` | 宿主自己的内容策略：`reasoning`、`tool`、`answer`、`url`、`duration` |
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
-- 每个 `reasoning` 片段变成一个 `thinking` 步骤，标签为 “Thinking”，推理文本作为该步骤的详情。
-- 每个工具片段变成一个步骤，标签是工具标题或名称，详情先是被格式化的输入，然后是结果。
+- 默认每个 `reasoning` 片段变成标签为 “Thinking” 的 `thinking` 步骤，每个工具片段变成一个标签为工具标题或名称的步骤。`rules.reasoning` 与 `rules.tool` 可以替换这些决定；`rules.tool` 还能从工具输出里返回引用来源或声明 `parts`，返回空 `steps` 表示「不绘制」。
+- 默认每个文本片段都变成 `text` 分段。`rules.answer(texts)` 则给出唯一作为回答的文本下标：之前的非空文本按流中顺序变成同一个过程分段里的 `note` 步骤，后面只输出回答。没有真实步骤的一轮仍是纯文本，note 也不显示。
+- 宿主若把耗时记在自己的元数据字段上，传 `rules.duration(metadata)`；`rules.url(url)` 在校验与去重前规范化 URL。规则不会绕过适配器「只放行 http(s) 且去重」的 sources 分段。
+
+```ts title="lib/chat-parts.ts"
+import { toMotetParts, type MotetPartRules } from 'motet-ui/ai-sdk'
+
+const rules: MotetPartRules = {
+  answer: (texts) => texts.reduce((last, text, i) => (text.trim() ? i : last), -1),
+  duration: (metadata) => (metadata as { seconds?: number })?.seconds ?? null,
+}
+
+export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotetParts(message, { rules })
+```
+
 - 步骤按流中顺序收集，最后放进消息最前面的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
-- `durationSeconds` 取自 `options.thoughtFor` 或消息元数据，由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
-- 来源、文件和 `data-*` 片段 `ChatMessage` 并不绘制，所以适配器会丢弃它们。
+- `durationSeconds` 取自 `options.thoughtFor`、`rules.duration` 或消息元数据里的 `thoughtFor` 字段，后者由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
+- `source-url` 片段会汇总成末尾一个去重、只放行 http(s) 的 `sources` 分段，由 `ChatMessage` 渲染成可交互的「N sources」浮层；`file` 片段会变成放在最前面的 `file` 分段，由 `ChatMessage` 画成带文件名与媒体类型的附件条目，且从不加载 `url`。`data-*` 片段不绘制。
+- `rules.tool` 除了 `steps` 与 `sources`，还可以返回 `parts?: ChatMessagePart[]`。适配器只绘制其中的 `plan` 与 `artifact` 分支：每个 `plan` 分段都是可见计划的完整快照（`updatePlan` 的结果本就携带整份计划），以最后一个为准，被移除或替换的步骤不会残留，空快照会清空计划；产物按首次出现顺序汇总成一个 `artifact` 分段，同 id 以后到的结果为准。空数组不产生分段。`parts` 里的 `text`、`process`、`sources`、`file` 分支不绘制——这些分段的组装仍归适配器，所以 `sources` 始终在最后。
 
 ## 渲染对话 [#chat]
 
@@ -187,27 +205,23 @@ import { ChatMessage } from 'motet-ui'
 
 ## 贴底滚动 [#sticky-scroll]
 
-流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底。读者离底部超过 `threshold`（默认 48px）时跟随暂停，滚回这个距离以内时恢复。
+流式回复会不断向下增长。`useStickyScroll` 让可滚动的对话列表在内容到达时保持贴底：把代表「有新内容」的值放进 `deps`，任一变化就自动 `follow()`；只有新回合才需要 `follow(true)`，即使读者上滚过也要拉回底部。读者离底部超过 `threshold`（默认 48px）时普通跟随暂停，滚回这个距离以内时恢复。
 
 ```tsx title="components/thread.tsx"
 'use client'
 
 import { useChat } from '@ai-sdk/react'
 import { ChatMessage, PromptComposer, useStickyScroll } from 'motet-ui'
-import { useLayoutEffect, useState } from 'react'
+import { useState } from 'react'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 
 export function Thread() {
   const { messages, sendMessage, status, stop, error } = useChat<ChatUIMessage>()
   const [input, setInput] = useState('')
-  const { ref: thread, follow } = useStickyScroll<HTMLElement>()
+  const { ref: thread, follow } = useStickyScroll<HTMLElement>({ deps: [messages, status, error] })
 
   const busy = status === 'submitted' || status === 'streaming'
   const last = messages.at(-1)
-
-  useLayoutEffect(() => {
-    follow()
-  }, [messages, status, error, follow])
 
   const send = () => {
     const text = input.trim()
@@ -256,8 +270,10 @@ export function Thread() {
 
 - 只有失败与已完成的步骤不同。这一轮是否仍在进行由消息的 `streaming` 决定，而不是步骤，所以模型继续工作时过程块保持展开。
 - 步骤的详情先是格式化为 JSON 的输入，然后是输出（或错误文本，或 “Denied by the user.”）。
-- `kind` 根据工具名决定图标：名称含 “search” 的是 `search` 步骤，含 “open” 或 “browse” 的是 `open` 步骤，含 “command”、“bash” 或 “exec” 的是 `command` 步骤，其余都是 `tool` 步骤。
-- 带详情的步骤是展开按钮，没有详情的只是一行文字。
+- `kind` 根据工具名决定图标：名称含 “search” 的是 `search` 步骤，含 “open” 或 “browse” 的是 `open` 步骤，含 “command”、“bash” 或 “exec” 的是 `command` 步骤，其余都是 `toolCall` 步骤（扳手图标与状态点）。
+- 带 `detail` 或 `sections` 的步骤是展开按钮，两者都没有的只是一行文字。
+- `rules.tool` 可以在步骤上返回 `badge`（等宽工具名徽章）、`meta`（一行参数预览）与 `sections`（带标签的 `{ label, text, tone? }` 文本块），也可设 `kind: 'skill'` 得到共样的裸书本图标；分区优先于纯文本 `detail`，`renderDetail` 仍可覆盖整个主体。
+- `rules.tool` 还可以为同一个工具调用返回 `parts`。每个 `plan` 分段都是整份计划的快照，以最后一个为准（被移除的步骤会消失）；`artifact` 条目按 id 以后到的结果为准合并成一个分段；空数组不产生分段。这两个分段位于 `file` 分段之后、`process` 分段之前，因此最终顺序是 `file` → `plan` → `artifact` → `process` → `text` → `sources`。步骤、文本与引用来源的组装不变，`parts` 里其他分支不绘制。见[片段如何对应](#parts)。
 
 过程块里没有批准或拒绝的入口。如果工具需要用户确认，请自己在消息旁边渲染这部分 UI，并在用户作答时调用 `useChat` 的 `addToolApprovalResponse`。
 
@@ -268,4 +284,4 @@ export function Thread() {
 - `status` 跟随消息的流式状态，而不是步骤。
 - `durationSeconds` 来自消息元数据，或 `toMotetParts(message, { thoughtFor })`。没有它时显示 “Done” 而不是时间。
 - `ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。
-- `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 用来绘制步骤详情，替代纯文本主体。
+- `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 绘制可展开步骤的主体，优先于分区与纯文本。

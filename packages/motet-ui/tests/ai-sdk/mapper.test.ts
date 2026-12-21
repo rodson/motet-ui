@@ -1,5 +1,6 @@
 import type { DynamicToolUIPart, UIDataTypes, UIMessage, UIMessagePart, UITools } from 'ai'
 import { describe, expect, it } from 'vitest'
+import type { ArtifactFile, ChatMessagePart, PlanStep } from '../../src/ai'
 import * as adapter from '../../src/ai-sdk'
 import { toMotetParts, type ChatUIMessage } from '../../src/ai-sdk'
 
@@ -77,7 +78,7 @@ describe('toMotetParts', () => {
       ),
     )
 
-    expect(parts.map((part) => part.type)).toEqual(['process', 'text'])
+    expect(parts.map((part) => part.type)).toEqual(['process', 'text', 'sources'])
     const process = parts[0]
     if (process.type !== 'process') throw new Error('expected process part')
     expect(process.steps.map((s) => [s.id, s.kind, s.status])).toEqual([
@@ -88,9 +89,9 @@ describe('toMotetParts', () => {
       ['d', 'command', 'done'],
       ['e', 'command', 'done'],
       ['f', 'command', 'done'],
-      ['g', 'tool', 'error'],
-      ['h', 'tool', 'error'],
-      ['i', 'tool', 'done'],
+      ['g', 'toolCall', 'error'],
+      ['h', 'toolCall', 'error'],
+      ['i', 'toolCall', 'done'],
     ])
     expect(process.steps[1]).toMatchObject({
       label: 'searchDocs',
@@ -99,6 +100,48 @@ describe('toMotetParts', () => {
     expect(process.steps[2].label).toBe('Look it up')
     expect(process.steps[7].detail).toContain('query failed')
     expect(process.steps[8].detail).toContain('Denied by the user.')
+  })
+
+  it('maps file parts before text', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+        { type: 'text', text: 'What is this?' },
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+      { type: 'text', text: 'What is this?' },
+    ])
+  })
+
+  it('maps a file part with only mediaType and url', () => {
+    const parts = toMotetParts(
+      message({ type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' }),
+    )
+    expect(parts).toEqual([{ type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' }])
+  })
+
+  it('keeps file parts alongside process and sources', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/report.pdf' },
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 's1', url: 'https://example.com/a', title: 'A' },
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'file', mediaType: 'application/pdf', filename: 'report.pdf', url: 'https://example.com/report.pdf' },
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [{ id: 'reasoning-0', kind: 'thinking', label: 'Thinking', detail: 'Plan', status: 'done' }],
+      },
+      { type: 'text', text: 'Answer.' },
+      { type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://example.com/a' }] },
+    ])
   })
 
   it('omits the process part when there are no reasoning or tool parts', () => {
@@ -111,7 +154,11 @@ describe('toMotetParts', () => {
         { type: 'text', text: 'Answer' },
       ),
     )
-    expect(parts).toEqual([{ type: 'text', text: 'Answer' }])
+    expect(parts).toEqual([
+      { type: 'file', mediaType: 'image/png', url: 'https://example.com/x.png' },
+      { type: 'text', text: 'Answer' },
+      { type: 'sources', sources: [{ id: 's1', title: 'https://example.com/a', url: 'https://example.com/a' }] },
+    ])
   })
 
   it('always emits a done process part, even while reasoning streams', () => {
@@ -170,6 +217,436 @@ describe('toMotetParts', () => {
       parts: [{ type: 'text', text: 'Hi' }],
     }
     expect(toMotetParts(typed)[0]).toEqual({ type: 'text', text: 'Hi' })
+  })
+
+  it('emits a sources part from source-url parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+        { type: 'source-url', sourceId: '', url: 'https://x.test/b' },
+      ),
+    )
+    expect(parts.at(-1)).toEqual({
+      type: 'sources',
+      sources: [
+        { id: 's1', title: 'A', url: 'https://x.test/a' },
+        { id: 'https://x.test/b', title: 'https://x.test/b', url: 'https://x.test/b' },
+      ],
+    })
+  })
+
+  it('deduplicates source-url parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+        { type: 'source-url', sourceId: 's2', url: 'https://x.test/a', title: 'A again' },
+      ),
+    )
+    expect(parts.at(-1)).toMatchObject({ type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://x.test/a' }] })
+  })
+
+  it('skips non-http source urls', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 'bad', url: 'javascript:alert(1)' },
+        { type: 'source-url', sourceId: 'rel', url: '/relative' },
+      ),
+    )
+    expect(parts.some((part) => part.type === 'sources')).toBe(false)
+  })
+
+  it('passes the part index to a reasoning rule', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'A' }, { type: 'reasoning', text: 'x', state: 'done' }),
+      { rules: { reasoning: (_part, index) => ({ id: `custom-${index}`, kind: 'thinking', label: 'x' }) } },
+    )
+    expect(parts[0]).toMatchObject({ type: 'process', steps: [{ id: 'custom-1' }] })
+  })
+
+  it('lets rules own the reasoning step', () => {
+    const parts = toMotetParts(
+      message({ type: 'reasoning', text: 'First line\n\nSecond', state: 'streaming' }, { type: 'text', text: 'Answer' }),
+      {
+        rules: {
+          reasoning: (part) => ({
+            id: 'mine',
+            kind: 'thinking',
+            label: `Thought: ${part.text.split('\n')[0]}`,
+            detail: part.text,
+            status: part.state === 'streaming' ? 'running' : undefined,
+          }),
+        },
+      },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [
+          { id: 'mine', kind: 'thinking', label: 'Thought: First line', detail: 'First line\n\nSecond', status: 'running' },
+        ],
+      },
+      { type: 'text', text: 'Answer' },
+    ])
+  })
+
+  it('lets rules map a tool part into steps and citations', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'Answer.' }, { ...toolPart('output-available', 'webSearch'), toolCallId: 't9' }),
+      {
+        rules: {
+          tool: (part) => ({
+            steps: [{ id: `${part.toolCallId}-q0`, kind: 'search', label: 'Searched the web: x' }],
+            sources: [
+              { id: '', title: 'X', url: 'https://x.test/p', favicon: 'https://cdn.test/f.ico' },
+              { id: '', title: 'Bad', url: 'javascript:alert(1)' },
+            ],
+          }),
+        },
+      },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [{ id: 't9-q0', kind: 'search', label: 'Searched the web: x' }],
+      },
+      { type: 'text', text: 'Answer.' },
+      {
+        type: 'sources',
+        sources: [{ id: 'https://x.test/p', title: 'X', url: 'https://x.test/p', favicon: 'https://cdn.test/f.ico' }],
+      },
+    ])
+  })
+
+  it('lets rules pick one answer and turn earlier text into notes', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { type: 'text', text: 'Looking it up.' },
+        { type: 'text', text: '   ' },
+        { type: 'text', text: 'Done.' },
+      ),
+      { rules: { answer: (texts) => texts.reduce((last, text, index) => (text.trim() ? index : last), -1) } },
+    )
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: null,
+        steps: [
+          { id: 'reasoning-0', kind: 'thinking', label: 'Thinking', detail: 'Plan', status: 'done' },
+          { id: 'note-1', kind: 'note', label: 'Looking it up.' },
+        ],
+      },
+      { type: 'text', text: 'Done.' },
+    ])
+  })
+
+  it('drops notes and keeps the text when a turn has no real steps', () => {
+    const parts = toMotetParts(
+      message({ type: 'text', text: 'One' }, { type: 'text', text: '  ' }, { type: 'text', text: 'Two' }),
+      { rules: { answer: (texts) => texts.reduce((last, text, index) => (text.trim() ? index : last), -1) } },
+    )
+    expect(parts).toEqual([{ type: 'text', text: 'One' }, { type: 'text', text: 'Two' }])
+  })
+
+  it('normalizes urls before validation and deduplication', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'source-url', sourceId: 'a', url: 'https://x.test/p#one', title: 'A' },
+        { type: 'source-url', sourceId: 'b', url: 'https://x.test/p#two', title: 'B' },
+        { type: 'source-url', sourceId: 'c', url: 'javascript:alert(1)' },
+      ),
+      { rules: { url: (url) => url.split('#')[0] } },
+    )
+    expect(parts.at(-1)).toEqual({
+      type: 'sources',
+      sources: [{ id: 'a', title: 'A', url: 'https://x.test/p' }],
+    })
+  })
+
+  it('reads a host-defined duration from metadata', () => {
+    const reasoning: Part = { type: 'reasoning', text: 'x', state: 'done' }
+    const rules = {
+      duration: (metadata: unknown) => {
+        const seconds = (metadata as { durationSeconds?: unknown } | null | undefined)?.durationSeconds
+        return typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0 ? seconds : null
+      },
+    }
+    const durationOf = (parts: ReturnType<typeof toMotetParts>) =>
+      parts[0].type === 'process' ? parts[0].durationSeconds : undefined
+
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: 7.5 }, reasoning), { rules }))).toBe(7.5)
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: 7.5 }, reasoning), { rules, thoughtFor: 3 }))).toBe(3)
+    expect(durationOf(toMotetParts(withMetadata({ durationSeconds: '7' }, reasoning), { rules }))).toBeNull()
+  })
+
+  it('treats each plan part as a full snapshot, the last one winning', () => {
+    const plan: Record<string, PlanStep[]> = {
+      p1: [
+        { id: '1', label: 'Read the files', status: 'completed' },
+        { id: '2', label: 'Write a report', status: 'pending' },
+      ],
+      p2: [
+        { id: '2', label: 'Write a report', status: 'in_progress' },
+        { id: '3', label: 'Check the report', status: 'pending' },
+      ],
+    }
+    const parts = toMotetParts(
+      message(
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p1' },
+        { type: 'text', text: 'Answer.' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p2' },
+      ),
+      { rules: { tool: (part) => ({ parts: [{ type: 'plan', steps: plan[part.toolCallId] }] }) } },
+    )
+
+    expect(parts.filter((part) => part.type === 'plan')).toHaveLength(1)
+    expect(parts).toEqual([
+      {
+        type: 'plan',
+        // p1's step 1 was removed by p2's snapshot; nothing is merged in.
+        steps: [
+          { id: '2', label: 'Write a report', status: 'in_progress' },
+          { id: '3', label: 'Check the report', status: 'pending' },
+        ],
+      },
+      { type: 'text', text: 'Answer.' },
+    ])
+  })
+
+  it('lets a later plan snapshot remove and replace steps without clearing artifacts', () => {
+    const artifact: ArtifactFile = { id: 'report.md', name: 'report.md', mediaType: 'text/markdown' }
+    const snapshots: Record<string, PlanStep[]> = {
+      p1: [
+        { id: '1', label: 'Read', status: 'completed' },
+        { id: '2', label: 'Write', status: 'pending' },
+      ],
+      p2: [
+        { id: '1', label: 'Read (replaced)', status: 'in_progress' },
+        { id: '3', label: 'Check', status: 'pending' },
+      ],
+      p3: [],
+    }
+    const parts = toMotetParts(
+      message(
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p1' },
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'w1' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p2' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p3' },
+      ),
+      {
+        rules: {
+          tool: (part) => ({
+            parts:
+              part.toolCallId === 'w1'
+                ? [{ type: 'artifact', artifacts: [artifact] }]
+                : [{ type: 'plan', steps: snapshots[part.toolCallId] }],
+          }),
+        },
+      },
+    )
+    // The final (empty) snapshot clears the plan; artifacts still accumulate.
+    expect(parts).toEqual([{ type: 'artifact', artifacts: [artifact] }])
+
+    const withoutLast = toMotetParts(
+      message(
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p1' },
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'w1' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'p2' },
+      ),
+      {
+        rules: {
+          tool: (part) => ({
+            parts:
+              part.toolCallId === 'w1'
+                ? [{ type: 'artifact', artifacts: [artifact] }]
+                : [{ type: 'plan', steps: snapshots[part.toolCallId] }],
+          }),
+        },
+      },
+    )
+    expect(withoutLast).toEqual([
+      {
+        type: 'plan',
+        steps: [
+          { id: '1', label: 'Read (replaced)', status: 'in_progress' },
+          { id: '3', label: 'Check', status: 'pending' },
+        ],
+      },
+      { type: 'artifact', artifacts: [artifact] },
+    ])
+  })
+
+  it('keeps the last plan part when one tool result declares several', () => {
+    const parts = toMotetParts(message(toolPart('output-available', 'updatePlan')), {
+      rules: {
+        tool: () => ({
+          parts: [
+            { type: 'plan', steps: [{ id: '1', label: 'Old', status: 'pending' }] },
+            { type: 'plan', steps: [{ id: '2', label: 'New', status: 'completed' }] },
+          ],
+        }),
+      },
+    })
+    expect(parts).toEqual([
+      { type: 'plan', steps: [{ id: '2', label: 'New', status: 'completed' }] },
+    ])
+  })
+
+  it('merges artifact parts and keeps the unified diff', () => {
+    const report: ArtifactFile = {
+      id: 'report.md',
+      name: 'report.md',
+      mediaType: 'text/markdown',
+      size: 12,
+      diff: { before: '# Old\nline\n', after: '# New\nline\n' },
+    }
+    const notes: ArtifactFile = { id: 'notes.md', name: 'notes.md', mediaType: 'text/plain', size: 5 }
+    const updated: ArtifactFile = {
+      ...report,
+      size: 20,
+      diff: { before: '# New\nline\n', after: '# Final\nline\n' },
+    }
+    const parts = toMotetParts(
+      message(
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'w1' },
+        { ...toolPart('output-available', 'editFile'), toolCallId: 'w2' },
+        { type: 'text', text: 'Answer.' },
+      ),
+      {
+        rules: {
+          tool: (part) => ({
+            parts: [
+              { type: 'artifact', artifacts: part.toolCallId === 'w1' ? [report] : [updated, notes] },
+            ],
+          }),
+        },
+      },
+    )
+
+    expect(parts.filter((part) => part.type === 'artifact')).toHaveLength(1)
+    expect(parts[0]).toEqual({ type: 'artifact', artifacts: [updated, notes] })
+    const artifact = parts[0]
+    if (artifact.type !== 'artifact') throw new Error('expected artifact part')
+    expect(artifact.artifacts[0].diff).toEqual({ before: '# New\nline\n', after: '# Final\nline\n' })
+    expect(parts.at(-1)).toEqual({ type: 'text', text: 'Answer.' })
+  })
+
+  it('ignores tool results without parts', () => {
+    const parts = toMotetParts(
+      message(
+        { ...toolPart('output-available', 'webSearch'), toolCallId: 'a' },
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'b' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'c' },
+        { type: 'text', text: 'Answer.' },
+      ),
+      {
+        rules: {
+          tool: (part) => {
+            if (part.toolCallId === 'a') {
+              return {
+                steps: [{ id: 'a-q0', kind: 'search', label: 'Searched the web: x' }],
+                sources: [{ id: '', title: 'X', url: 'https://x.test/p' }],
+              }
+            }
+            if (part.toolCallId === 'b') return { parts: [] }
+            return { parts: [{ type: 'plan', steps: [] }, { type: 'artifact', artifacts: [] }] }
+          },
+        },
+      },
+    )
+
+    expect(parts.map((part) => part.type)).toEqual(['process', 'text', 'sources'])
+    expect(parts[0]).toMatchObject({ type: 'process', steps: [{ id: 'a-q0' }] })
+    expect(toMotetParts(message(toolPart('output-available'))).map((part) => part.type)).toEqual(['process'])
+  })
+
+  it('keeps file process text sources order with new parts', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'plan' },
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'write' },
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+      ),
+      {
+        rules: {
+          tool: (part) => ({
+            steps: [{ id: `${part.toolCallId}-step`, kind: 'tool', label: 'Ran' }],
+            parts:
+              part.toolCallId === 'plan'
+                ? [{ type: 'plan', steps: [{ id: '1', label: 'Read', status: 'completed' }] }]
+                : [{ type: 'artifact', artifacts: [{ id: 'report.md', name: 'report.md', mediaType: 'text/markdown' }] }],
+          }),
+        },
+      },
+    )
+
+    expect(parts.map((part) => part.type)).toEqual(['file', 'plan', 'artifact', 'process', 'text', 'sources'])
+    expect(parts[0]).toEqual({ type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' })
+    expect(parts[3]).toMatchObject({
+      type: 'process',
+      status: 'done',
+      steps: [{ id: 'reasoning-0' }, { id: 'plan-step' }, { id: 'write-step' }],
+    })
+    expect(parts[4]).toEqual({ type: 'text', text: 'Answer.' })
+    expect(parts.at(-1)).toEqual({ type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://x.test/a' }] })
+  })
+
+  it('existing rules and dedup behaviour unchanged', () => {
+    const ignored: ChatMessagePart[] = [
+      { type: 'text', text: 'Injected' },
+      { type: 'sources', sources: [{ id: 'bad', title: 'bad', url: 'https://bad.test/' }] },
+    ]
+    const parts = toMotetParts(
+      withMetadata(
+        { thoughtFor: 12 },
+        { type: 'reasoning', text: 'First line\n\nSecond', state: 'streaming' },
+        { type: 'text', text: 'Looking it up.' },
+        { ...toolPart('output-available', 'webSearch'), toolCallId: 't9' },
+        { type: 'source-url', sourceId: 's1', url: 'https://x.test/p#one', title: 'A' },
+        { type: 'source-url', sourceId: 's2', url: 'javascript:alert(1)' },
+        { type: 'text', text: 'Done.' },
+      ),
+      {
+        rules: {
+          reasoning: (part) => ({ id: 'mine', kind: 'thinking', label: 'Thought: First line', detail: part.text }),
+          tool: () => ({
+            steps: [{ id: 't9-q0', kind: 'search', label: 'Searched the web: x' }],
+            sources: [
+              { id: '', title: 'X', url: 'https://x.test/p#two' },
+              { id: '', title: 'Bad', url: 'javascript:alert(1)' },
+            ],
+            parts: ignored,
+          }),
+          answer: (texts) => texts.reduce((last, text, index) => (text.trim() ? index : last), -1),
+          url: (url) => url.split('#')[0],
+          duration: () => 7.5,
+        },
+      },
+    )
+
+    expect(parts).toEqual([
+      {
+        type: 'process',
+        status: 'done',
+        durationSeconds: 7.5,
+        steps: [
+          { id: 'mine', kind: 'thinking', label: 'Thought: First line', detail: 'First line\n\nSecond' },
+          { id: 'note-1', kind: 'note', label: 'Looking it up.' },
+          { id: 't9-q0', kind: 'search', label: 'Searched the web: x' },
+        ],
+      },
+      { type: 'text', text: 'Done.' },
+      { type: 'sources', sources: [{ id: 'https://x.test/p', title: 'X', url: 'https://x.test/p' }] },
+    ])
   })
 
   it('exports only toMotetParts at runtime', () => {

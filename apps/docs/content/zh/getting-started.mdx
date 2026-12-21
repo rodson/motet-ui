@@ -178,7 +178,7 @@ npx shadcn@latest add @motet/chat-message
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 45 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
+`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 46 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
 
 ## 服务端渲染 [#ssr]
 
@@ -193,7 +193,7 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | --------------------- | ----------------------------------------------------------------- |
 | `motet-ui`            | 下面的全部内容，外加 `cn`、`useControllableState`、`useStickyScroll`           |
 | `motet-ui/foundation` | Button、Input、Tabs、Tooltip、Toast、MotetProvider 等基础组件      |
-| `motet-ui/ai`         | ChatMessage、ProcessTimeline、PromptComposer、PromptStarterGrid、CodeBlock |
+| `motet-ui/ai`         | ChatMessage、ModelSelector、ProcessTimeline、PromptComposer、PromptStarterGrid、CodeBlock |
 | `motet-ui/ai-sdk`     | 可选的 AI SDK 适配入口：`toMotetParts`（需安装 `ai`）              |
 | `motet-ui/console`    | DataTable、Modal、Select、MetricCard 等控制台组件                  |
 | `motet-ui/styles.css` | 样式表，所有入口共用                                              |

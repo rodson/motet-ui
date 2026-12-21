@@ -1,0 +1,67 @@
+---
+title: FilePreviewPane
+description: A tabbed viewer for opened attachments, with PDF, image and text bodies and an injectable custom viewer.
+---
+
+import { FilePreviewPaneDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`FilePreviewPane` is the right-hand pane of a chat surface: one tab per opened file, a viewer for the active one. The host owns the tab list and the active id; the component owns the tab semantics, keyboard behaviour, theme tokens and the viewers. It pairs with `PromptComposer`'s `onOpenAttachment` and `ChatMessage`'s `onOpenFile`.
+
+## Preview [#preview]
+
+<Preview title="Tabs, close buttons and viewers">
+  <FilePreviewPaneDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { FilePreviewPane, type PreviewFile, type PreviewKind } from 'motet-ui/ai'
+
+const [tabs, setTabs] = useState<PreviewFile[]>([])
+const [activeId, setActiveId] = useState<string | null>(null)
+
+// Called by onOpenAttachment / onOpenFile with the file's data URL as its id.
+const open = (file: PreviewFile) => {
+  if (!tabs.some((tab) => tab.id === file.id)) setTabs([...tabs, file])
+  setActiveId(file.id)
+}
+
+<FilePreviewPane
+  tabs={tabs}
+  activeId={activeId}
+  onSelect={setActiveId}
+  onClose={(id) => setTabs(tabs.filter((tab) => tab.id !== id))}
+  onCloseAll={() => { setTabs([]); setActiveId(null) }}
+  renderPreview={(file: PreviewFile, kind: PreviewKind) =>
+    kind === 'unsupported' ? <MyOfficeViewer url={file.url} /> : null
+  }
+/>
+```
+
+`MyOfficeViewer` is host code: the pane only decides when to call `renderPreview`, not what the custom body contains.
+
+The tab bar keeps the library `Tabs` keyboard language — roving tabindex, arrow keys and the same focus ring — but draws thin tabs: a rounded `--mt-bg-elevated` pill for the active tab, `--mt-bg-hover` on hover, a small gap between tabs and no separators or underline. Every tab carries a coloured file-kind icon shared with `AttachmentChip` and the `file` part; all six are the same 14px folded-corner `File*` outline with a type-specific glyph (red PDF, green spreadsheet, blue lined page, orange chart, purple image, grey plain file). Icons are `aria-hidden`, and the full name stays in `title`. It never scrolls: every tab shrinks to fit the pane width and long names ellipsize. The close button overlays its own pill on hover or focus, and the label reserves room for it while visible, so the × never overlaps the name: it fades in over 150ms but hides instantly on leave, since the padding reserve disappears at once. The × is a 16px icon inside a 24px hit area on every pointer type (touch keeps it visible). `className` and the other `<div>` attributes land on the root, so a host can place it in a split view or an overlay.
+
+## Install [#install]
+
+<InstallTabs component="FilePreviewPane" />
+
+## Props [#props]
+
+`FilePreviewPane` accepts the attributes of a `<div>` except `onSelect` and `children`, forwards its ref and merges `className` onto the root.
+
+<PropsTable props={PROPS.FilePreviewPane} id="props" />
+
+## Accessibility [#accessibility]
+
+- The tab bar is a `role="tablist"` named "Open files"; each tab is a native button with `aria-selected` and a roving `tabindex`. Arrow keys, Home and End move between tabs, matching `Tabs`.
+- With `onClose`, every tab has a close button labelled "Close" followed by the file name. It is invisible until the tab is hovered (`group-hover`) or the button itself gets keyboard focus (`focus-visible`), so selecting or focusing a tab alone does not reveal it; on touch screens without hover it stays visible (`pointer-coarse:opacity-100!`, important so a host's `.opacity-0` utility cannot hide it). `onCloseAll` is optional: when given, the pane gets a dismiss button whose default label is "Close preview panel", localizable with `closeAllLabel`.
+- The body is a `role="tabpanel"`. PDF iframes carry the file name as `title`, images as `alt`, and decoded text sits in a `<pre>`. Icons are `aria-hidden`. A custom body supplied through `renderPreview` is responsible for its own accessible names and semantics.
+
+## Notes [#notes]
+
+Only local `data:` URLs ever reach an `<iframe src>` or `<img src>`; anything else shows the placeholder. `previewKind` (in `lib/file-kind`) picks the viewer from `mediaType` and the filename extension: `pdf`, `image`, `text` or `unsupported`. PDFs use the browser's built-in viewer, images are contained, text is decoded from the data URL, and unsupported types show `unsupportedLabel`, which defaults to "Preview is not available for this file type." and can be localized.
+
+`renderPreview` is called after the local `data:` URL check and before the built-in viewers, with the file and its `PreviewKind`. A returned node becomes the tabpanel body; `null` or `undefined` falls back, so the built-in PDF, image and text viewers stay authoritative for consumers that only want to handle a few types. The library never imports a host parser: custom bodies, their loading states and any caching belong to the host. The component never dedupes, opens or closes tabs itself — all of that is host state.

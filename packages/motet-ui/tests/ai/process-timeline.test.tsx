@@ -261,8 +261,219 @@ describe('ProcessTimeline', () => {
     expect(screen.queryByText('custom')).toBeNull()
   })
 
+  it('caps the step body height and lets it scroll', () => {
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Thought: check the docs/ }))
+    const region = screen.getByRole('region', { name: /Thought: check the docs/ })
+    expect(region).toHaveClass('max-h-[min(50vh,320px)]')
+    expect(region).toHaveClass('overflow-y-auto')
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />)
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+const structured: ProcessStep = {
+  id: 't',
+  kind: 'tool',
+  label: 'Ran sort',
+  badge: 'sort',
+  meta: 'quick · desc · 5 numbers',
+  sections: [
+    { label: 'Input', text: '{"id":7}' },
+    { label: 'Result', text: '{"ok":true}' },
+  ],
+}
+
+describe('structured process steps', () => {
+  it('renders a badge and meta on a structured step', () => {
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={[structured]} defaultOpen />)
+    expect(screen.getByText('sort')).toBeInTheDocument()
+    expect(screen.getByText(/quick · desc/)).toBeInTheDocument()
+    expect(screen.getByText('Ran sort')).toBeInTheDocument()
+  })
+
+  it('renders labelled sections instead of plain text', () => {
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={[structured]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    const region = screen.getByRole('region', { name: /Ran sort/ })
+    expect(within(region).getByText('Input')).toBeInTheDocument()
+    expect(within(region).getByText('Result')).toBeInTheDocument()
+    expect(region).toHaveTextContent('{"id":7}')
+    expect(region).toHaveTextContent('{"ok":true}')
+    expect(region).not.toHaveClass('whitespace-pre-line')
+  })
+
+  it('marks an error section with the danger token', () => {
+    const failed: ProcessStep = {
+      id: 'e', kind: 'tool', label: 'Ran lookup', status: 'error',
+      sections: [{ label: 'Error', text: 'boom', tone: 'error' }],
+    }
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={[failed]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Ran lookup/ }))
+    expect(screen.getByText('boom')).toHaveClass('text-[var(--mt-status-danger)]')
+  })
+
+  it('keeps plain-text bodies for steps without sections', () => {
+    render(<ProcessTimeline status="done" durationSeconds={1} steps={steps} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Thought: check the docs/ }))
+    const region = screen.getByRole('region', { name: /Thought: check the docs/ })
+    expect(region).toHaveClass('whitespace-pre-line')
+    expect(region).toHaveTextContent('The docs say to pass parts.')
+  })
+
+  it('calls renderDetail for a section-only step', () => {
+    const renderDetail = vi.fn(() => <strong>custom body</strong>)
+    render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[structured]} defaultOpen renderDetail={renderDetail} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    expect(renderDetail).toHaveBeenCalledWith(structured)
+    const region = screen.getByRole('region', { name: /Ran sort/ })
+    expect(within(region).getByText('custom body')).toBeInTheDocument()
+    expect(region).not.toHaveClass('whitespace-pre-line')
+  })
+
+  it('prefers sections over detail when renderDetail returns null', () => {
+    const both: ProcessStep = { ...structured, detail: 'OLD PLAIN' }
+    render(
+      <ProcessTimeline status="done" durationSeconds={1} steps={[both]} defaultOpen renderDetail={() => null} />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    const region = screen.getByRole('region', { name: /Ran sort/ })
+    expect(within(region).getByText('Input')).toBeInTheDocument()
+    expect(region).not.toHaveTextContent('OLD PLAIN')
+    expect(region).not.toHaveClass('whitespace-pre-line')
+  })
+
+  it('truncates long badge, meta and section text', () => {
+    const long: ProcessStep = {
+      id: 'l', kind: 'tool', label: 'Ran tool',
+      badge: 'x'.repeat(50), meta: 'm'.repeat(200),
+      sections: [{ label: 'Input', text: 'z'.repeat(5000) }],
+    }
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[long]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Ran tool/ }))
+    expect(container.textContent).toContain(`${'x'.repeat(32)}…`)
+    expect(container.textContent).toContain(`${'m'.repeat(120)}…`)
+    expect(container.textContent).toContain(`${'z'.repeat(4000)}…`)
+    expect(container.textContent).not.toContain('z'.repeat(4001))
+  })
+
+  it('has no a11y violations', async () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[structured]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /Ran sort/ }))
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+const toolCall: ProcessStep = {
+  id: 'c',
+  kind: 'toolCall',
+  badge: 'sort',
+  meta: 'quick · desc · 5 numbers',
+  sections: [{ label: 'Input', text: '{}' }],
+}
+
+describe('skill steps', () => {
+  const skill: ProcessStep = {
+    id: 'sk',
+    kind: 'skill',
+    badge: 'workspace-summary',
+    sections: [{ label: 'Instructions', text: '1. Call listFiles().' }],
+  }
+
+  it('renders a dedicated icon and status dot with the shared badge', () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[skill]} defaultOpen />)
+
+    const icon = container.querySelector('[data-mt-tool-icon="skill"]')
+    expect(icon).toHaveClass('text-[var(--mt-text-tertiary)]')
+    expect(icon).not.toHaveClass('text-[var(--mt-status-skill)]')
+    expect(container.querySelector('[data-mt-step-kind="skill"]')).not.toBeNull()
+    expect(container.querySelector('[data-mt-tool-call]')).not.toBeNull()
+    expect(container.querySelector('[data-mt-tool-status="done"]')).toHaveClass('bg-[var(--mt-status-success)]')
+    expect(screen.getByText('workspace-summary')).toHaveClass('bg-[var(--mt-bg-subtle)]')
+    expect(screen.getByText('workspace-summary')).toHaveClass('text-[var(--mt-text-secondary)]')
+    expect(screen.getByText('workspace-summary')).not.toHaveClass('bg-[var(--mt-status-skill-bg)]')
+    expect(screen.queryByText(/Ran /)).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: /workspace-summary/ }))
+    expect(screen.getByRole('region', { name: /workspace-summary/ })).toHaveTextContent('1. Call listFiles().')
+  })
+
+  it('uses the danger colour for an error and keeps generic rows neutral', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[skill, { ...skill, id: 'bad', status: 'error' }, toolCall]}
+        defaultOpen
+      />,
+    )
+
+    const icons = container.querySelectorAll('[data-mt-tool-icon="skill"]')
+    expect(icons[1]).toHaveClass('text-[var(--mt-status-danger)]')
+    expect(icons[1]).not.toHaveClass('text-[var(--mt-status-skill)]')
+    expect(screen.getByText('sort')).toHaveClass('bg-[var(--mt-bg-subtle)]')
+    expect(screen.getByText('sort')).not.toHaveClass('bg-[var(--mt-status-skill-bg)]')
+  })
+
+  it('has no a11y violations', async () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[skill]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /workspace-summary/ }))
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('tool-call steps', () => {
+  it('renders a dedicated icon and row marker without a redundant label', () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[toolCall]} defaultOpen />)
+    expect(container.querySelector('[data-mt-tool-call]')).not.toBeNull()
+    expect(container.querySelector('[data-mt-tool-icon="wrench"]')).not.toBeNull()
+    expect(screen.getByText('sort')).toBeInTheDocument()
+    expect(screen.getByText(/quick · desc/)).toBeInTheDocument()
+    expect(screen.queryByText(/Ran /)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /sort/ }))
+    expect(screen.getByRole('region', { name: /sort/ })).toHaveTextContent('Input')
+  })
+
+  it('uses the shared bare icon without a background square', () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[toolCall]} defaultOpen />)
+    const icon = container.querySelector('[data-mt-tool-icon="wrench"]')
+    expect(icon).toHaveClass('text-[var(--mt-text-tertiary)]')
+    expect(icon?.parentElement).not.toHaveClass('bg-[var(--mt-bg-subtle)]')
+  })
+
+  it('shows a status dot that follows the step status', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[toolCall, { ...toolCall, id: 'e', status: 'error' }]}
+        defaultOpen
+      />,
+    )
+    expect(container.querySelector('[data-mt-tool-status="done"]')).toHaveClass('bg-[var(--mt-status-success)]')
+    expect(container.querySelector('[data-mt-tool-status="error"]')).toHaveClass('bg-[var(--mt-status-danger)]')
+  })
+
+  it('keeps a labelled plain row when a label is present', () => {
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        steps={[{ ...toolCall, label: 'Sorted 5 numbers' }]}
+        defaultOpen
+      />,
+    )
+    expect(screen.getByText('Sorted 5 numbers')).toBeInTheDocument()
+  })
+
+  it('has no a11y violations', async () => {
+    const { container } = render(<ProcessTimeline status="done" durationSeconds={1} steps={[toolCall]} defaultOpen />)
+    fireEvent.click(screen.getByRole('button', { name: /sort/ }))
     expect(await axe(container)).toHaveNoViolations()
   })
 })

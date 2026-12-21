@@ -1,0 +1,67 @@
+---
+title: FilePreviewPane
+description: 为已打开的附件提供多 tab 预览，支持 PDF、图片、文本与可注入的自定义查看器。
+---
+
+import { FilePreviewPaneDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`FilePreviewPane` 是聊天界面右侧的预览面板：每个打开的文件一个 tab，当前 tab 显示对应查看器。tab 列表与当前 id 由宿主持有，组件负责 tab 语义、键盘行为、主题 token 与查看器。它与 `PromptComposer` 的 `onOpenAttachment`、`ChatMessage` 的 `onOpenFile` 配套使用。
+
+## 预览 [#preview]
+
+<Preview title="tab、关闭按钮与查看器">
+  <FilePreviewPaneDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { FilePreviewPane, type PreviewFile, type PreviewKind } from 'motet-ui/ai'
+
+const [tabs, setTabs] = useState<PreviewFile[]>([])
+const [activeId, setActiveId] = useState<string | null>(null)
+
+// 由 onOpenAttachment / onOpenFile 调用，用文件的 data URL 作为 id。
+const open = (file: PreviewFile) => {
+  if (!tabs.some((tab) => tab.id === file.id)) setTabs([...tabs, file])
+  setActiveId(file.id)
+}
+
+<FilePreviewPane
+  tabs={tabs}
+  activeId={activeId}
+  onSelect={setActiveId}
+  onClose={(id) => setTabs(tabs.filter((tab) => tab.id !== id))}
+  onCloseAll={() => { setTabs([]); setActiveId(null) }}
+  renderPreview={(file: PreviewFile, kind: PreviewKind) =>
+    kind === 'unsupported' ? <MyOfficeViewer url={file.url} /> : null
+  }
+/>
+```
+
+`MyOfficeViewer` 是宿主代码：面板只决定何时调用 `renderPreview`，不关心自定义内容是什么。
+
+tab 栏沿用库 `Tabs` 的键盘语言：roving tabindex、方向键与相同的焦点环，但外观是薄片式：选中项是圆角 `--mt-bg-elevated` 淡底 pill（hover 用 `--mt-bg-hover`），tab 之间只留小间距，没有分隔线或下划线。每个 tab 都带一个与 `AttachmentChip`、消息 `file` part 共用的彩色类型图标；六类统一为 14px 折角 `File*` 轮廓，只用内部字形区分（红色 PDF、绿色表格、蓝色带行线页面、橙色图表、紫色图片、灰色空白文件）。图标带 `aria-hidden`，完整名称仍在 `title` 里。它不会滚动：tab 多时每个 tab 按面板宽度收缩、长文件名省略显示。关闭按钮在 hover / 键盘焦点时覆盖在自己的 pill 内，文字会为它预留空间，因此 × 不与名称重叠：它用 150ms 淡入，但离开时立刻隐藏（padding 预留会同时撤掉）；× 是 16px 图标配 24px 点击区域，所有指针类型一致（触屏下保持常显）。`className` 及其它 `<div>` 属性合并到根元素，宿主可以把它放进分屏或覆盖层。
+
+## 安装 [#install]
+
+<InstallTabs component="FilePreviewPane" />
+
+## 属性 [#props]
+
+`FilePreviewPane` 接受 `<div>` 的属性（`onSelect` 与 `children` 除外），转发 ref，并把 `className` 合并到根元素。
+
+<PropsTable props={PROPS.FilePreviewPane} id="props" />
+
+## 无障碍 [#accessibility]
+
+- tab 栏是名为 "Open files" 的 `role="tablist"`，每个 tab 是带 `aria-selected` 与 roving `tabindex` 的原生按钮；方向键、Home / End 与 `Tabs` 一致。
+- 给出 `onClose` 后每个 tab 带标签为 "Close" 加文件名的关闭按钮；它只在 tab 被 hover（`group-hover`）或按钮自身获得键盘焦点（`focus-visible`）时显现，因此仅选中或聚焦 tab 不会出现 ×；没有 hover 的触屏设备上常显（`pointer-coarse:opacity-100!`，用 important 压住宿主自己的 `.opacity-0` 工具类），tab 栏因而保持安静。`onCloseAll` 是可选的：给出后面板带整体关闭按钮，默认名称 "Close preview panel"，可用 `closeAllLabel` 本地化。
+- 内容区是 `role="tabpanel"`：PDF iframe 用文件名作 `title`，图片用 `alt`，文本解码后放进 `<pre>`；图标带 `aria-hidden`。通过 `renderPreview` 提供的自定义内容，其无障碍名称与语义由宿主自己负责。
+
+## 备注 [#notes]
+
+只有本地 `data:` URL 会进入 `<iframe src>` 或 `<img src>`，其它情况显示占位。`previewKind`（位于 `lib/file-kind`）按 `mediaType` 与扩展名选出 `pdf`、`image`、`text` 或 `unsupported`：PDF 用浏览器内置查看器，图片按比例展示，文本从 data URL 解码，不支持类型显示 `unsupportedLabel`（默认 "Preview is not available for this file type."，可本地化）。
+
+`renderPreview` 在本地 `data:` URL 校验之后、内置查看器之前调用，参数是文件与它的 `PreviewKind`。返回节点即作为 tabpanel 内容；返回 `null` / `undefined` 则回落，因此只想处理少数类型的消费者仍由内置 PDF / 图片 / 文本查看器负责其余类型。库不引入宿主的解析依赖：自定义内容、加载状态与缓存都属于宿主。组件自身不做去重、打开或关闭 tab，这些都由宿主状态决定。

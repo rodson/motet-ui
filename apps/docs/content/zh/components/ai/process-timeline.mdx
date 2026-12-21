@@ -30,15 +30,18 @@ import { ProcessTimeline } from 'motet-ui/ai'
     { id: '3', kind: 'open', label: 'Opened a page: https://www.postgresql.org/docs/current/indexes-unique.html' },
     { id: '4', kind: 'command', label: 'psql -c "\d users"' },
     { id: '5', kind: 'note', label: 'Checking the migration next.' },
+    { id: '6', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc · 5 numbers', sections: [{ label: 'Input', text: '{"values":[3,-1,2,7,0]}' }, { label: 'Result', text: '[7, 3, 2, 0, -1]' }] },
   ]}
 />
 ```
 
-每个步骤是 `{ id, kind, label, detail?, status? }`：
+每个步骤是 `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`：
 
-- `kind` 决定图标：`thinking`、`search`、`open`、`command` 或 `tool`。`note` 是步骤之间的纯文本，没有图标，也没有左侧的竖线。
-- `label` 只占一行，过长时以省略号截断；`note` 则会换行。
-- 带有 `detail` 的步骤是一个展开按钮，主体在标签下方打开。没有 `detail` 的步骤不可点击。
+- `kind` 决定图标：`thinking`、`search`、`open`、`command`、`toolCall`（裸扳手图标，并带状态点）、`skill`（与其他 kind 共样的裸书本图标，并带状态点）或 `tool`（旧的代码图标）。`note` 是步骤之间的纯文本，没有图标，也没有左侧的竖线。
+- `label` 可选：`badge` 与 `meta` 已经说明这步做了什么时可以省略，让行更紧凑；给出时只占一行，过长时以省略号截断。`note` 则会换行。
+- `badge` 是标签前的小号等宽徽章（通常是工具名），`meta` 是标签后的一行暗色参数预览；行内文字都会被截断。
+- `sections` 是 `{ label, text, tone? }` 数组：展开后每段一个小标题加等宽文本块，文本有界裁剪，`tone: 'error'` 使用危险色。
+- `detail` 是纯文本主体。带 `sections` 或 `detail` 的步骤是展开按钮，两者都没有时不可点击。
 - `status` 取 `running`、`done`（默认）或 `error`。运行中的步骤用转圈图标取代自己的图标，并标记 `aria-busy`；出错的步骤图标为红色。
 
 `durationSeconds` 必填，但可以是 `null`。传入数字时，完成标签显示为“Worked for 47s”（非整数保留一位小数：“4.6s”）；传入 `null` 时显示“Done”，因为未知的耗时不应被显示成一个时间。标签不再统计步骤数。
@@ -70,7 +73,7 @@ import { ProcessTimeline } from 'motet-ui/ai'
 />
 ```
 
-返回 `null` 或 `undefined` 时保留纯文本主体，包括换行和较暗的颜色。JSON、错误文本这类不是 Markdown 的内容适合这样做。步骤仍是带 `aria-expanded` 和 `aria-controls` 的展开按钮，主体仍是由它命名的 `role="region"`。
+返回 `null` 或 `undefined` 时保留 `sections` 分区主体；没有分区时保留纯文本 `detail`，包括换行和较暗的颜色。JSON、错误文本这类不是 Markdown 的内容适合这样做。步骤仍是带 `aria-expanded` 和 `aria-controls` 的展开按钮，主体仍是由它命名的 `role="region"`。
 
 ## 安装 [#install]
 
@@ -86,7 +89,7 @@ import { ProcessTimeline } from 'motet-ui/ai'
 
 - 头部是原生 `<button>`，带 `aria-expanded` 和 `aria-controls`，因此 Enter 与 Space 可以切换它。
 - 展开的主体是由头部按钮命名的 `role="region"`，步骤是一个有序列表。
-- 带有 `detail` 的步骤是带 `aria-expanded` 和 `aria-controls` 的 `<button>`，其主体是由它命名的 `role="region"`。没有 `detail` 的步骤是纯文本。
+- 带有 `detail` 或 `sections` 的步骤是带 `aria-expanded` 和 `aria-controls` 的 `<button>`，其主体是由它命名的 `role="region"`。两者都没有的步骤是纯文本。
 - 图标都带 `aria-hidden`。运行中的步骤标记 `aria-busy`，运行中的头部用文字说明状态。运行标签上的闪动效果只是装饰。
 - 没有 live region：`status` 从 `running` 变为 `done` 时，新的标签不会被播报。
 
@@ -95,4 +98,5 @@ import { ProcessTimeline } from 'motet-ui/ai'
 - 非受控时，以 `status: 'running'` 挂载则默认展开，以 `done` 挂载则默认收起。`status` 从 `running` 变为 `done` 时它会自行收起，除非读者已经手动切换过。用 `open` 受控时，它不会自行改变。
 - 步骤只在过程块展开时挂载。
 - 没有步骤时它什么也不渲染。
-- `renderDetail` 只对带有 `detail` 的步骤调用；返回节点后，主体的空白与颜色由渲染器决定。
+- `renderDetail` 只对可展开的步骤调用；返回节点后，主体的空白与颜色由渲染器决定。
+- 每一行带 `data-mt-step-kind`（即 `kind`），工具类行另带 `data-mt-tool-call`，图标带 `data-mt-tool-icon`。`skill` 行与其他行共用同一套 token 颜色，两种主题下都跟着主题走。

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
@@ -39,8 +41,8 @@ describe('blocks', () => {
       expect(screen.getByText(/The production key made 1\.28M requests/)).toBeInTheDocument()
 
       expect(screen.getByRole('textbox')).toBeInTheDocument()
-      const picker = screen.getByRole('combobox')
-      expect(picker).toHaveValue('Atlas')
+      const picker = screen.getByRole('button', { name: /Atlas/ })
+      expect(picker).toHaveAttribute('aria-haspopup', 'listbox')
       expect(screen.queryByRole('listbox')).toBeNull()
     })
 
@@ -81,10 +83,11 @@ describe('blocks', () => {
       expect(vi.getTimerCount()).toBe(0)
     })
 
-    it('switches the model through the native select', () => {
+    it('switches the model through the model selector', () => {
       render(<ChatPageBlock />)
-      fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Atlas Fast' } })
-      expect(screen.getByRole('combobox')).toHaveValue('Atlas Fast')
+      fireEvent.click(screen.getByRole('button', { name: /Atlas/ }))
+      fireEvent.click(screen.getByRole('option', { name: /Atlas Fast/ }))
+      expect(screen.getByRole('button', { name: /Atlas Fast/ })).toBeInTheDocument()
       // The header of every assistant turn follows the choice.
       expect(screen.getAllByText('Atlas Fast').length).toBeGreaterThan(0)
       expect(screen.getByRole('heading', { name: 'Usage by key' })).toBeInTheDocument()
@@ -92,20 +95,41 @@ describe('blocks', () => {
 
     it('keeps the model select in the composer toolbar, beside the mode chips', () => {
       render(<ChatPageBlock />)
-      const picker = screen.getByRole('combobox', { name: 'Model' })
-      expect(picker.tagName).toBe('SELECT')
-      expect(picker).not.toHaveAttribute('aria-haspopup')
-      // PromptComposer renders the toolbar slot in the same row as its chips.
-      expect(screen.getByRole('button', { name: 'Think' }).parentElement).toBe(
-        picker.parentElement!.parentElement,
-      )
+      const picker = screen.getByRole('button', { name: /Atlas/ })
+      expect(picker).toHaveAttribute('aria-haspopup', 'listbox')
+      // PromptComposer keeps declarative groups in one row, with the picker first.
+      const row = screen.getByRole('button', { name: 'Think' }).closest('[class*="gap-2"]')
+      expect(row).toContainElement(picker)
+      expect(picker.compareDocumentPosition(screen.getByRole('button', { name: 'Think' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-      const options = within(picker).getAllByRole('option')
+      fireEvent.click(picker)
+      const options = within(screen.getByRole('listbox')).getAllByRole('option')
       expect(options).toHaveLength(3)
       expect(options[0]).toHaveTextContent('Atlas Deep')
       expect(screen.queryByText('256K')).toBeNull()
       // No "Deep search" chip: the composer's modes are think and web only.
       expect(screen.queryByRole('button', { name: 'Deep search' })).toBeNull()
+    })
+
+    it('uses the library portalled ModelSelector', () => {
+      render(<ChatPageBlock />)
+      expect(screen.queryByRole('combobox')).toBeNull()
+      const picker = screen.getByRole('button', { name: /Atlas/ })
+      expect(picker).toHaveAttribute('aria-haspopup', 'listbox')
+      fireEvent.click(picker)
+      expect(screen.getByRole('listbox')).toBeInTheDocument()
+      expect(screen.getByText('3 available')).toBeInTheDocument()
+    })
+
+    it('renders the picker through declarative props', () => {
+      render(<ChatPageBlock />)
+      expect(screen.getByRole('button', { name: 'Think' }).closest('[class*="gap-2"]')).toContainElement(
+        screen.getByRole('button', { name: /Atlas/ }),
+      )
+      // The Code tab shows this exact file, so keep the demo on the new props.
+      const source = readFileSync(join(import.meta.dirname, '../components/blocks/chat-page.tsx'), 'utf8')
+      expect(source).toContain('models={')
+      expect(source).not.toContain('toolbar=')
     })
   })
 

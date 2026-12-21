@@ -1,12 +1,12 @@
 ---
 title: ChatMessage
-description: 对话中的一轮消息：若干文本分段，外加一个把回答背后的推理与工具步骤收在一起的过程分段。
+description: 对话中的一轮消息：文本分段、收拢推理与工具步骤的过程分段、文件分段，以及可交互的来源分段。
 ---
 
-import { ChatMessageDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
+import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。
+`ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段在助手消息里绘制与 composer 相同的带边框附件 chip；在用户消息里改成同一气泡内的内联文件引用：`--mt-bg-subtle` 淡底、`--mt-border-default` 细边的圆角 chip（hover 用 `--mt-bg-active`），含共享的 14px 文件类型图标与 `--mt-text-primary` 文件名按钮，与文字一起流式换行。本地图片缩略图在这个气泡内、引用上方单独一行。气泡仍位于行的右侧，但内容（文字、内联引用与缩略图）左对齐，换行的 chip 共用一条左边缘。
 
 ## 预览 [#preview]
 
@@ -30,15 +30,26 @@ const parts: ChatMessagePart[] = [
     ],
   },
   { type: 'text', text: 'Pass the turn as parts.' },
+  {
+    type: 'sources',
+    sources: [{ id: 's1', title: 'Message parts', url: 'https://example.com/docs/message' }],
+  },
 ]
 
-<ChatMessage id="u1" role="user" content="How do I show a reply?" />
+const userParts: ChatMessagePart[] = [
+  { type: 'file', mediaType: 'text/markdown', filename: 'brief.md' },
+  { type: 'text', text: 'Summarize this brief.' },
+]
+
+<ChatMessage id="u1" role="user" parts={userParts} />
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-分段只有两种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label, detail?, status? }`。用户消息只显示其中的文本分段；最常见的单个字符串情形可以直接写 `content="…"`。
+分段有六种。`text` 分段是 `{ type: 'text', text }`。`process` 分段是 `{ type: 'process', status, durationSeconds?, steps }`，其中 `status` 取 `'running'` 或 `'done'`，`durationSeconds` 是秒数或表示未知的 `null`，每个步骤是 `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`。`sources` 分段是 `{ type: 'sources', sources: CitationSource[] }`，每个来源为 `{ id, title, url, favicon?, domain? }`：只有 http(s) 的 url 会成为链接，`favicon` 是 http(s) URL 时才由浏览器加载，否则显示域名首字母徽标。浮层支持键盘操作、Escape 或点击外部关闭，`streaming` 时不显示。`file` 分段是 `{ type: 'file', mediaType, filename?, url? }`：助手消息里绘制 composer 的同一个附件 chip——彩色类型图标 + `filename`（缺省时用 `mediaType`），宽度上限 240px、长名截断并把完整名放在 `title`。用户消息里文档改为内联引用：圆角 `--mt-bg-subtle` 淡底 chip + 共享 `File*` 类型图标 + `--mt-text-primary` 文件名按钮，与纯文本一起包在同一个气泡里换行；传入 `onOpenFile(part)` 后按钮名为 `Open <name>`，交给宿主自己的预览面板。本地 `data:image/*` `url` 改为显示 64px 圆角缩略图（与 composer 共用组件，解码失败时退回图片图标），点击可打开与 composer 相同的大图预览，缩略图位于内联引用上方一行。远程 URL 从不加载，也不会渲染任何 `<a>`，所以分段无法让浏览器发起请求或打开内容。用户消息会显示其中的文本与文件分段；最常见的单个字符串情形可以直接写 `content="…"`。
 
-助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。原始 HTML 不会被解析，图片会被丢弃，所以回复无法让浏览器发起请求。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。
+`plan` 分段是 `{ type: 'plan', steps: PlanStep[] }`，每项 `{ id, label, status }`，`status` 取 `'pending'`、`'in_progress'` 或 `'completed'`，以声明式待办列表显示，并附可见的状态文字。`artifact` 分段是 `{ type: 'artifact', artifacts: ArtifactFile[] }`，每项 `{ id, name, mediaType, size?, diff?: { before, after } }`，显示文件名、简短体积，并在 `diff` 有变化时于 `<pre>` 里显示有界的纯文本 unified diff。`onOpenArtifact(artifact)` 与 `onDownloadArtifact(artifact)` 分别加入 `Open <name>` / `Download <name>` 按钮，取回、预览与下载都由宿主负责；任何 `url` 都不会被当作资源，也不渲染链接或 `download` 属性，diff 文本不会被当作 HTML 解析。这两类分段与 `process`、`sources` 一样只在助手消息中渲染。
+
+助手消息的文本默认按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，支持表格、任务列表和删除线，单个换行也会保留。原始 HTML 不会被解析，Markdown 图片会被丢弃，所以回复无法让浏览器发起请求；库唯一会渲染的图片是 `sources` 分段里宿主提供的 `favicon`。用户消息的文本仍按纯文本渲染，换行照旧保留。要自己绘制文本分段，请传入 `renderText`，它会同时接管两种角色。
 
 ## 变体 [#variants]
 
@@ -46,6 +57,14 @@ const parts: ChatMessagePart[] = [
 
 <Preview title="streaming">
   <ChatMessageStreamingDemo />
+</Preview>
+
+<Preview title="sources">
+  <ChatMessageSourcesDemo />
+</Preview>
+
+<Preview title="plan 与 artifact">
+  <PlanArtifactDemo />
 </Preview>
 
 ## 安装 [#install]
@@ -64,10 +83,13 @@ const parts: ChatMessagePart[] = [
 - 流式光标带有 `aria-hidden`。你传入的 `avatar` 会原样渲染；如果它是装饰性的，请自行加上 `aria-hidden`。默认没有头像，只有传入 `avatar` 才会渲染。
 - 操作栏位于名为“Message actions”的 `role="group"` 中。其中的按钮是原生 `<button>`，带 `aria-label` 和 `title`：Copy。复制之后，按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。
 - `streaming` 为 true 时不渲染操作按钮；而且只有存在可复制的文本时才会渲染 Copy。
-- `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带详情的步骤都是带 `aria-expanded` 的展开按钮。
+- `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带 `detail` 或 `sections` 的步骤都是带 `aria-expanded` 的展开按钮。
+- `sources` 触发按钮是原生 `<button>`，带 `aria-expanded` / `aria-controls`；portalled 面板带 `aria-label="Sources"`，Escape 会把焦点还给触发按钮，每个条目都是带 `rel="noreferrer noopener"` 的链接。
+- `file` 分段不会根据 `url` 渲染链接：共享的类型图标带 `aria-hidden` 与 `data-mt-file-kind`，文件名带 `title`。用户消息里给出 `onOpenFile` 时文件名是名为 `Open <name>` 的按钮，否则是纯文本。本地图片缩略图用文件名作 `alt`、失败时退回图标；远程 URL 不会进入 `<img src>`。
+- `plan` 分段是 `<ol>`，每行用可见文字写明状态，状态图标带 `aria-hidden`；`artifact` 分段的 diff 是纯文本 `<pre>`，内容不会变成标记，其 `Open` / `Download` 按钮是原生按钮，`aria-label` 含文件名。
 
 ## 备注 [#notes]
 
 操作按钮的名称和过程块头部的标签都是英文且在这里不可更改。过程块的标签可以用 `processLabels` 替换，步骤主体可以用 `renderStepDetail` 替换。
 
-没有 `detail` 的步骤只是一行文字，不是展开按钮。省略 `durationSeconds` 或将其设为 `null` 表示耗时未知，此时头部显示 “Done” 而不是 “Worked for 12s”。
+没有 `detail` 或 `sections` 的步骤只是一行文字，不是展开按钮。省略 `durationSeconds` 或将其设为 `null` 表示耗时未知，此时头部显示 “Done” 而不是 “Worked for 12s”。

@@ -7,11 +7,11 @@ full: true
 import { ChatPageBlock } from '@/components/blocks/chat-page'
 import { BlockSource } from '@/components/docs/block-source'
 
-This is the screen most AI products start with, built from the AI components: a thread of `ChatMessage`s where one answer carries a `process` part — the reasoning and the tool call — and the text with fenced code in it; and a `PromptComposer` at the bottom, with a control of your own in its `toolbar` slot. Sending a message streams a canned reply, the way your own streaming hook would feed it.
+This is the screen most AI products start with, built from the AI components: a thread of `ChatMessage`s where one answer carries a `process` part — the reasoning and the tool call — and the text with fenced code in it; and a `PromptComposer` at the bottom, whose `models` / `model` / `onModelChange` props render a `ModelSelector` beside the chips. Sending a message streams a canned reply, the way your own streaming hook would feed it.
 
 ## Preview [#preview]
 
-Read the first answer: open the process block and its steps. Then send a message and watch the reply stream in. The toolbar control and Stop both work.
+Read the first answer: open the process block and its steps. Then send a message and watch the reply stream in. The model picker and Stop both work.
 
 <Preview title="Chat page" className="items-stretch p-3 sm:p-5">
   <ChatPageBlock />
@@ -22,7 +22,7 @@ Read the first answer: open the process block and its steps. Then send a message
 - One assistant answer made of `parts`: a `process` part holding the steps the turn took, then a `text` part whose Markdown carries a fenced code block.
 - Streaming: the reply is a `ChatMessage` with `streaming` set while text arrives; the Copy action stays hidden until it settles, then the finished text is committed to the thread.
 - `PromptComposer` as a controlled input with Enter to send and a Stop button while streaming.
-- `PromptComposer`'s `toolbar` slot holding a picker of your own, and the chosen model's name passed as `modelName` on each reply.
+- `PromptComposer`'s declarative props rendering the library's portalled `ModelSelector`, and the chosen model's name passed as `modelName` on each reply.
 - Layout that is yours: a sidebar, a header, a scrolling thread and a pinned composer are ordinary elements around the components. The timer that drives the streaming is created in an effect and cleared in its cleanup.
 
 ## Code [#code]
@@ -40,7 +40,8 @@ pnpm add motet-ui
 ```bash
 npx shadcn@latest add \
   https://rodson.github.io/motet-ui/r/chat-message.json \
-  https://rodson.github.io/motet-ui/r/prompt-composer.json
+  https://rodson.github.io/motet-ui/r/prompt-composer.json \
+  https://rodson.github.io/motet-ui/r/model-selector.json
 ```
   </Tab>
 </Tabs>

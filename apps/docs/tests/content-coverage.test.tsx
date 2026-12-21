@@ -48,7 +48,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'Tooltip',
     'Typography',
   ],
-  ai: ['ChatMessage', 'CodeBlock', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
+  ai: ['ChatMessage', 'CodeBlock', 'FilePreviewPane', 'ModelSelector', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
   console: [
     'AlertBanner',
     'Breadcrumbs',
@@ -68,6 +68,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
  * documented on the page named here.
  */
 const NOT_PAGES: Record<string, string> = {
+  DEFAULT_MODELS: 'a constant, documented on ModelSelector',
   DEFAULT_STARTERS: 'a constant, documented on PromptStarterGrid',
 }
 
@@ -112,7 +113,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(31)
+    expect(COMPONENT_PAGES).toHaveLength(33)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 

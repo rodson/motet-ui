@@ -1,12 +1,12 @@
 ---
 title: ChatMessage
-description: "One turn of a conversation: text parts, plus one process part that collects the reasoning and tool steps behind the answer."
+description: "One turn of a conversation: text parts, one process part for the reasoning and tool steps, file parts and an interactive sources part."
 ---
 
-import { ChatMessageDemo, ChatMessageStreamingDemo } from '@/components/previews/ai'
+import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
-`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message.
+`ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, and one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message. A `sources` part adds an interactive "N sources" popover after the answer, with favicons, titles and domains supplied by the host. A `file` part draws the composer's outlined attachment chip in assistant turns; in a user turn it becomes an inline file reference inside the single message bubble — a subtle rounded chip (`--mt-bg-subtle`, `--mt-border-default`, `--mt-bg-active` on hover) with the shared 14px file-type icon and a `--mt-text-primary` filename button, flowing with the text. Local image previews sit in a row above those references, in the same bubble. The bubble itself stays on the right of the row, but its content — text, inline references and thumbnails — is left-aligned, so wrapped chips share one left edge.
 
 ## Preview [#preview]
 
@@ -30,15 +30,26 @@ const parts: ChatMessagePart[] = [
     ],
   },
   { type: 'text', text: 'Pass the turn as parts.' },
+  {
+    type: 'sources',
+    sources: [{ id: 's1', title: 'Message parts', url: 'https://example.com/docs/message' }],
+  },
 ]
 
-<ChatMessage id="u1" role="user" content="How do I show a reply?" />
+const userParts: ChatMessagePart[] = [
+  { type: 'file', mediaType: 'text/markdown', filename: 'brief.md' },
+  { type: 'text', text: 'Summarize this brief.' },
+]
+
+<ChatMessage id="u1" role="user" parts={userParts} />
 <ChatMessage id="a1" role="assistant" modelName="Balanced" parts={parts} />
 ```
 
-There are two part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label, detail?, status? }`. A user message shows only its text parts; use `content="…"` for the common one-string case.
+There are six part types. A `text` part is `{ type: 'text', text }`. A `process` part is `{ type: 'process', status, durationSeconds?, steps }`, where `status` is `'running'` or `'done'`, `durationSeconds` is seconds or `null` for unknown, and each step is `{ id, kind, label?, badge?, meta?, sections?, detail?, status? }`. A `sources` part is `{ type: 'sources', sources: CitationSource[] }`, each source `{ id, title, url, favicon?, domain? }`; only http(s) urls become links, and a `favicon` is browser-loaded only when it is an http(s) URL, otherwise a domain-initial badge stands in. The popover is keyboard accessible, closes with Escape or an outside click, and is held back while `streaming`. A `file` part is `{ type: 'file', mediaType, filename?, url? }`. In assistant turns it draws the composer's attachment chip — a coloured type icon plus the `filename` (or `mediaType` when there is no filename), capped at 240px with truncation and a `title` holding the full name. In user turns document files become inline references instead: a rounded `--mt-bg-subtle` chip with the shared `File*` type icon and a `--mt-text-primary` filename button, wrapping with the plain-text message inside one bubble; with `onOpenFile(part)` the button is labelled `Open <name>` and asks the host to open its own preview pane. A local `data:image/*` `url` becomes a 64px rounded thumbnail (same component as the composer's previews, with an icon fallback if it fails to decode) in a row above the inline references. Remote URLs are never loaded and no `<a>` is ever rendered, so a part cannot make the browser fetch or open anything. User messages show their text and file parts; use `content="…"` for the common one-string case.
 
-Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and images are dropped, so a reply cannot make the browser fetch anything. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles.
+A `plan` part is `{ type: 'plan', steps: PlanStep[] }`, each step `{ id, label, status }` with `status` of `'pending'`, `'in_progress'` or `'completed'`; it renders a declarative to-do list with visible status text. An `artifact` part is `{ type: 'artifact', artifacts: ArtifactFile[] }`, each file `{ id, name, mediaType, size?, diff?: { before, after } }`; it shows the name, a short byte size, and a bounded plain-text unified diff in a `<pre>` when `diff` changes anything. `onOpenArtifact(artifact)` and `onDownloadArtifact(artifact)` add `Open <name>` / `Download <name>` buttons; the host fetches, previews and downloads. No `url` is a resource, no link or `download` attribute is rendered, and diff text is never parsed as HTML. Both parts are assistant-only, like `process` and `sources`.
+
+Assistant text is rendered as Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and strikethrough are supported, and single newlines are kept. Raw HTML is not parsed and Markdown images are dropped, so a reply cannot make the browser fetch anything; the only image the library renders is a host-supplied `favicon` on a `sources` part. User text stays plain, with its line breaks. Pass `renderText` to draw text parts yourself; it takes over both roles.
 
 ## Variants [#variants]
 
@@ -46,6 +57,14 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 
 <Preview title="streaming">
   <ChatMessageStreamingDemo />
+</Preview>
+
+<Preview title="sources">
+  <ChatMessageSourcesDemo />
+</Preview>
+
+<Preview title="plan and artifact">
+  <PlanArtifactDemo />
 </Preview>
 
 ## Install [#install]
@@ -64,10 +83,13 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 - The streaming cursor is `aria-hidden`. An `avatar` you pass is rendered as-is; mark it `aria-hidden` if it is decorative. There is no avatar by default; one renders only when you pass `avatar`.
 - The action bar sits in a `role="group"` named "Message actions". Its button is a native `<button>` with an `aria-label` and a `title`: Copy. After a copy it is relabelled "Copied" for 1.8 seconds, which is not announced.
 - Actions are not rendered while `streaming` is true, and Copy only renders when there is text to copy.
-- The `process` part keeps the keyboard behaviour of `ProcessTimeline`: the header and every step with a detail are disclosure buttons with `aria-expanded`.
+- The `process` part keeps the keyboard behaviour of `ProcessTimeline`: the header and every step with a `detail` or `sections` are disclosure buttons with `aria-expanded`.
+- The `sources` trigger is a native button with `aria-expanded` / `aria-controls`; its portalled panel has `aria-label="Sources"`, Escape returns focus to the trigger, and each entry is a link with `rel="noreferrer noopener"`.
+- A `file` part never renders a link from `url`: its shared type icon is `aria-hidden` and carries `data-mt-file-kind`, and the name has a `title`. In user turns the filename is a button labelled `Open <name>` when `onOpenFile` is given, or plain text otherwise. Local image thumbnails use the file name as `alt` and fall back to an icon; remote URLs never reach an `<img src>`.
+- A `plan` part is an `<ol>` whose rows spell out their state in visible text; status icons are `aria-hidden`. An `artifact` part's diff is a plain-text `<pre>`, so its content cannot become markup, and its `Open` / `Download` buttons are native buttons with an `aria-label` naming the file.
 
 ## Notes [#notes]
 
 The action label and the process header's labels are English and fixed here. The process labels can be replaced with `processLabels`, and a step's body with `renderStepDetail`.
 
-A step without a `detail` is a plain row, not a disclosure button. `durationSeconds` left out or `null` means unknown duration, and the header then reads "Done" instead of "Worked for 12s".
+A step without a `detail` or `sections` is a plain row, not a disclosure button. `durationSeconds` left out or `null` means unknown duration, and the header then reads "Done" instead of "Worked for 12s".

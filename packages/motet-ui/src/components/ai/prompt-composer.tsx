@@ -1,15 +1,28 @@
 'use client'
 
-import { ArrowUp, Brain, Globe, Square } from 'lucide-react'
+import { ArrowUp, Brain, Globe, Paperclip, Square } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
   useRef,
+  type ChangeEvent,
   type HTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { AttachmentChip } from './attachment-chip'
+import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
+import { ModelSelector, type AIModelOption } from './model-selector'
+
+export interface ComposerAttachment {
+  id: string
+  name: string
+  size?: number
+  mediaType?: string
+  /** Local preview URL. Only `data:image/*` values are loaded as thumbnails. */
+  url?: string
+}
 
 export interface ComposerModes {
   think: boolean
@@ -27,8 +40,26 @@ export interface PromptComposerProps
   /** Both `modes` and `onModesChange` are needed to show the chips at all. */
   modes?: ComposerModes
   onModesChange?: (next: ComposerModes) => void
-  /** Renders in the bottom toolbar beside the mode chips. */
+  /** Optional slot after the chips and picker, for one more control of your own. */
   toolbar?: ReactNode
+  /** With `onModelChange`, renders a `ModelSelector` from these options. */
+  models?: AIModelOption[]
+  model?: string
+  onModelChange?: (id: string) => void
+  disabledModes?: Partial<Record<keyof ComposerModes, boolean>>
+  noModelsLabel?: string
+  /** Host-owned submit gate: the field and chips stay usable when false. */
+  canSubmit?: boolean
+  /** Attachments already chosen by the host, shown as chips when `onAttach` is also given. */
+  attachments?: ComposerAttachment[]
+  /** With `attachments`, shows the attach button and file input and reports the chosen files. */
+  onAttach?: (files: File[]) => void
+  /** When given, each attachment chip gets a remove button that calls this with its id. */
+  onRemoveAttachment?: (id: string) => void
+  /** When given, each document chip becomes a button reporting the attachment id. */
+  onOpenAttachment?: (id: string) => void
+  /** Accepted file types forwarded to the file input, e.g. `image/*,.pdf`. */
+  accept?: string
 }
 
 const MAX_HEIGHT = 180
@@ -48,6 +79,17 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       modes,
       onModesChange,
       toolbar,
+      models,
+      model,
+      onModelChange,
+      disabledModes,
+      noModelsLabel = 'No models configured',
+      canSubmit = true,
+      attachments,
+      onAttach,
+      onRemoveAttachment,
+      onOpenAttachment,
+      accept,
       className,
       style,
       ...props
@@ -55,6 +97,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     ref,
   ) {
     const textareaRef = useRef<HTMLTextAreaElement>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
 
     // Fit the height to the content on every value change, so edits made by
     // the host (clearing after submit, filling from a starter) refit it too.
@@ -66,8 +109,18 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       el.style.height = next > 0 ? `${next}px` : ''
     }, [value])
 
-    const canSend = value.trim().length > 0
+    const canSend = value.trim().length > 0 && canSubmit
     const showModes = modes !== undefined && onModesChange !== undefined
+    const showPicker = models !== undefined && onModelChange !== undefined
+    const showAttachments = attachments !== undefined && onAttach !== undefined
+    const previews = showAttachments ? attachments.filter(isImagePreview) : []
+    const documents = showAttachments ? attachments.filter((file) => !isImagePreview(file)) : []
+
+    const handleFilesSelected = (e: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.currentTarget.files ?? [])
+      e.currentTarget.value = ''
+      onAttach?.(files)
+    }
 
     const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
       if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
@@ -76,7 +129,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
     }
 
     const toggleMode = (key: keyof ComposerModes) => {
-      if (!modes || !onModesChange) return
+      if (!modes || !onModesChange || disabledModes?.[key]) return
       onModesChange({ ...modes, [key]: !modes[key] })
     }
 
@@ -92,6 +145,32 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         style={{ boxShadow: 'var(--mt-shadow-composer)', ...style }}
         {...props}
       >
+        {previews.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-2" data-mt-attachment-previews>
+            {previews.map((file) => (
+              <AttachmentThumbnail
+                key={file.id}
+                name={file.name}
+                url={file.url}
+                onRemove={onRemoveAttachment ? () => onRemoveAttachment(file.id) : undefined}
+              />
+            ))}
+          </div>
+        )}
+        {documents.length > 0 && (
+          <div className="mb-2 flex flex-wrap gap-1.5" data-mt-attachment-chips>
+            {documents.map((file) => (
+              <AttachmentChip
+                key={file.id}
+                name={file.name}
+                mediaType={file.mediaType}
+                onOpen={onOpenAttachment ? () => onOpenAttachment(file.id) : undefined}
+                onRemove={onRemoveAttachment ? () => onRemoveAttachment(file.id) : undefined}
+              />
+            ))}
+          </div>
+        )}
+
         <textarea
           ref={textareaRef}
           rows={1}
@@ -104,22 +183,67 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
         />
 
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            {showAttachments && (
+              <div className="flex items-center">
+                <input
+                  ref={inputRef}
+                  type="file"
+                  multiple
+                  accept={accept}
+                  onChange={handleFilesSelected}
+                  className="hidden"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                />
+                <button
+                  type="button"
+                  onClick={() => inputRef.current?.click()}
+                  aria-label="Attach files"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-transparent text-[var(--mt-text-secondary)] transition-all duration-150 cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+                >
+                  <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
+            {showPicker && (
+              <div className="flex items-center">
+                {models.length === 0 ? (
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex h-8 items-center rounded-full border border-[var(--mt-border-default)] bg-transparent px-3 text-xs font-medium text-[var(--mt-text-secondary)] opacity-45 cursor-not-allowed"
+                  >
+                    {noModelsLabel}
+                  </button>
+                ) : (
+                  <ModelSelector
+                    compact
+                    itemLayout="name-only"
+                    models={models}
+                    value={model}
+                    onChange={onModelChange}
+                  />
+                )}
+              </div>
+            )}
             {showModes && (
-              <>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <ModeChip
                   active={modes.think}
+                  disabled={disabledModes?.think}
                   onClick={() => toggleMode('think')}
                   icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
                   label="Think"
                 />
                 <ModeChip
                   active={modes.web}
+                  disabled={disabledModes?.web}
                   onClick={() => toggleMode('web')}
                   icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
                   label="Search"
                 />
-              </>
+              </div>
             )}
             {toolbar}
           </div>
@@ -154,11 +278,13 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
 
 function ModeChip({
   active,
+  disabled = false,
   onClick,
   icon,
   label,
 }: {
   active: boolean
+  disabled?: boolean
   onClick: () => void
   icon: ReactNode
   label: string
@@ -166,6 +292,7 @@ function ModeChip({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={onClick}
       aria-pressed={active}
       className={cn(
@@ -173,6 +300,8 @@ function ModeChip({
         active
           ? 'bg-[var(--mt-accent-solid)] text-[var(--mt-accent-solid-fg)] border-transparent shadow-xs'
           : 'bg-transparent text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',
+        disabled && 'opacity-45 cursor-not-allowed',
+        disabled && !active && 'hover:bg-transparent hover:text-[var(--mt-text-secondary)]',
       )}
     >
       {icon}
