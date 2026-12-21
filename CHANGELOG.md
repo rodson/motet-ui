@@ -2,7 +2,7 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
-## 0.6.0 — unreleased
+## 0.6.0 — 2026-12-21
 
 The AI surfaces are trimmed to the parts a host really needs and rebuilt around declarative, host-owned data. Several changes below are breaking relative to 0.5.0.
 
