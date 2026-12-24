@@ -22,7 +22,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onDownloadArtifact', type: '(artifact: ArtifactFile) => void', description: '给出后，`artifact` 分段出现 `Download <name>` 按钮并上报该产物。库不渲染链接或 `download` 属性，下载路由由宿主提供。' },
     { name: 'onCopy', type: '() => void', description: '每次复制成功后调用。' },
     { name: 'onCopyError', type: '(error: unknown) => void', description: '剪贴板不可用或写入被拒绝时调用。' },
-    { name: 'processLabels', type: '{ running?: ReactNode; formatDone?: (info: ProcessDoneInfo) => ReactNode }', description: '覆盖每个过程分段的标签。`formatDone` 接收该轮的 `ProcessDoneInfo`：耗时、步骤数、各 kind 计数与出错数。省略的键保留英文默认值。' },
+    { name: 'processLabels', type: '{ running?: ReactNode formatDone?: (info: ProcessDoneInfo) => ReactNode }', description: '覆盖每个过程分段的标签。`formatDone` 接收该轮的 `ProcessDoneInfo`：耗时、步骤数、各 kind 计数与出错数。省略的键保留英文默认值。' },
     { name: 'processIcon', type: 'ReactNode', description: '作为过程分段的 `headerIcon` 转发，完成时显示在完成标签之前，取代运行中的转圈图标；节点按原样渲染，若是装饰性图标请自行加 `aria-hidden`。' },
     { name: 'onCopyStep', type: '(step: ProcessStep) => void', description: '某个过程步骤的 `copy.text` 成功写入剪贴板后调用。剪贴板由库负责，宿主只收到这个步骤。' },
     { name: 'onCopyStepError', type: '(error: unknown) => void', description: '某个过程步骤的剪贴板不可用或写入被拒绝时调用。' },
