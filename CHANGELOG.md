@@ -2,7 +2,7 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
-## 0.7.0 — unreleased
+## 0.7.0 — 2026-12-24
 
 The AI surfaces gain host-owned step structure, in-run user messages and extra composer chips. All new props are additive; existing steps and messages keep their appearance and behaviour.
 
