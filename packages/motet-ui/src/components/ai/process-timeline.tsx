@@ -26,11 +26,19 @@ export interface ProcessStepSection {
   tone?: 'default' | 'error'
 }
 
+/** One inline fragment of a step's one-line description. */
+export interface ProcessStepSegment {
+  text: string
+  tone?: 'muted' | 'strong' | 'success' | 'danger'
+}
+
 export interface ProcessStep {
   id: string
   kind: ProcessStepKind
   /** One line: what the step did. Optional when `badge` / `meta` already say it. */
   label?: string
+  /** Toned inline fragments used instead of `label`, bounded and clipped. */
+  segments?: ProcessStepSegment[]
   /** Body revealed when the row is expanded. A row without it is not expandable. */
   detail?: string
   /** Small monospace chip before the label, e.g. a tool name. */
@@ -68,9 +76,42 @@ export interface ProcessTimelineProps
 const MAX_BADGE_CHARS = 32
 const MAX_META_CHARS = 120
 const MAX_SECTION_CHARS = 4000
+const MAX_STEP_SEGMENTS = 8
+const MAX_SEGMENT_CHARS = 120
 
 function clip(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
+}
+
+const segmentToneClass: Record<NonNullable<ProcessStepSegment['tone']>, string> = {
+  muted: 'text-[var(--mt-text-tertiary)]',
+  strong: 'text-[var(--mt-text-primary)] font-medium',
+  success: 'text-[var(--mt-status-success)]',
+  danger: 'text-[var(--mt-status-danger)]',
+}
+
+function StepLabel({ step }: { step: ProcessStep }): ReactNode {
+  if (step.segments) {
+    return step.segments.slice(0, MAX_STEP_SEGMENTS).map((segment, index) => (
+      <span
+        key={`${segment.text}-${index}`}
+        className={cn(
+          'min-w-0 truncate text-[13px]',
+          segment.tone
+            ? segmentToneClass[segment.tone]
+            : 'text-[var(--mt-text-secondary)] group-hover:text-[var(--mt-text-primary)]',
+        )}
+      >
+        {clip(segment.text, MAX_SEGMENT_CHARS)}
+      </span>
+    ))
+  }
+  if (!step.label) return null
+  return (
+    <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)] transition-colors group-hover:text-[var(--mt-text-primary)]">
+      {step.label}
+    </span>
+  )
 }
 
 const defaultDoneLabel = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
@@ -192,7 +233,7 @@ function Row({
               {clip(step.badge, MAX_BADGE_CHARS)}
             </span>
           )}
-          {step.label && <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)]">{step.label}</span>}
+          <StepLabel step={step} />
           {step.meta && (
             <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
               {clip(step.meta, MAX_META_CHARS)}
@@ -221,7 +262,7 @@ function Row({
                 {clip(step.badge, MAX_BADGE_CHARS)}
               </span>
             )}
-            {step.label && <span className="min-w-0 truncate text-[13px] text-[var(--mt-text-secondary)] transition-colors group-hover:text-[var(--mt-text-primary)]">{step.label}</span>}
+            <StepLabel step={step} />
             {step.meta && (
               <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
                 {clip(step.meta, MAX_META_CHARS)}

@@ -754,3 +754,94 @@ describe('waiting steps', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 })
+
+describe('semantic step labels', () => {
+  it('renders toned segments instead of a plain label', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[
+          {
+            id: 's',
+            kind: 'edit',
+            label: 'IGNORED',
+            segments: [
+              { text: 'Edited', tone: 'muted' },
+              { text: 'a.md', tone: 'strong' },
+              { text: '+9', tone: 'success' },
+              { text: '-1', tone: 'danger' },
+            ],
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.queryByText('IGNORED')).toBeNull()
+    const row = container.querySelector<HTMLElement>('[data-mt-step-kind="edit"]')!
+    expect(within(row).getByText('Edited')).toHaveClass('text-[var(--mt-text-tertiary)]')
+    expect(within(row).getByText('a.md')).toHaveClass('text-[var(--mt-text-primary)]', 'font-medium')
+    expect(within(row).getByText('+9')).toHaveClass('text-[var(--mt-status-success)]')
+    expect(within(row).getByText('-1')).toHaveClass('text-[var(--mt-status-danger)]')
+  })
+
+  it('clips segment count and text without hard-coded colours', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[
+          {
+            id: 'c',
+            kind: 'edit',
+            segments: [
+              { text: 'one' },
+              { text: 'two' },
+              { text: 'three' },
+              { text: 'z'.repeat(200), tone: 'strong' },
+              { text: 'five' },
+              { text: 'six' },
+              { text: 'seven' },
+              { text: 'eight' },
+              { text: 'NINTH SEGMENT' },
+            ],
+          },
+        ]}
+      />,
+    )
+
+    expect(container.textContent).toContain(`${'z'.repeat(119)}…`)
+    expect(container.textContent).not.toContain('NINTH SEGMENT')
+    for (const span of container.querySelectorAll('span')) {
+      expect(span.className).not.toMatch(/#|rgb\(/)
+    }
+  })
+
+  it('keeps segments on an expandable row and passes axe', async () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[
+          {
+            id: 'e',
+            kind: 'edit',
+            detail: 'body',
+            segments: [
+              { text: 'Edited', tone: 'muted' },
+              { text: 'b.md', tone: 'strong' },
+            ],
+          },
+        ]}
+      />,
+    )
+
+    const row = screen.getByRole('button', { name: /Edited/ })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    expect(within(row).getByText('b.md')).toHaveClass('text-[var(--mt-text-primary)]')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
