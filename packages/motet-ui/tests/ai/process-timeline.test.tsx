@@ -812,7 +812,11 @@ describe('semantic step labels', () => {
       />,
     )
 
-    expect(container.textContent).toContain(`${'z'.repeat(119)}…`)
+    const row = container.querySelector<HTMLElement>('[data-mt-step-kind="edit"]')!
+    const clipped = within(row).getByText(`${'z'.repeat(119)}…`)
+    expect(clipped.textContent).toBe(`${'z'.repeat(119)}…`)
+    expect(clipped.textContent).toHaveLength(120)
+    expect(container.textContent).not.toContain('z'.repeat(120))
     expect(container.textContent).not.toContain('NINTH SEGMENT')
     for (const span of container.querySelectorAll('span')) {
       expect(span.className).not.toMatch(/#|rgb\(/)

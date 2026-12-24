@@ -124,7 +124,7 @@ function StepLabel({ step }: { step: ProcessStep }): ReactNode {
             : 'text-[var(--mt-text-secondary)] group-hover:text-[var(--mt-text-primary)]',
         )}
       >
-        {clip(segment.text, MAX_SEGMENT_CHARS)}
+        {clip(segment.text, MAX_SEGMENT_CHARS - 1)}
       </span>
     ))
   }
