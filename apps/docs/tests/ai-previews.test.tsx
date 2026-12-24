@@ -35,8 +35,11 @@ describe('ai previews', () => {
 
   describe('ChatMessage', () => {
     it('renders a user turn and an assistant turn made of parts', () => {
-      render(<previews.ChatMessageDemo />)
+      const { container } = render(<previews.ChatMessageDemo />)
       expect(screen.getByText(/How do I show a streamed reply/)).toBeInTheDocument()
+      expect(container.querySelector('[data-mt-interjection-state="delivered"]')).toHaveTextContent(
+        'check the docs tests',
+      )
       expect(screen.getByText('Balanced')).toBeInTheDocument()
       expect(screen.getByText('10:42')).toBeInTheDocument()
 
@@ -199,6 +202,14 @@ describe('ai previews', () => {
       expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
     })
 
+    it('renders an extra mode chip from extraModes and toggles it', () => {
+      render(<previews.PromptComposerControlsDemo />)
+      const plan = screen.getByRole('button', { name: 'Plan mode' })
+      expect(plan).toHaveAttribute('aria-pressed', 'false')
+      fireEvent.click(plan)
+      expect(plan).toHaveAttribute('aria-pressed', 'true')
+    })
+
     it('renders a model selector from models', () => {
       render(<previews.PromptComposerControlsDemo />)
       const trigger = screen.getByRole('button', { name: /Deep Reasoning/ })
@@ -349,6 +360,22 @@ describe('ai previews', () => {
         fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
         expect(container.querySelector('[data-mt-tool-icon="skill"]')).not.toBeNull()
         expect(screen.getByText('workspace-summary')).toBeInTheDocument()
+        cleanup()
+      }
+    })
+
+    it('shows the nested agent step and its children in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <previews.ProcessTimelineDemo />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        fireEvent.click(screen.getByRole('button', { name: /Finish|完成/ }))
+        fireEvent.click(screen.getByRole('button', { name: /Worked for 47s|用时 47 秒/ }))
+        expect(container.querySelector('[data-mt-tool-icon="agent"]')).not.toBeNull()
+        expect(container.querySelector('[data-mt-step-kind="agent"]')).not.toBeNull()
+        expect(
+          container.querySelector('[data-mt-step-kind="agent"] [data-mt-step-kind="search"]'),
+        ).not.toBeNull()
+        expect(screen.getByText(zh ? '子代理' : 'subagent')).toBeInTheDocument()
         cleanup()
       }
     })

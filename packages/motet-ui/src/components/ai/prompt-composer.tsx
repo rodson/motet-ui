@@ -29,6 +29,15 @@ export interface ComposerModes {
   web: boolean
 }
 
+/** A host-owned mode chip rendered after the built-in Think and Search chips. */
+export type ComposerModeChip = {
+  id: string
+  label: string
+  active: boolean
+  disabled?: boolean
+  onToggle: (active: boolean) => void
+}
+
 export interface PromptComposerProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'onSubmit' | 'children'> {
   value: string
@@ -40,6 +49,8 @@ export interface PromptComposerProps
   /** Both `modes` and `onModesChange` are needed to show the chips at all. */
   modes?: ComposerModes
   onModesChange?: (next: ComposerModes) => void
+  /** Extra mode chips from the host. Ids `think` and `web` are reserved and ignored. */
+  extraModes?: ComposerModeChip[]
   /** Optional slot after the chips and picker, for one more control of your own. */
   toolbar?: ReactNode
   /** With `onModelChange`, renders a `ModelSelector` from these options. */
@@ -63,6 +74,7 @@ export interface PromptComposerProps
 }
 
 const MAX_HEIGHT = 180
+const RESERVED_MODE_IDS = new Set<string>(['think', 'web'])
 
 const primaryButton =
   'inline-flex items-center justify-center rounded-full bg-[var(--mt-accent-solid)] text-[var(--mt-accent-solid-fg)] hover:bg-[var(--mt-accent-solid-hover)] transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
@@ -78,6 +90,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       placeholder = 'Ask anything…',
       modes,
       onModesChange,
+      extraModes,
       toolbar,
       models,
       model,
@@ -111,6 +124,14 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
 
     const canSend = value.trim().length > 0 && canSubmit
     const showModes = modes !== undefined && onModesChange !== undefined
+    const extraModeChips = (extraModes ?? []).filter((chip) => {
+      if (!RESERVED_MODE_IDS.has(chip.id)) return true
+      console.warn(
+        `PromptComposer: extraModes chip id "${chip.id}" collides with a built-in mode chip and was ignored.`,
+      )
+      return false
+    })
+    const showExtraModes = extraModeChips.length > 0
     const showPicker = models !== undefined && onModelChange !== undefined
     const showAttachments = attachments !== undefined && onAttach !== undefined
     const previews = showAttachments ? attachments.filter(isImagePreview) : []
@@ -227,22 +248,37 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 )}
               </div>
             )}
-            {showModes && (
+            {(showModes || showExtraModes) && (
               <div className="flex flex-wrap items-center gap-1.5">
-                <ModeChip
-                  active={modes.think}
-                  disabled={disabledModes?.think}
-                  onClick={() => toggleMode('think')}
-                  icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
-                  label="Think"
-                />
-                <ModeChip
-                  active={modes.web}
-                  disabled={disabledModes?.web}
-                  onClick={() => toggleMode('web')}
-                  icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
-                  label="Search"
-                />
+                {showModes && (
+                  <>
+                    <ModeChip
+                      active={modes.think}
+                      disabled={disabledModes?.think}
+                      onClick={() => toggleMode('think')}
+                      icon={<Brain className="h-3.5 w-3.5" aria-hidden="true" />}
+                      label="Think"
+                    />
+                    <ModeChip
+                      active={modes.web}
+                      disabled={disabledModes?.web}
+                      onClick={() => toggleMode('web')}
+                      icon={<Globe className="h-3.5 w-3.5" aria-hidden="true" />}
+                      label="Search"
+                    />
+                  </>
+                )}
+                {extraModeChips.map((chip) => (
+                  <ModeChip
+                    key={chip.id}
+                    active={chip.active}
+                    disabled={chip.disabled}
+                    onClick={() => {
+                      if (!chip.disabled) chip.onToggle(!chip.active)
+                    }}
+                    label={chip.label}
+                  />
+                ))}
               </div>
             )}
             {toolbar}
@@ -286,7 +322,7 @@ function ModeChip({
   active: boolean
   disabled?: boolean
   onClick: () => void
-  icon: ReactNode
+  icon?: ReactNode
   label: string
 }) {
   return (

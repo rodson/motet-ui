@@ -178,7 +178,7 @@ npx shadcn@latest add @motet/chat-message
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 46 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
+`https://rodson.github.io/motet-ui/r/registry.json` 是机器可读的 shadcn registry 索引：包含 `$schema`、`name`、`homepage`，以及全部 54 个条目及其依赖和写入路径。coding agent 可以读取它来列出 registry 提供的组件，无需抓取文档页面；CLI 解析 `@motet/<name>` 的方式是把名称代入上面 `{name}.json` 的 URL 模板。`registries` 里的地址与 URL 安装方式指向同一批 JSON 文件，两种写法装到的源码完全一致。
 
 ## 服务端渲染 [#ssr]
 

@@ -649,6 +649,184 @@ describe('toMotetParts', () => {
     ])
   })
 
+  function steeringPart(id: unknown, ...content: unknown[]): Part {
+    return { type: 'steering-message', id, parts: content } as unknown as Part
+  }
+
+  it('maps steering-message text parts to a delivered interjection before the answer', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'text', text: 'Answer.' },
+        { type: 'steering-message', id: 's1', parts: [{ type: 'text', text: 'Check the tests first.' }] },
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'interjection', id: 's1', text: 'Check the tests first.', state: 'delivered' },
+      { type: 'text', text: 'Answer.' },
+    ])
+    expect(parts[0].type).toBe('interjection')
+  })
+
+  it('joins the text parts of a steering message and drops its files', () => {
+    const parts = toMotetParts(
+      message(
+        steeringPart(
+          's1',
+          { type: 'file', mediaType: 'image/png', url: 'https://evil.test/x.png' },
+          { type: 'text', text: 'First line' },
+          { type: 'text', text: 'Second line' },
+        ),
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'interjection', id: 's1', text: 'First line\n\nSecond line', state: 'delivered' },
+    ])
+    // Non-text steering content is discarded, so its URLs never reach the output.
+    expect(JSON.stringify(parts)).not.toContain('evil.test')
+    expect(parts.some((part) => part.type === 'file')).toBe(false)
+  })
+
+  it('discards empty and non-text steering messages', () => {
+    const parts = toMotetParts(
+      message(
+        steeringPart('empty'),
+        steeringPart('blank', { type: 'text', text: '  \n\t ' }),
+        steeringPart('file-only', { type: 'file', mediaType: 'image/png', url: 'data:image/png;base64,AAAA' }),
+        { type: 'steering-message', id: 'no-parts' } as unknown as Part,
+        { type: 'steering-message', id: 'bad-parts', parts: 'nope' } as unknown as Part,
+        { type: 'steering-message', id: 'bad-text', parts: [{ type: 'text', text: 42 }] } as unknown as Part,
+        { type: 'text', text: 'Answer.' },
+      ),
+    )
+    expect(parts).toEqual([{ type: 'text', text: 'Answer.' }])
+  })
+
+  it('generates a stable id for a missing or forged steering id', () => {
+    const source = message(
+      { type: 'text', text: 'A' },
+      steeringPart(undefined, { type: 'text', text: 'Queued' }),
+    )
+    const first = toMotetParts(source)
+    expect(toMotetParts(source)).toEqual(first)
+    expect(first[0]).toEqual({
+      type: 'interjection',
+      id: 'interjection-1',
+      text: 'Queued',
+      state: 'delivered',
+    })
+
+    const forged = toMotetParts(
+      message(
+        steeringPart('', { type: 'text', text: 'Empty id' }),
+        steeringPart(42, { type: 'text', text: 'Number id' }),
+        steeringPart('<img src=x onerror=alert(1)>', { type: 'text', text: '<script>alert(1)</script>' }),
+        steeringPart('bad id', { type: 'text', text: 'Spaced id' }),
+      ),
+    )
+    expect(forged).toEqual([
+      { type: 'interjection', id: 'interjection-0', text: 'Empty id', state: 'delivered' },
+      { type: 'interjection', id: 'interjection-1', text: 'Number id', state: 'delivered' },
+      { type: 'interjection', id: 'interjection-2', text: '<script>alert(1)</script>', state: 'delivered' },
+      { type: 'interjection', id: 'interjection-3', text: 'Spaced id', state: 'delivered' },
+    ])
+  })
+
+  it('deduplicates steering messages by id', () => {
+    const parts = toMotetParts(
+      message(
+        steeringPart('dup', { type: 'text', text: 'First' }),
+        steeringPart('dup', { type: 'text', text: 'Second' }),
+      ),
+    )
+    expect(parts).toEqual([
+      { type: 'interjection', id: 'dup', text: 'First', state: 'delivered' },
+    ])
+  })
+
+  it('lets rules.interjection replace or skip a steering message', () => {
+    const seen: unknown[] = []
+    const custom = toMotetParts(
+      message(
+        { type: 'steering-message', id: 's1', parts: [{ type: 'text', text: 'Original' }] },
+        { type: 'text', text: 'Answer.' },
+      ),
+      {
+        rules: {
+          interjection: (part) => {
+            seen.push(part)
+            return { type: 'interjection', id: 'host-1', text: 'Mapped by host', state: 'queued' }
+          },
+        },
+      },
+    )
+    expect(seen).toHaveLength(1)
+    expect(seen[0]).toMatchObject({ type: 'steering-message', id: 's1' })
+    expect(custom).toEqual([
+      { type: 'interjection', id: 'host-1', text: 'Mapped by host', state: 'queued' },
+      { type: 'text', text: 'Answer.' },
+    ])
+
+    const steering: Part = { type: 'steering-message', id: 's1', parts: [{ type: 'text', text: 'Original' }] }
+    expect(toMotetParts(message(steering), { rules: { interjection: () => undefined } })).toEqual([])
+    expect(
+      toMotetParts(message(steering), { rules: { interjection: () => ({ type: 'text', text: 'Nope' }) } }),
+    ).toEqual([])
+  })
+
+  it('normalizes a rule-provided interjection', () => {
+    const steering = steeringPart('s1', { type: 'text', text: 'Original' })
+    expect(
+      toMotetParts(message(steering), {
+        rules: { interjection: () => ({ type: 'interjection', id: 'x', text: '   ', state: 'queued' }) },
+      }),
+    ).toEqual([])
+    expect(
+      toMotetParts(message(steering), {
+        rules: { interjection: () => ({ type: 'interjection', id: '', text: 'Queued', state: 'queued' }) },
+      }),
+    ).toEqual([{ type: 'interjection', id: 'interjection-0', text: 'Queued', state: 'queued' }])
+  })
+
+  it('places interjections after artifact and before process in stream order', () => {
+    const parts = toMotetParts(
+      message(
+        { type: 'file', mediaType: 'image/png', filename: 'shot.png', url: 'data:image/png;base64,AAAA' },
+        { type: 'reasoning', text: 'Plan', state: 'done' },
+        { ...toolPart('output-available', 'updatePlan'), toolCallId: 'plan' },
+        { ...toolPart('output-available', 'writeFile'), toolCallId: 'write' },
+        steeringPart('s1', { type: 'text', text: 'Wait.' }),
+        steeringPart('s2', { type: 'text', text: 'And check the diff.' }),
+        { type: 'text', text: 'Answer.' },
+        { type: 'source-url', sourceId: 'src', url: 'https://x.test/a', title: 'A' },
+      ),
+      {
+        rules: {
+          tool: (part) => ({
+            steps: [{ id: `${part.toolCallId}-step`, kind: 'tool', label: 'Ran' }],
+            parts:
+              part.toolCallId === 'plan'
+                ? [{ type: 'plan', steps: [{ id: '1', label: 'Read', status: 'completed' }] }]
+                : [{ type: 'artifact', artifacts: [{ id: 'report.md', name: 'report.md', mediaType: 'text/markdown' }] }],
+          }),
+        },
+      },
+    )
+    expect(parts.map((part) => part.type)).toEqual([
+      'file',
+      'plan',
+      'artifact',
+      'interjection',
+      'interjection',
+      'process',
+      'text',
+      'sources',
+    ])
+    expect(parts.slice(3, 5)).toEqual([
+      { type: 'interjection', id: 's1', text: 'Wait.', state: 'delivered' },
+      { type: 'interjection', id: 's2', text: 'And check the diff.', state: 'delivered' },
+    ])
+  })
+
   it('exports only toMotetParts at runtime', () => {
     expect(Object.keys(adapter)).toEqual(['toMotetParts'])
   })

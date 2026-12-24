@@ -259,6 +259,166 @@ describe('PromptComposer', () => {
     expect(think.className).not.toContain('hover:bg-transparent')
   })
 
+  describe('extraModes', () => {
+    it('renders extra chips with aria-pressed and reports the toggled value', async () => {
+      const user = userEvent.setup()
+      const onToggleDeep = vi.fn()
+      const onToggleFast = vi.fn()
+      render(
+        <Harness
+          modes={modes}
+          extraModes={[
+            { id: 'deep', label: 'Deep', active: false, onToggle: onToggleDeep },
+            { id: 'fast', label: 'Fast', active: true, onToggle: onToggleFast },
+          ]}
+        />,
+      )
+
+      const deep = screen.getByRole('button', { name: 'Deep' })
+      const fast = screen.getByRole('button', { name: 'Fast' })
+      expect(deep).toHaveAttribute('aria-pressed', 'false')
+      expect(fast).toHaveAttribute('aria-pressed', 'true')
+
+      await user.click(deep)
+      expect(onToggleDeep).toHaveBeenLastCalledWith(true)
+      await user.click(fast)
+      expect(onToggleFast).toHaveBeenLastCalledWith(false)
+    })
+
+    it('renders extra chips without built-in modes', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
+      render(
+        <PromptComposer
+          value=""
+          onChange={() => {}}
+          onSubmit={() => {}}
+          extraModes={[{ id: 'deep', label: 'Deep', active: false, onToggle }]}
+        />,
+      )
+
+      expect(screen.queryByRole('button', { name: 'Think' })).toBeNull()
+      const deep = screen.getByRole('button', { name: 'Deep' })
+      expect(deep).toHaveAttribute('aria-pressed', 'false')
+      await user.click(deep)
+      expect(onToggle).toHaveBeenCalledWith(true)
+    })
+
+    it('rejects extra chips whose id collides with think or web', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      const onToggleThink = vi.fn()
+      const onToggleWeb = vi.fn()
+      render(
+        <Harness
+          modes={modes}
+          extraModes={[
+            { id: 'think', label: 'Custom Think', active: true, onToggle: onToggleThink },
+            { id: 'web', label: 'Custom Web', active: true, onToggle: onToggleWeb },
+            { id: 'notes', label: 'Notes', active: false, onToggle: vi.fn() },
+          ]}
+        />,
+      )
+
+      expect(screen.queryByRole('button', { name: 'Custom Think' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Custom Web' })).toBeNull()
+      expect(screen.getByRole('button', { name: 'Notes' })).toBeInTheDocument()
+      // The built-in chips still render unchanged.
+      expect(screen.getByRole('button', { name: 'Think' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-pressed', 'false')
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('extraModes'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"think"'))
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('"web"'))
+    })
+
+    it('does not toggle a disabled extra chip', async () => {
+      const user = userEvent.setup()
+      const onToggle = vi.fn()
+      render(
+        <Harness
+          modes={modes}
+          extraModes={[{ id: 'deep', label: 'Deep', active: true, disabled: true, onToggle }]}
+        />,
+      )
+
+      const deep = screen.getByRole('button', { name: 'Deep' })
+      expect(deep).toBeDisabled()
+      expect(deep).toHaveAttribute('aria-pressed', 'true')
+      await user.click(deep)
+      fireEvent.click(deep)
+      expect(onToggle).not.toHaveBeenCalled()
+    })
+
+    it('keeps disabledModes on built-in chips while extra chips toggle', async () => {
+      const user = userEvent.setup()
+      const onModesChange = vi.fn()
+      const onToggle = vi.fn()
+      render(
+        <Harness
+          modes={modes}
+          onModesChange={onModesChange}
+          disabledModes={{ web: true }}
+          extraModes={[{ id: 'deep', label: 'Deep', active: false, onToggle }]}
+        />,
+      )
+
+      const search = screen.getByRole('button', { name: 'Search' })
+      expect(search).toBeDisabled()
+      await user.click(search)
+      expect(onModesChange).not.toHaveBeenCalled()
+      await user.click(screen.getByRole('button', { name: 'Deep' }))
+      expect(onToggle).toHaveBeenCalledWith(true)
+    })
+
+    it('keeps canSubmit semantics with extra chips', async () => {
+      const user = userEvent.setup()
+      const onSubmit = vi.fn()
+      const onToggle = vi.fn()
+      render(
+        <Harness
+          value="hello"
+          canSubmit={false}
+          onSubmit={onSubmit}
+          extraModes={[{ id: 'deep', label: 'Deep', active: false, onToggle }]}
+        />,
+      )
+
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled()
+      await user.click(screen.getByRole('button', { name: 'Deep' }))
+      expect(onToggle).toHaveBeenCalledWith(true)
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('renders extra chips after built-in chips and before toolbar', () => {
+      render(
+        <Harness
+          modes={modes}
+          extraModes={[{ id: 'deep', label: 'Deep', active: false, onToggle: vi.fn() }]}
+          toolbar={<button type="button">Pick model</button>}
+        />,
+      )
+
+      const search = screen.getByRole('button', { name: 'Search' })
+      const deep = screen.getByRole('button', { name: 'Deep' })
+      const toolbar = screen.getByRole('button', { name: 'Pick model' })
+      expect(search.compareDocumentPosition(deep) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(deep.compareDocumentPosition(toolbar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it('has no a11y violations with extraModes', async () => {
+      const { container } = render(
+        <Harness
+          value="hello"
+          modes={modes}
+          extraModes={[
+            { id: 'deep', label: 'Deep', active: true, onToggle: vi.fn() },
+            { id: 'off', label: 'Off', active: false, disabled: true, onToggle: vi.fn() },
+          ]}
+        />,
+      )
+      expect(await axe(container)).toHaveNoViolations()
+    })
+  })
+
   it('renders an attach button and attachment chips from props', async () => {
     const user = userEvent.setup()
     const onRemoveAttachment = vi.fn()

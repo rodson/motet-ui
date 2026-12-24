@@ -99,6 +99,7 @@ export function ChatMessageDemo() {
       step2: 'Searched the docs: message parts',
       step3: 'Opened the process timeline page',
       detail3: 'A process part renders through ProcessTimeline, step by step.',
+      interjection: 'Wait — check the docs tests before answering.',
       answer:
         'Pass the turn to ChatMessage as parts. Reasoning and tool calls share one process part, the answer is a text part, and the streaming cursor goes at the end of the last text part.',
       state: 'Shows both states: finish the turn to close the timeline.',
@@ -114,6 +115,7 @@ export function ChatMessageDemo() {
       step2: '已搜索文档：消息分段',
       step3: '已打开过程时间线页面',
       detail3: '过程分段由 ProcessTimeline 渲染，逐条展开。',
+      interjection: '等等，先检查文档测试再回答。',
       answer:
         '把这一轮对话以 parts 传给 ChatMessage。推理与工具调用合成一个过程分段，回答是文本分段，流式光标出现在最后一个文本分段末尾。',
       state: '两种状态都展示：点击“完成”可以收起时间线。',
@@ -137,6 +139,7 @@ export function ChatMessageDemo() {
       durationSeconds: status === 'done' ? 4 : null,
       steps,
     },
+    { type: 'interjection', id: 'i1', text: t.interjection, state: 'delivered' },
     { type: 'text', text: t.answer },
   ]
   return (
@@ -197,8 +200,8 @@ export function PlanArtifactDemo() {
     {
       type: 'plan',
       steps: [
-        { id: '1', label: 'Read the input files', status: 'completed' },
-        { id: '2', label: 'Write the summary', status: 'in_progress' },
+        { id: '1', label: 'Read the input files', status: 'completed', assignee: 'researcher' },
+        { id: '2', label: 'Write the summary', status: 'in_progress', assignee: 'writer' },
         { id: '3', label: 'Check the diff', status: 'pending' },
       ],
     },
@@ -441,14 +444,15 @@ export function PromptComposerDemo() {
 
 export function PromptComposerControlsDemo() {
   const t = useText({
-    en: { disable: 'Disable search', empty: 'Toggle empty models' },
-    zh: { disable: '禁用联网', empty: '切换空列表' },
+    en: { disable: 'Disable search', empty: 'Toggle empty models', plan: 'Plan mode' },
+    zh: { disable: '禁用联网', empty: '切换空列表', plan: '计划模式' },
   })
   const [value, setValue] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ think: false, web: false })
   const [model, setModel] = useState('deep-reasoning')
   const [webDisabled, setWebDisabled] = useState(false)
   const [empty, setEmpty] = useState(false)
+  const [plan, setPlan] = useState(false)
   return (
     <div className="flex w-full flex-col items-start gap-3">
       <div className="flex flex-wrap gap-2">
@@ -466,6 +470,7 @@ export function PromptComposerControlsDemo() {
         modes={modes}
         onModesChange={setModes}
         disabledModes={webDisabled ? { web: true } : undefined}
+        extraModes={[{ id: 'plan', label: t.plan, active: plan, onToggle: setPlan }]}
         models={empty ? [] : DEFAULT_MODELS}
         model={model}
         onModelChange={setModel}
@@ -650,6 +655,13 @@ export function ProcessTimelineDemo() {
           id: '7', kind: 'skill', badge: 'workspace-summary',
           sections: [{ label: 'Instructions', text: '1. Call listFiles() first.\n2. Report paths.' }],
         },
+        {
+          id: '8', kind: 'agent', label: 'Researcher', badge: 'subagent', meta: '2 steps',
+          children: [
+            { id: '8-1', kind: 'search', label: 'Searched the web: motet-ui nested' },
+            { id: '8-2', kind: 'toolCall', badge: 'readFile', meta: 'package.json' },
+          ],
+        },
       ],
       finish: 'Finish',
       again: 'Run again',
@@ -674,6 +686,13 @@ export function ProcessTimelineDemo() {
         {
           id: '7', kind: 'skill', badge: 'workspace-summary',
           sections: [{ label: 'Instructions', text: '1. 先调用 listFiles()。\n2. 按路径汇报。' }],
+        },
+        {
+          id: '8', kind: 'agent', label: '研究员', badge: '子代理', meta: '2 个步骤',
+          children: [
+            { id: '8-1', kind: 'search', label: '已搜索网页：motet-ui 嵌套' },
+            { id: '8-2', kind: 'toolCall', badge: 'readFile', meta: 'package.json' },
+          ],
         },
       ],
       finish: '完成',

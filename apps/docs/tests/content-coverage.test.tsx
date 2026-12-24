@@ -70,6 +70,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
 const NOT_PAGES: Record<string, string> = {
   DEFAULT_MODELS: 'a constant, documented on ModelSelector',
   DEFAULT_STARTERS: 'a constant, documented on PromptStarterGrid',
+  MAX_STEP_DEPTH: 'a constant, documented on ProcessTimeline',
 }
 
 const kebab = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()

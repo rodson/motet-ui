@@ -22,7 +22,7 @@ import { Markdown } from './markdown'
 import { AttachmentChip } from './attachment-chip'
 import { FileReference } from './file-reference'
 import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
-import { ProcessTimeline, type ProcessStep } from './process-timeline'
+import { ProcessTimeline, type ProcessDoneInfo, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
 import { PlanList, type PlanStep } from './plan-list'
 import { ArtifactCard, type ArtifactFile } from './artifact-card'
@@ -52,6 +52,7 @@ export type ChatMessagePart =
   | { type: 'file'; mediaType: string; filename?: string; url?: string }
   | { type: 'plan'; steps: PlanStep[] }
   | { type: 'artifact'; artifacts: ArtifactFile[] }
+  | { type: 'interjection'; id: string; text: string; state: 'queued' | 'delivered' }
 
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
 type FilePart = Extract<ChatMessagePart, { type: 'file' }>
@@ -83,8 +84,14 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Overrides the labels of every process part. Omitted keys keep the English defaults. */
   processLabels?: {
     running?: ReactNode
-    formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+    formatDone?: (info: ProcessDoneInfo) => ReactNode
   }
+  /** Rendered in each process part's header once the turn is done. */
+  processIcon?: ReactNode
+  /** Fires after a process step's copy text was written to the clipboard. */
+  onCopyStep?: (step: ProcessStep) => void
+  /** Fires when a process step's clipboard is unavailable or the write is rejected. */
+  onCopyStepError?: (error: unknown) => void
   /** Forwarded to every process part's timeline, to render step bodies. */
   renderStepDetail?: (step: ProcessStep) => ReactNode
 }
@@ -110,6 +117,9 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopy,
     onCopyError,
     processLabels,
+    processIcon,
+    onCopyStep,
+    onCopyStepError,
     renderStepDetail,
     className,
     ...props
@@ -228,7 +238,10 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             steps={part.steps}
             runningLabel={processLabels?.running}
             formatDoneLabel={processLabels?.formatDone}
+            headerIcon={processIcon}
             renderDetail={renderStepDetail}
+            onCopyStep={onCopyStep}
+            onCopyStepError={onCopyStepError}
           />
         )
       case 'file':
@@ -247,6 +260,20 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             onOpenArtifact={onOpenArtifact}
             onDownloadArtifact={onDownloadArtifact}
           />
+        )
+      case 'interjection':
+        // A user message sent while the turn was running. It stays visible
+        // while streaming, is plain text (never Markdown or HTML), and is not
+        // part of the Copy action.
+        return (
+          <div key={index} className="flex justify-end">
+            <div
+              data-mt-interjection-state={part.state}
+              className="max-w-[82%] whitespace-pre-line rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"
+            >
+              {part.text}
+            </div>
+          </div>
         )
     }
   }
