@@ -1,5 +1,43 @@
 # motet-ui
 
+## 0.7.0
+
+### Minor Changes
+
+- [#17](https://github.com/rodson/motet-ui/pull/17) [`118b047`](https://github.com/rodson/motet-ui/commit/118b047c2975303a7117e9cd52b0bc9ea3c94e2a) Thanks [@rodson](https://github.com/rodson)! - `ProcessTimeline` supports nested steps and an `agent` kind, so a host can show what a subagent did underneath its row.
+  
+  - `ProcessStep` gains `children?: ProcessStep[]`. Children render recursively as a nested ordered list beneath the row whenever the timeline is open, and stop after `MAX_STEP_DEPTH` (4) levels below the top-level steps, so deep or self-referencing `children` cannot overflow the stack. Row keys are `${step.id}-${index}` so duplicate ids stay stable.
+  - `ProcessStepKind` adds `agent`: a bare bot icon (`data-mt-tool-icon="agent"`) with `data-mt-step-kind="agent"`, reusing the tool-call status dot, `data-mt-tool-call` marker, badge, `meta` and `sections` logic. Colours come only from `--mt-*` tokens.
+  - `MAX_STEP_DEPTH` is exported from `motet-ui/ai`. `renderDetail` still wins over `sections`, which win over plain `detail`; children do not make a row expandable.
+  - Existing steps without `children` keep their appearance and behaviour.
+
+- [#17](https://github.com/rodson/motet-ui/pull/17) [`ee85592`](https://github.com/rodson/motet-ui/commit/ee855925347e29339a5b6f8e6b6d863d2f813e5a) Thanks [@rodson](https://github.com/rodson)! - `PromptComposer` renders declarative extra mode chips from `extraModes`.
+  
+  - Add `ComposerModeChip = { id, label, active, disabled?, onToggle }` and `PromptComposerProps.extraModes?: ComposerModeChip[]`. Extra chips render after the built-in Think and Search chips with the same button and `--mt-*` styles, set `aria-pressed` from `active`, and call `onToggle(!active)` when clicked.
+  - Extra chips render with or without `modes` / `onModesChange`. A `disabled` chip gets the native `disabled` attribute and reports nothing; `disabledModes` still governs only the built-in chips, `ComposerModes` keeps its `{ think, web }` shape and `canSubmit` semantics are unchanged.
+  - The ids `think` and `web` are reserved: an extra chip with either id is not rendered and logs a `console.warn`.
+
+- [#17](https://github.com/rodson/motet-ui/pull/17) [`67ab16f`](https://github.com/rodson/motet-ui/commit/67ab16f99e286fa65ddc1c71c3fe232393076234) Thanks [@rodson](https://github.com/rodson)! - `ChatMessage` renders in-run user messages as `interjection` parts, and the AI SDK adapter maps `steering-message` parts to them.
+  
+  - `ChatMessagePart` adds `{ type: 'interjection', id, text, state: 'queued' | 'delivered' }`. In an assistant turn it renders as a right-aligned user-style bubble with plain text (line breaks kept; never Markdown or HTML) and `data-mt-interjection-state`. It stays visible while `streaming`, and the Copy action skips it, so an interjection-only turn has no action bar.
+  - `MotetPartRules` adds `interjection(part)`, called for each `steering-message` part. Returning `undefined` skips it, and only the `interjection` branch of the returned part is drawn. Without a rule, the steering message's non-empty text parts become one `delivered` interjection; non-text content is dropped, a missing or malformed id becomes a stable `interjection-<partIndex>` id, and duplicate ids keep the first.
+  - Interjections are emitted after `file`, `plan` and `artifact` and before `process`: `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`.
+
+- [#17](https://github.com/rodson/motet-ui/pull/17) [`e6a8559`](https://github.com/rodson/motet-ui/commit/e6a85590156eb751aaa5d4fd6ea6eb831df0696e) Thanks [@rodson](https://github.com/rodson)! - `PlanStep` can name an assignee and process steps can wait on host approval.
+  
+  - `PlanStep` gains `assignee?: string`. When present, `PlanList` (the `plan` part of `ChatMessage`) shows it on the right of the row as bounded plain text: clipped after 64 characters with an ellipsis, marked `data-mt-plan-assignee`, and never parsed as HTML.
+  - `ProcessStepStatus` adds `waiting`. A waiting row keeps its neutral icon, shows a neutral status dot (`data-mt-tool-status="waiting"`, coloured with `--mt-text-tertiary` instead of success or danger) on tool-like rows, and renders the readable text "Waiting". The library draws no approve/deny controls; approval UI stays with the host.
+  - Existing plan steps and process steps without these values keep their appearance and behaviour.
+
+- [#17](https://github.com/rodson/motet-ui/pull/17) [`5aad16c`](https://github.com/rodson/motet-ui/commit/5aad16c26825bcce70ecdee4165da8156e1448e0) Thanks [@rodson](https://github.com/rodson)! - `ProcessTimeline` gains semantic rows, a declaratively described done summary and a host-supplied header icon, with `ChatMessage` forwarding the new props to its `process` part.
+  
+  - `ProcessStepKind` adds `read` and `edit` (eye and file-pen), and `command` now draws a terminal icon; every kind icon carries `data-mt-step-icon` with its kind. Colours come only from `--mt-*` tokens, so both themes follow.
+  - `ProcessStep.segments` replaces `label` with toned inline fragments (`ProcessStepSegment`: `muted`, `strong`, `success`, `danger`), capped at 8 fragments and 120 characters each. A row keeps its badge, meta, sections, nested children and existing icon/status logic.
+  - `ProcessStep.copy` adds a declarative row-end clipboard button, bounded to 4000 characters and placed outside the disclosure button; `onCopyStep` / `onCopyStepError` report success and failure. `statusDot: false` hides the status dot on a tool-call-like row.
+  - `formatDoneLabel` now receives `ProcessDoneInfo` — `{ durationSeconds, stepCount, kindCounts, errorCount }` — counting only top-level steps, so a host can build its own summary. `headerIcon` fills the header spinner's slot once `status` is `done`; the `motet-ui/ai` entry exports `ProcessStepSegment` and `ProcessDoneInfo`.
+  - `ChatMessage` forwards `processIcon` as `headerIcon`, `onCopyStep` / `onCopyStepError` to each process part's timeline, and widens `processLabels.formatDone` to `ProcessDoneInfo`.
+  - Existing steps and messages without the new props keep their appearance and behaviour.
+
 ## 0.6.0
 
 ### Minor Changes
