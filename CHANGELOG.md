@@ -2,6 +2,20 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.7.0 — unreleased
+
+The AI surfaces gain host-owned step structure, in-run user messages and extra composer chips. All new props are additive; existing steps and messages keep their appearance and behaviour.
+
+### Added
+
+- `ProcessTimeline` gains nested `agent` steps: `ProcessStep.children` renders recursively as an ordered list capped at `MAX_STEP_DEPTH` (4, exported from `motet-ui/ai`), so deep or self-referencing children cannot overflow the stack. `ProcessStepKind` adds `agent` with a bare bot icon, `data-mt-step-kind="agent"` and the shared tool-call status dot, badge, `meta` and `sections` logic.
+- `ProcessStepKind` adds `read` and `edit` (eye and file-pen), and `command` draws a terminal icon; every kind icon is marked `data-mt-step-icon`. `ProcessStep.segments` renders up to 8 toned inline fragments (`ProcessStepSegment`: `muted`, `strong`, `success`, `danger`, each capped at 120 characters) instead of `label`, while keeping badge, meta, sections, children and icon/status logic.
+- `ProcessStep.copy` adds a row-end clipboard button bounded to 4000 characters, outside the disclosure button, reporting success or failure through `onCopyStep` / `onCopyStepError`; `statusDot: false` hides the tool-call status dot.
+- `ProcessTimeline.formatDoneLabel` receives `ProcessDoneInfo` — `{ durationSeconds, stepCount, kindCounts, errorCount }`, counting only top-level steps — and `headerIcon` fills the header spinner's slot once the turn is done. `ChatMessage` forwards `processIcon`, the copy callbacks and widens `processLabels.formatDone`; `ProcessStepSegment` and `ProcessDoneInfo` are exported from `motet-ui/ai`.
+- `ChatMessage` gains an `interjection` part for mid-turn user messages: a right-aligned plain-text bubble with `queued` or `delivered` state, visible while `streaming` and skipped by Copy. `motet-ui/ai-sdk` maps `steering-message` parts through `rules.interjection` (or a stable delivered fallback with deduplicated ids), emitting interjections between `artifact` and `process`.
+- `PlanStep.assignee` shows a bounded plain-text assignee in the `plan` part, and `ProcessStepStatus` adds `waiting` with a neutral `--mt-text-tertiary` status dot and the readable text "Waiting"; approval controls stay with the host.
+- `PromptComposer.extraModes` renders host-owned chips after Think and Search with `aria-pressed` and `disabled`, using the same `--mt-*` styles; `ComposerModeChip` is exported, ids `think` and `web` are reserved, and `ComposerModes`, `disabledModes` and `canSubmit` keep their semantics.
+
 ## 0.6.0 — 2026-12-21
 
 The AI surfaces are trimmed to the parts a host really needs and rebuilt around declarative, host-owned data. Several changes below are breaking relative to 0.5.0.
