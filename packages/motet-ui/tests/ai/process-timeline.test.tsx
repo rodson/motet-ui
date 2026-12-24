@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MAX_STEP_DEPTH as EXPORTED_MAX_STEP_DEPTH } from '@/ai'
+import { MAX_STEP_DEPTH as EXPORTED_MAX_STEP_DEPTH, type ProcessDoneInfo } from '@/ai'
 import { MAX_STEP_DEPTH, ProcessTimeline, type ProcessStep } from '@/components/ai/process-timeline'
 
 const steps: ProcessStep[] = [
@@ -125,7 +125,7 @@ describe('ProcessTimeline', () => {
     const { rerender } = render(
       <ProcessTimeline status="done" durationSeconds={3} steps={steps} runningLabel="处理中…" formatDoneLabel={formatDoneLabel} />,
     )
-    expect(formatDoneLabel).toHaveBeenCalledWith({ durationSeconds: 3, stepCount: 3 })
+    expect(formatDoneLabel).toHaveBeenCalledWith(expect.objectContaining({ durationSeconds: 3, stepCount: 3 }))
     expect(screen.getByText('3 步')).toBeInTheDocument()
     rerender(
       <ProcessTimeline status="running" durationSeconds={null} steps={steps} runningLabel="处理中…" formatDoneLabel={formatDoneLabel} />,
@@ -1007,5 +1007,60 @@ describe('step copy actions', () => {
     const written = writeText.mock.calls[0]![0] as string
     expect(written.length).toBeLessThanOrEqual(4000)
     expect(written.endsWith('…')).toBe(true)
+  })
+})
+
+describe('done summary info', () => {
+  it('reports top-level kind counts, step count and error count', () => {
+    const formatDoneLabel = vi.fn((info: ProcessDoneInfo) => `Summary ${info.stepCount}`)
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={3}
+        formatDoneLabel={formatDoneLabel}
+        steps={[
+          { id: 'r', kind: 'read' },
+          { id: 'e', kind: 'edit' },
+          { id: 'c', kind: 'toolCall' },
+          { id: 't', kind: 'thinking' },
+          { id: 'x', kind: 'edit', status: 'error' },
+        ]}
+      />,
+    )
+
+    expect(formatDoneLabel).toHaveBeenCalledWith({
+      durationSeconds: 3,
+      stepCount: 5,
+      kindCounts: { read: 1, edit: 2, toolCall: 1, thinking: 1 },
+      errorCount: 1,
+    })
+    expect(screen.getByText('Summary 5')).toBeInTheDocument()
+  })
+})
+
+describe('header icon', () => {
+  const headerIcon = <svg data-testid="hdr" className="text-[var(--mt-text-tertiary)]" />
+
+  it('renders headerIcon when done and a spinner while running', () => {
+    const { rerender } = render(
+      <div className="motet">
+        <ProcessTimeline status="done" durationSeconds={3} steps={steps} headerIcon={headerIcon} />
+      </div>,
+    )
+    const header = screen.getByRole('button', { name: /Worked for 3s/ })
+    expect(within(header).getByTestId('hdr')).toBeInTheDocument()
+    expect(header.querySelector('svg.animate-spin')).toBeNull()
+    for (const element of [header, ...header.querySelectorAll('*')]) {
+      expect(element.getAttribute('class') ?? '').not.toMatch(/#|rgb\(/)
+    }
+
+    rerender(
+      <div className="motet">
+        <ProcessTimeline status="running" durationSeconds={null} steps={steps} headerIcon={headerIcon} />
+      </div>,
+    )
+    const runningHeader = screen.getByRole('button', { name: /Working…/ })
+    expect(screen.queryByTestId('hdr')).toBeNull()
+    expect(runningHeader.querySelector('svg.animate-spin')).not.toBeNull()
   })
 })

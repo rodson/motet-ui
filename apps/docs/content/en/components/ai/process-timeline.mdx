@@ -31,15 +31,20 @@ import { ProcessTimeline } from 'motet-ui/ai'
     { id: '4', kind: 'command', label: 'psql -c "\d users"' },
     { id: '5', kind: 'note', label: 'Checking the migration next.' },
     { id: '6', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc · 5 numbers', sections: [{ label: 'Input', text: '{"values":[3,-1,2,7,0]}' }, { label: 'Result', text: '[7, 3, 2, 0, -1]' }] },
+    { id: '7', kind: 'edit', copy: { text: '+created_at\n-drop_me' }, segments: [{ text: 'Edited', tone: 'muted' }, { text: 'schema.sql', tone: 'strong' }, { text: '+1', tone: 'success' }] },
+    { id: '8', kind: 'read', label: 'Read schema.sql' },
   ]}
 />
 ```
 
-Each step is `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`:
+Each step is `{ id, kind, label?, badge?, meta?, segments?, sections?, detail?, copy?, statusDot?, status?, children? }`:
 
-- `kind` picks the icon: `thinking`, `search`, `open`, `command`, `toolCall` (a bare wrench with a status dot), `skill` (a book in the same bare icon style, with a status dot), `agent` (a bot in the same bare icon style, with a status dot, for a subagent row) or `tool` (the legacy code icon). `note` is plain text between steps, with no icon and no guide line.
-- `label` is optional: when `badge` and `meta` already say what happened, omit it so the row stays compact. If present it is one line, cut with an ellipsis when too long. A `note` wraps instead.
+- `kind` picks the icon: `thinking`, `search`, `open`, `read` (an eye), `edit` (a file pen), `command` (a terminal), `toolCall` (a bare wrench with a status dot), `skill` (a book in the same bare icon style, with a status dot), `agent` (a bot in the same bare icon style, with a status dot, for a subagent row) or `tool` (the legacy code icon). `note` is plain text between steps, with no icon and no guide line. Each kind's icon on a non-running row carries `data-mt-step-icon` with the kind as its value.
+- `label` is optional: when `badge`, `meta` or `segments` already say what happened, omit it so the row stays compact. If present it is one line, cut with an ellipsis when too long. A `note` wraps instead.
+- `segments` replaces `label` with toned inline fragments: `{ text, tone? }`, where `tone` is `muted`, `strong`, `success` or `danger`, each coloured with `--mt-*` tokens. Only the first 8 fragments are drawn and each is clipped to 120 characters (an ellipsis counts towards the cap), so a long diff cannot stretch a row.
 - `badge` is a small monospace chip before the label (a tool name), and `meta` is a dim, one-line preview after it (arguments). Row text is truncated.
+- `copy` is `{ text, label? }`: a row-end button writes that text to the clipboard, clipped to 4000 characters. `label` sets its accessible name (default "Copy step"); after a successful write the button shows a check mark for 1.8 seconds. The button sits outside the disclosure button, and `onCopyStep` / `onCopyStepError` report the outcome. The library owns the clipboard; it never fetches or writes a file.
+- `statusDot: false` hides the status dot on a tool-call-like row (`toolCall`, `skill`, `agent`) when the host has its own status cue.
 - `sections` is an array of `{ label, text, tone? }`: the expanded body shows one labelled monospace block per section, clipped to a bounded length; `tone: 'error'` uses the danger colour.
 - `detail` is the plain-text body. A row is a disclosure button when it has `sections` or a `detail`, and is not clickable with neither.
 - `status` is `running`, `done` (the default), `error` or `waiting`. A running row shows a spinner in place of its icon and is marked `aria-busy`; an error row's icon is red. A waiting row keeps its neutral icon and, on tool-like rows, a neutral status dot (`data-mt-tool-status="waiting"`, coloured with `--mt-text-tertiary` rather than success or danger), plus the readable text "Waiting". Use it to show a step blocked on host approval — the library draws no approve or deny controls; the host owns that UI.
@@ -47,7 +52,18 @@ Each step is `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, ch
 
 `durationSeconds` is required but may be `null`. With a number the done label reads "Worked for 47s" (one decimal for non-integers: "4.6s"); with `null` it reads "Done", because an unknown duration should not be shown as a time. The label no longer counts steps.
 
-To change the wording, for example in another language, pass `runningLabel` and `formatDoneLabel`. `formatDoneLabel` receives `{ durationSeconds, stepCount }`:
+To change the wording, for example in another language, pass `runningLabel` and `formatDoneLabel`. `formatDoneLabel` receives a `ProcessDoneInfo` object (exported as a type from `motet-ui/ai`) with the turn's summary:
+
+```ts
+interface ProcessDoneInfo {
+  durationSeconds: number | null
+  stepCount: number
+  kindCounts: Partial<Record<ProcessStepKind, number>>
+  errorCount: number
+}
+```
+
+`stepCount`, `kindCounts` and `errorCount` count only the top-level `steps`, never nested `children`; a step with no `status` counts as `done`. `kindCounts` has an entry per kind that actually appears, and `errorCount` counts top-level steps whose `status` is `error`. `ProcessStepSegment` is exported from the same entry as the type of a `segments` fragment.
 
 ```tsx
 <ProcessTimeline
@@ -55,11 +71,26 @@ To change the wording, for example in another language, pass `runningLabel` and 
   durationSeconds={47}
   steps={steps}
   runningLabel="处理中…"
-  formatDoneLabel={({ durationSeconds }) =>
-    durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
+  formatDoneLabel={({ durationSeconds, stepCount, kindCounts, errorCount }) =>
+    `${durationSeconds ?? 0}s · ${stepCount} steps · ${kindCounts.edit ?? 0} edits · ${errorCount} failed`
   }
 />
 ```
+
+## Header icon [#header-icon]
+
+While `status` is `running`, the header shows a spinner before the shimmering label. Once done, that slot takes `headerIcon` instead — a host-owned decorative node, rendered as-is:
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={47}
+  steps={steps}
+  headerIcon={<Wrench className="h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)]" aria-hidden="true" />}
+/>
+```
+
+The header itself uses only `--mt-*` tokens for its colours, so the label and chevron follow both themes; give a host-owned icon a token colour for the same reason. Mark a decorative `headerIcon` with `aria-hidden`; the header button's accessible name stays its label.
 
 ## Nested steps [#nested-steps]
 
@@ -118,6 +149,7 @@ Returning `null` or `undefined` keeps the `sections` body, or the plain-text `de
 - The open body is a `role="region"` labelled by the header button. The steps are an ordered list, and nested `children` are an ordered list inside the parent item.
 - A step with a `detail` or `sections` is a `<button>` with `aria-expanded` and `aria-controls`, and its body is a `role="region"` labelled by it. Steps without either are plain text.
 - The icons are `aria-hidden`. A running step is marked `aria-busy`, and the running header says so in text. The shimmer on the running label is decoration only.
+- A `copy` row-end button is a native `<button>` with an `aria-label` (default "Copy step"), outside the disclosure button; its "Copied" state is not announced. Mark a decorative `headerIcon` `aria-hidden`.
 - There is no live region: when `status` changes from `running` to `done` the new label is not announced.
 
 ## Notes [#notes]
@@ -126,5 +158,5 @@ Returning `null` or `undefined` keeps the `sections` body, or the plain-text `de
 - The steps are mounted only while the block is open.
 - With no steps it renders nothing.
 - `renderDetail` is called only for expandable steps; when it returns a node, the body's whitespace and colour are the renderer's to choose.
-- Each row carries `data-mt-step-kind` (its `kind`), and tool-like rows (`toolCall`, `skill`, `agent`) also carry `data-mt-tool-call`; the icon carries `data-mt-tool-icon`. An `agent` row uses the same token-driven colours as every other row, so it follows both themes. A waiting row's status dot is `data-mt-tool-status="waiting"` and never uses the success or danger colour, so it cannot read as done or failed.
+- Each row carries `data-mt-step-kind` (its `kind`), every kind icon carries `data-mt-step-icon`, and a `copy` button carries `data-mt-step-copy`. Tool-like rows (`toolCall`, `skill`, `agent`) also carry `data-mt-tool-call`; their icon carries `data-mt-tool-icon`, and their status dot `data-mt-tool-status` unless `statusDot` is `false`. An `agent` row uses the same token-driven colours as every other row, so it follows both themes. A waiting row's status dot is `data-mt-tool-status="waiting"` and never uses the success or danger colour, so it cannot read as done or failed.
 - Nesting is cut off after `MAX_STEP_DEPTH` (4) levels below the top-level steps; deeper `children` are not rendered.

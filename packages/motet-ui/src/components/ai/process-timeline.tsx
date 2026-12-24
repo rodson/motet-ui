@@ -32,6 +32,16 @@ export interface ProcessStepSegment {
   tone?: 'muted' | 'strong' | 'success' | 'danger'
 }
 
+/** Summary of a finished turn, handed to `formatDoneLabel`. */
+export interface ProcessDoneInfo {
+  durationSeconds: number | null
+  stepCount: number
+  /** Counts of the top-level step kinds. */
+  kindCounts: Partial<Record<ProcessStepKind, number>>
+  /** Top-level steps whose status is `error`. */
+  errorCount: number
+}
+
 export interface ProcessStep {
   id: string
   kind: ProcessStepKind
@@ -71,8 +81,10 @@ export interface ProcessTimelineProps
   onOpenChange?: (open: boolean) => void
   /** Replaces the label shown while `status` is `running`. */
   runningLabel?: ReactNode
-  /** Replaces the label shown once done. Receives the duration and the step count. */
-  formatDoneLabel?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+  /** Shown before the label once done, replacing the running spinner. */
+  headerIcon?: ReactNode
+  /** Replaces the label shown once done. Receives the turn's summary. */
+  formatDoneLabel?: (info: ProcessDoneInfo) => ReactNode
   /** Renders a step's body. Returning nothing keeps the section or plain-text body. */
   renderDetail?: (step: ProcessStep) => ReactNode
   /** Fires after a step's copy text was written to the clipboard. */
@@ -124,7 +136,7 @@ function StepLabel({ step }: { step: ProcessStep }): ReactNode {
   )
 }
 
-const defaultDoneLabel = ({ durationSeconds }: { durationSeconds: number | null; stepCount: number }) =>
+const defaultDoneLabel = ({ durationSeconds }: ProcessDoneInfo) =>
   durationSeconds === null || !Number.isFinite(durationSeconds) || durationSeconds < 0
     ? 'Done'
     : `Worked for ${Number.isInteger(durationSeconds) ? durationSeconds : durationSeconds.toFixed(1)}s`
@@ -432,6 +444,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
     onOpenChange,
     runningLabel = 'Working…',
     formatDoneLabel = defaultDoneLabel,
+    headerIcon,
     renderDetail,
     onCopyStep,
     onCopyStepError,
@@ -452,6 +465,15 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
   const prevStatus = useRef(status)
   const isRunning = status === 'running'
   const isControlled = openProp !== undefined
+  const doneInfo: ProcessDoneInfo = {
+    durationSeconds,
+    stepCount: steps.length,
+    kindCounts: steps.reduce<ProcessDoneInfo['kindCounts']>((counts, step) => {
+      counts[step.kind] = (counts[step.kind] ?? 0) + 1
+      return counts
+    }, {}),
+    errorCount: steps.filter((step) => (step.status ?? 'done') === 'error').length,
+  }
 
   useEffect(() => {
     const finished = prevStatus.current === 'running' && status === 'done'
@@ -478,14 +500,18 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
             instead of sitting at the far edge of the content column. Hover
             darkens the two cues rather than painting a background on the row. */}
         <span className="flex min-w-0 items-center gap-2">
-          {isRunning && <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />}
+          {isRunning ? (
+            <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />
+          ) : (
+            headerIcon
+          )}
           <span
             className={cn(
               'truncate text-[13px] transition-colors group-hover:text-[var(--mt-text-primary)]',
               isRunning ? 'motet-text-shimmer' : 'text-[var(--mt-text-secondary)]',
             )}
           >
-            {isRunning ? runningLabel : formatDoneLabel({ durationSeconds, stepCount: steps.length })}
+            {isRunning ? runningLabel : formatDoneLabel(doneInfo)}
           </span>
           <ChevronDown
             className={cn(

@@ -1,6 +1,6 @@
 // `motet-ui/ai` entry point.
 export { MAX_STEP_DEPTH, ProcessTimeline } from './components/ai/process-timeline'
-export type { ProcessTimelineProps, ProcessStep, ProcessStepKind, ProcessStepStatus, ProcessStepSection } from './components/ai/process-timeline'
+export type { ProcessTimelineProps, ProcessStep, ProcessStepKind, ProcessStepStatus, ProcessStepSection, ProcessStepSegment, ProcessDoneInfo } from './components/ai/process-timeline'
 export { CodeBlock } from './components/ai/code-block'
 export type { CodeBlockProps } from './components/ai/code-block'
 export { ChatMessage } from './components/ai/chat-message'

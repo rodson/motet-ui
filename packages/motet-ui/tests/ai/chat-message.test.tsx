@@ -34,7 +34,7 @@ describe('ChatMessage', () => {
         processLabels={{ formatDone }}
       />,
     )
-    expect(formatDone).toHaveBeenCalledWith({ durationSeconds: 47, stepCount: 1 })
+    expect(formatDone).toHaveBeenCalledWith(expect.objectContaining({ durationSeconds: 47, stepCount: 1 }))
     const header = screen.getByRole('button', { name: /完成/ })
     expect(before(screen.getByText('Before'), header)).toBe(true)
     expect(before(header, screen.getByText('After'))).toBe(true)
@@ -105,6 +105,38 @@ describe('ChatMessage', () => {
     rerender(<ChatMessage id="m" role="assistant" parts={withDetail} />)
     expect(screen.getByText(/Two\s+lines/)).toBeInTheDocument()
     expect(screen.queryByText('rendered')).toBeNull()
+  })
+
+  it('forwards processIcon and copy callbacks to the process timeline', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
+    const onCopy = vi.fn()
+    const onCopyError = vi.fn()
+    render(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        processIcon={<svg data-testid="hdr" />}
+        onCopyStep={onCopy}
+        onCopyStepError={onCopyError}
+        parts={[{
+          type: 'process',
+          status: 'done',
+          steps: [{ id: 'c', kind: 'edit', copy: { text: '+a' }, sections: [{ label: 'Input', text: '{}' }] }],
+        }]}
+      />,
+    )
+
+    const header = screen.getByRole('button', { name: /Done/ })
+    expect(within(header).getByTestId('hdr')).toBeInTheDocument()
+    await user.click(header)
+    await user.click(screen.getByRole('button', { name: 'Copy step' }))
+    await waitFor(() => expect(onCopy).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'c', kind: 'edit' }),
+    ))
+    expect(writeText).toHaveBeenCalledWith('+a')
+    expect(onCopyError).not.toHaveBeenCalled()
   })
 
   it('keeps the process block mounted when the answer text arrives', () => {

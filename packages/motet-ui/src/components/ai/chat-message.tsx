@@ -22,7 +22,7 @@ import { Markdown } from './markdown'
 import { AttachmentChip } from './attachment-chip'
 import { FileReference } from './file-reference'
 import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
-import { ProcessTimeline, type ProcessStep } from './process-timeline'
+import { ProcessTimeline, type ProcessDoneInfo, type ProcessStep } from './process-timeline'
 import { StreamingCursor } from './streaming-cursor'
 import { PlanList, type PlanStep } from './plan-list'
 import { ArtifactCard, type ArtifactFile } from './artifact-card'
@@ -84,8 +84,14 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** Overrides the labels of every process part. Omitted keys keep the English defaults. */
   processLabels?: {
     running?: ReactNode
-    formatDone?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
+    formatDone?: (info: ProcessDoneInfo) => ReactNode
   }
+  /** Rendered in each process part's header once the turn is done. */
+  processIcon?: ReactNode
+  /** Fires after a process step's copy text was written to the clipboard. */
+  onCopyStep?: (step: ProcessStep) => void
+  /** Fires when a process step's clipboard is unavailable or the write is rejected. */
+  onCopyStepError?: (error: unknown) => void
   /** Forwarded to every process part's timeline, to render step bodies. */
   renderStepDetail?: (step: ProcessStep) => ReactNode
 }
@@ -111,6 +117,9 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopy,
     onCopyError,
     processLabels,
+    processIcon,
+    onCopyStep,
+    onCopyStepError,
     renderStepDetail,
     className,
     ...props
@@ -229,7 +238,10 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             steps={part.steps}
             runningLabel={processLabels?.running}
             formatDoneLabel={processLabels?.formatDone}
+            headerIcon={processIcon}
             renderDetail={renderStepDetail}
+            onCopyStep={onCopyStep}
+            onCopyStepError={onCopyStepError}
           />
         )
       case 'file':

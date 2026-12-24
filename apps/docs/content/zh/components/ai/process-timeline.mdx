@@ -31,15 +31,20 @@ import { ProcessTimeline } from 'motet-ui/ai'
     { id: '4', kind: 'command', label: 'psql -c "\d users"' },
     { id: '5', kind: 'note', label: 'Checking the migration next.' },
     { id: '6', kind: 'tool', label: 'Ran sort', badge: 'sort', meta: 'quick · desc · 5 numbers', sections: [{ label: 'Input', text: '{"values":[3,-1,2,7,0]}' }, { label: 'Result', text: '[7, 3, 2, 0, -1]' }] },
+    { id: '7', kind: 'edit', copy: { text: '+created_at\n-drop_me' }, segments: [{ text: 'Edited', tone: 'muted' }, { text: 'schema.sql', tone: 'strong' }, { text: '+1', tone: 'success' }] },
+    { id: '8', kind: 'read', label: 'Read schema.sql' },
   ]}
 />
 ```
 
-每个步骤是 `{ id, kind, label?, badge?, meta?, sections?, detail?, status?, children? }`：
+每个步骤是 `{ id, kind, label?, badge?, meta?, segments?, sections?, detail?, copy?, statusDot?, status?, children? }`：
 
-- `kind` 决定图标：`thinking`、`search`、`open`、`command`、`toolCall`（裸扳手图标，并带状态点）、`skill`（与其他 kind 共样的裸书本图标，并带状态点）、`agent`（与其他 kind 共样的裸机器人图标，并带状态点，用于子代理行）或 `tool`（旧的代码图标）。`note` 是步骤之间的纯文本，没有图标，也没有左侧的竖线。
-- `label` 可选：`badge` 与 `meta` 已经说明这步做了什么时可以省略，让行更紧凑；给出时只占一行，过长时以省略号截断。`note` 则会换行。
+- `kind` 决定图标：`thinking`、`search`、`open`、`read`（眼睛）、`edit`（文件笔）、`command`（终端）、`toolCall`（裸扳手图标，并带状态点）、`skill`（与其他 kind 共样的裸书本图标，并带状态点）、`agent`（与其他 kind 共样的裸机器人图标，并带状态点，用于子代理行）或 `tool`（旧的代码图标）。`note` 是步骤之间的纯文本，没有图标，也没有左侧的竖线。非运行行的每个 kind 图标都带 `data-mt-step-icon`，值为该 kind。
+- `label` 可选：`badge`、`meta` 或 `segments` 已经说明这步做了什么时可以省略，让行更紧凑；给出时只占一行，过长时以省略号截断。`note` 则会换行。
+- `segments` 用带色的内联片段替代 `label`：`{ text, tone? }`，`tone` 取 `muted`、`strong`、`success` 或 `danger`，颜色都来自 `--mt-*` token。最多绘制前 8 段，每段裁剪到 120 个字符（省略号计入上限），因此很长的 diff 也不会把一行撑开。
 - `badge` 是标签前的小号等宽徽章（通常是工具名），`meta` 是标签后的一行暗色参数预览；行内文字都会被截断。
+- `copy` 是 `{ text, label? }`：行尾按钮把这段文本写入剪贴板，裁剪到 4000 个字符。`label` 设置按钮的无障碍名称（默认 "Copy step"）；写入成功后按钮显示 1.8 秒的对勾。按钮位于展开按钮之外，`onCopyStep` / `onCopyStepError` 上报结果。剪贴板由库负责，库不会取回或写入文件。
+- `statusDot: false` 会在工具类行（`toolCall`、`skill`、`agent`）上隐藏状态点，适合宿主已有自己的状态提示时。
 - `sections` 是 `{ label, text, tone? }` 数组：展开后每段一个小标题加等宽文本块，文本有界裁剪，`tone: 'error'` 使用危险色。
 - `detail` 是纯文本主体。带 `sections` 或 `detail` 的步骤是展开按钮，两者都没有时不可点击。
 - `status` 取 `running`、`done`（默认）、`error` 或 `waiting`。运行中的步骤用转圈图标取代自己的图标，并标记 `aria-busy`；出错的步骤图标为红色。等待中的步骤保留中性的图标，工具类行另有中性状态点（`data-mt-tool-status="waiting"`，颜色用 `--mt-text-tertiary` 而非成功或危险色），并显示可读文字“Waiting”。它适合展示正在等待宿主体内审批的步骤——库不绘制 approve/deny 控件，审批界面归宿主负责。
@@ -47,7 +52,18 @@ import { ProcessTimeline } from 'motet-ui/ai'
 
 `durationSeconds` 必填，但可以是 `null`。传入数字时，完成标签显示为“Worked for 47s”（非整数保留一位小数：“4.6s”）；传入 `null` 时显示“Done”，因为未知的耗时不应被显示成一个时间。标签不再统计步骤数。
 
-要更改文案（例如换成其他语言），请传入 `runningLabel` 和 `formatDoneLabel`。`formatDoneLabel` 会收到 `{ durationSeconds, stepCount }`：
+要更改文案（例如换成其他语言），请传入 `runningLabel` 和 `formatDoneLabel`。`formatDoneLabel` 会收到 `ProcessDoneInfo`（该类型由 `motet-ui/ai` 导出），包含这一轮的摘要：
+
+```ts
+interface ProcessDoneInfo {
+  durationSeconds: number | null
+  stepCount: number
+  kindCounts: Partial<Record<ProcessStepKind, number>>
+  errorCount: number
+}
+```
+
+`stepCount`、`kindCounts` 与 `errorCount` 只统计顶层 `steps`，不含嵌套的 `children`；未给 `status` 的步骤按 `done` 计算。`kindCounts` 只为实际出现过的 kind 记录数量，`errorCount` 统计顶层 `status: 'error'` 的步骤。`ProcessStepSegment`（`segments` 片段的类型）也从同一个入口导出。
 
 ```tsx
 <ProcessTimeline
@@ -55,11 +71,26 @@ import { ProcessTimeline } from 'motet-ui/ai'
   durationSeconds={47}
   steps={steps}
   runningLabel="处理中…"
-  formatDoneLabel={({ durationSeconds }) =>
-    durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`
+  formatDoneLabel={({ durationSeconds, stepCount, kindCounts, errorCount }) =>
+    `${durationSeconds ?? 0}s · ${stepCount} steps · ${kindCounts.edit ?? 0} edits · ${errorCount} failed`
   }
 />
 ```
+
+## 头部图标 [#header-icon]
+
+`status` 为 `running` 时，头部在闪动的标签前显示转圈图标；完成后这个位置改由 `headerIcon` 接管——一个由宿主提供、按原样渲染的装饰节点：
+
+```tsx
+<ProcessTimeline
+  status="done"
+  durationSeconds={47}
+  steps={steps}
+  headerIcon={<Wrench className="h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)]" aria-hidden="true" />}
+/>
+```
+
+头部自身的颜色只使用 `--mt-*` token，因此标签与箭头在两种主题下都跟随主题；宿主提供的图标也应使用 token 颜色。装饰性的 `headerIcon` 请加 `aria-hidden`；头部按钮的无障碍名称仍由标签决定。
 
 ## 嵌套步骤 [#nested-steps]
 
@@ -118,6 +149,7 @@ import { ProcessTimeline } from 'motet-ui/ai'
 - 展开的主体是由头部按钮命名的 `role="region"`，步骤是一个有序列表，嵌套的 `children` 则是父项里的有序列表。
 - 带有 `detail` 或 `sections` 的步骤是带 `aria-expanded` 和 `aria-controls` 的 `<button>`，其主体是由它命名的 `role="region"`。两者都没有的步骤是纯文本。
 - 图标都带 `aria-hidden`。运行中的步骤标记 `aria-busy`，运行中的头部用文字说明状态。运行标签上的闪动效果只是装饰。
+- `copy` 行尾按钮是原生 `<button>`，带 `aria-label`（默认 "Copy step"），且位于展开按钮之外；切换到“Copied”时不会播报。装饰性的 `headerIcon` 请加 `aria-hidden`。
 - 没有 live region：`status` 从 `running` 变为 `done` 时，新的标签不会被播报。
 
 ## 备注 [#notes]
@@ -126,5 +158,5 @@ import { ProcessTimeline } from 'motet-ui/ai'
 - 步骤只在过程块展开时挂载。
 - 没有步骤时它什么也不渲染。
 - `renderDetail` 只对可展开的步骤调用；返回节点后，主体的空白与颜色由渲染器决定。
-- 每一行带 `data-mt-step-kind`（即 `kind`），工具类行（`toolCall`、`skill`、`agent`）另带 `data-mt-tool-call`，图标带 `data-mt-tool-icon`。`agent` 行与其他行共用同一套 token 颜色，两种主题下都跟着主题走。等待中步骤的状态点为 `data-mt-tool-status="waiting"`，不会使用成功或危险色，因此不会被误读为已完成或失败。
+- 每一行带 `data-mt-step-kind`（即 `kind`），每个 kind 图标带 `data-mt-step-icon`，`copy` 按钮带 `data-mt-step-copy`。工具类行（`toolCall`、`skill`、`agent`）另带 `data-mt-tool-call`，图标带 `data-mt-tool-icon`；除非 `statusDot` 为 `false`，否则还带状态点 `data-mt-tool-status`。`agent` 行与其他行共用同一套 token 颜色，两种主题下都跟着主题走。等待中步骤的状态点为 `data-mt-tool-status="waiting"`，不会使用成功或危险色，因此不会被误读为已完成或失败。
 - 嵌套在顶层步骤以下超过 `MAX_STEP_DEPTH`（4）层后停止，更深的 `children` 不会被渲染。
