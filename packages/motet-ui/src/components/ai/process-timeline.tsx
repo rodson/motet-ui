@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Bot, Brain, ChevronDown, ChevronRight, Code2, Globe, Loader2, Search, Terminal, Wrench } from 'lucide-react'
+import { BookOpen, Bot, Brain, ChevronDown, ChevronRight, Code2, Eye, FilePen, Globe, Loader2, Search, SquareTerminal, Wrench } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -13,7 +13,7 @@ import {
 import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
-export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
+export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'read' | 'edit' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
 export type ProcessStepStatus = 'running' | 'done' | 'error' | 'waiting'
 
 /** Nesting levels of `ProcessStep.children` rendered below the top-level steps. */
@@ -82,18 +82,17 @@ const iconClass = 'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)]'
 
 function KindIcon({ kind, error }: { kind: Exclude<ProcessStepKind, 'note'>; error: boolean }) {
   const cls = cn(iconClass, error && 'text-[var(--mt-status-danger)]')
-  if (kind === 'thinking') return <Brain className={cls} aria-hidden="true" />
-  if (kind === 'search') return <Search className={cls} aria-hidden="true" />
-  if (kind === 'open') return <Globe className={cls} aria-hidden="true" />
-  if (kind === 'command') return <Terminal className={cls} aria-hidden="true" />
-  if (kind === 'toolCall') return <Wrench data-mt-tool-icon="wrench" className={cls} aria-hidden="true" />
-  if (kind === 'skill') {
-    return <BookOpen data-mt-tool-icon="skill" className={cls} aria-hidden="true" />
-  }
-  if (kind === 'agent') {
-    return <Bot data-mt-tool-icon="agent" className={cls} aria-hidden="true" />
-  }
-  return <Code2 className={cls} aria-hidden="true" />
+  const iconProps = { className: cls, 'aria-hidden': 'true' as const, 'data-mt-step-icon': kind }
+  if (kind === 'thinking') return <Brain {...iconProps} />
+  if (kind === 'search') return <Search {...iconProps} />
+  if (kind === 'open') return <Globe {...iconProps} />
+  if (kind === 'read') return <Eye {...iconProps} />
+  if (kind === 'edit') return <FilePen {...iconProps} />
+  if (kind === 'command') return <SquareTerminal {...iconProps} />
+  if (kind === 'toolCall') return <Wrench {...iconProps} data-mt-tool-icon="wrench" />
+  if (kind === 'skill') return <BookOpen {...iconProps} data-mt-tool-icon="skill" />
+  if (kind === 'agent') return <Bot {...iconProps} data-mt-tool-icon="agent" />
+  return <Code2 {...iconProps} />
 }
 
 function Row({

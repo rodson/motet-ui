@@ -627,6 +627,52 @@ describe('nested agent steps', () => {
   })
 })
 
+describe('semantic file icons', () => {
+  it('renders Eye, FilePen and SquareTerminal for read, edit and command', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[
+          { id: 'r', kind: 'read', label: 'Read a.md' },
+          { id: 'e', kind: 'edit', label: 'Edited a.md' },
+          { id: 'c', kind: 'command', label: 'psql -c "x"' },
+        ]}
+      />,
+    )
+
+    const read = container.querySelector('[data-mt-step-icon="read"]')
+    const edit = container.querySelector('[data-mt-step-icon="edit"]')
+    const command = container.querySelector('[data-mt-step-icon="command"]')
+    expect(read).not.toBeNull()
+    expect(edit).not.toBeNull()
+    expect(command).not.toBeNull()
+    for (const icon of [read, edit, command]) {
+      expect(icon).toHaveClass('text-[var(--mt-text-tertiary)]')
+    }
+    expect(container.querySelector('svg.lucide-eye')).toBe(read)
+    expect(container.querySelector('svg.lucide-file-pen')).toBe(edit)
+    expect(container.querySelector('svg.lucide-square-terminal')).toBe(command)
+  })
+
+  it('keeps the shared bare icon style on error', () => {
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[{ id: 'e2', kind: 'edit', status: 'error' }]}
+      />,
+    )
+    const icon = container.querySelector('[data-mt-step-icon="edit"]')
+    expect(icon).not.toBeNull()
+    expect(icon).toHaveClass('text-[var(--mt-status-danger)]')
+    expect(icon).toHaveClass('h-3.5', 'w-3.5', 'shrink-0')
+    expect(icon!.parentElement).not.toHaveClass('bg-[var(--mt-bg-subtle)]')
+  })
+})
+
 describe('waiting steps', () => {
   const waiting: ProcessStep = { id: 'w', kind: 'toolCall', badge: 'deleteFile', status: 'waiting' }
   const done: ProcessStep = { id: 'd', kind: 'toolCall', badge: 'readFile', status: 'done' }
