@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, Bot, Brain, ChevronDown, ChevronRight, Code2, Eye, FilePen, Globe, Loader2, Search, SquareTerminal, Wrench } from 'lucide-react'
+import { BookOpen, Bot, Brain, Check, ChevronDown, ChevronRight, Code2, Copy, Eye, FilePen, Globe, Loader2, Search, SquareTerminal, Wrench } from 'lucide-react'
 import {
   forwardRef,
   useEffect,
@@ -47,6 +47,10 @@ export interface ProcessStep {
   meta?: string
   /** Structured body: labelled blocks instead of the plain-text `detail`. */
   sections?: ProcessStepSection[]
+  /** Text a row-end copy button writes to the clipboard, bounded and clipped. */
+  copy?: { text: string; label?: string }
+  /** Set to `false` to hide the status dot on a tool-call-like row. */
+  statusDot?: boolean
   /** Defaults to `done`. */
   status?: ProcessStepStatus
   /**
@@ -71,6 +75,10 @@ export interface ProcessTimelineProps
   formatDoneLabel?: (info: { durationSeconds: number | null; stepCount: number }) => ReactNode
   /** Renders a step's body. Returning nothing keeps the section or plain-text body. */
   renderDetail?: (step: ProcessStep) => ReactNode
+  /** Fires after a step's copy text was written to the clipboard. */
+  onCopyStep?: (step: ProcessStep) => void
+  /** Fires when the clipboard is unavailable or the write is rejected. */
+  onCopyStepError?: (error: unknown) => void
 }
 
 const MAX_BADGE_CHARS = 32
@@ -78,6 +86,8 @@ const MAX_META_CHARS = 120
 const MAX_SECTION_CHARS = 4000
 const MAX_STEP_SEGMENTS = 8
 const MAX_SEGMENT_CHARS = 120
+const MAX_COPY_CHARS = 4000
+const COPIED_RESET_MS = 1800
 
 function clip(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
@@ -136,14 +146,77 @@ function KindIcon({ kind, error }: { kind: Exclude<ProcessStepKind, 'note'>; err
   return <Code2 {...iconProps} />
 }
 
+function CopyStepButton({
+  step,
+  onCopyStep,
+  onCopyStepError,
+}: {
+  step: ProcessStep
+  onCopyStep?: (step: ProcessStep) => void
+  onCopyStepError?: (error: unknown) => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      clearTimeout(timer.current)
+    }
+  }, [])
+
+  const handleCopy = () => {
+    const copy = step.copy
+    if (!copy) return
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
+    if (!clipboard) {
+      onCopyStepError?.(new Error('Clipboard is not available'))
+      return
+    }
+    // `clip` appends an ellipsis, so the ellipsis counts towards the cap.
+    clipboard.writeText(clip(copy.text, MAX_COPY_CHARS - 1)).then(
+      () => {
+        if (mounted.current) {
+          setCopied(true)
+          clearTimeout(timer.current)
+          timer.current = setTimeout(() => setCopied(false), COPIED_RESET_MS)
+        }
+        onCopyStep?.(step)
+      },
+      (error: unknown) => onCopyStepError?.(error),
+    )
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      data-mt-step-copy=""
+      aria-label={copied ? 'Copied' : step.copy?.label ?? 'Copy step'}
+      className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-[var(--mt-text-tertiary)] transition-colors hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+    >
+      {copied ? (
+        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+      ) : (
+        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+      )}
+    </button>
+  )
+}
+
 function Row({
   step,
   depth,
   renderDetail,
+  onCopyStep,
+  onCopyStepError,
 }: {
   step: ProcessStep
   depth: number
   renderDetail?: (step: ProcessStep) => ReactNode
+  onCopyStep?: (step: ProcessStep) => void
+  onCopyStepError?: (error: unknown) => void
 }) {
   const uid = useId()
   const buttonId = `${uid}-trigger`
@@ -157,7 +230,13 @@ function Row({
   ) : undefined
   const nested =
     depth < MAX_STEP_DEPTH && (step.children?.length ?? 0) > 0 ? (
-      <StepList steps={step.children!} depth={depth + 1} renderDetail={renderDetail} />
+      <StepList
+        steps={step.children!}
+        depth={depth + 1}
+        renderDetail={renderDetail}
+        onCopyStep={onCopyStep}
+        onCopyStepError={onCopyStepError}
+      />
     ) : undefined
 
   // Narration between steps: plain text, no icon and no guide line.
@@ -176,7 +255,7 @@ function Row({
   ) : (
     <KindIcon kind={step.kind} error={status === 'error'} />
   )
-  const statusDot = toolCall && !running ? (
+  const statusDot = toolCall && !running && step.statusDot !== false ? (
     <span
       data-mt-tool-status={status}
       className={cn(
@@ -217,6 +296,9 @@ function Row({
       </div>
     ) : undefined
   const plain = custom == null && sectionsBody === undefined
+  const copyButton = step.copy ? (
+    <CopyStepButton step={step} onCopyStep={onCopyStep} onCopyStepError={onCopyStepError} />
+  ) : undefined
 
   return (
     <li
@@ -239,47 +321,51 @@ function Row({
               {clip(step.meta, MAX_META_CHARS)}
             </span>
           )}
-          {(waitingLabel || statusDot) && (
+          {(waitingLabel || statusDot || copyButton) && (
             <span className="ml-auto flex shrink-0 items-center gap-1.5">
               {waitingLabel}
               {statusDot}
+              {copyButton}
             </span>
           )}
         </div>
       ) : (
         <>
-          <button
-            id={buttonId}
-            type="button"
-            aria-expanded={open}
-            aria-controls={regionId}
-            onClick={() => setOpen(!open)}
-            className="group flex w-full items-center gap-2 rounded-md py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
-          >
-            {icon}
-            {step.badge && (
-              <span className="max-w-36 shrink-0 truncate rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mt-text-secondary)]">
-                {clip(step.badge, MAX_BADGE_CHARS)}
+          <div className="flex items-center gap-2">
+            <button
+              id={buttonId}
+              type="button"
+              aria-expanded={open}
+              aria-controls={regionId}
+              onClick={() => setOpen(!open)}
+              className="group flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+            >
+              {icon}
+              {step.badge && (
+                <span className="max-w-36 shrink-0 truncate rounded-md bg-[var(--mt-bg-subtle)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--mt-text-secondary)]">
+                  {clip(step.badge, MAX_BADGE_CHARS)}
+                </span>
+              )}
+              <StepLabel step={step} />
+              {step.meta && (
+                <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
+                  {clip(step.meta, MAX_META_CHARS)}
+                </span>
+              )}
+              <span className="ml-auto flex shrink-0 items-center gap-2">
+                {waitingLabel}
+                {statusDot}
+                <ChevronRight
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-200 group-hover:text-[var(--mt-text-primary)]',
+                    open && 'rotate-90',
+                  )}
+                  aria-hidden="true"
+                />
               </span>
-            )}
-            <StepLabel step={step} />
-            {step.meta && (
-              <span className="min-w-0 truncate text-[11px] text-[var(--mt-text-tertiary)]">
-                {clip(step.meta, MAX_META_CHARS)}
-              </span>
-            )}
-            <span className="ml-auto flex shrink-0 items-center gap-2">
-              {waitingLabel}
-              {statusDot}
-              <ChevronRight
-                className={cn(
-                  'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-all duration-200 group-hover:text-[var(--mt-text-primary)]',
-                  open && 'rotate-90',
-                )}
-                aria-hidden="true"
-              />
-            </span>
-          </button>
+            </button>
+            {copyButton}
+          </div>
           {open && (
             <div
               id={regionId}
@@ -304,15 +390,26 @@ function StepList({
   steps,
   depth,
   renderDetail,
+  onCopyStep,
+  onCopyStepError,
 }: {
   steps: ProcessStep[]
   depth: number
   renderDetail?: (step: ProcessStep) => ReactNode
+  onCopyStep?: (step: ProcessStep) => void
+  onCopyStepError?: (error: unknown) => void
 }) {
   return (
     <ol className="m-0 flex list-none flex-col p-0">
       {steps.map((step, index) => (
-        <Row key={`${step.id}-${index}`} step={step} depth={depth} renderDetail={renderDetail} />
+        <Row
+          key={`${step.id}-${index}`}
+          step={step}
+          depth={depth}
+          renderDetail={renderDetail}
+          onCopyStep={onCopyStep}
+          onCopyStepError={onCopyStepError}
+        />
       ))}
     </ol>
   )
@@ -336,6 +433,8 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
     runningLabel = 'Working…',
     formatDoneLabel = defaultDoneLabel,
     renderDetail,
+    onCopyStep,
+    onCopyStepError,
     className,
     ...props
   },
@@ -400,7 +499,13 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
 
       {open && (
         <div id={regionId} role="region" aria-labelledby={buttonId} className="px-1.5">
-          <StepList steps={steps} depth={0} renderDetail={renderDetail} />
+          <StepList
+            steps={steps}
+            depth={0}
+            renderDetail={renderDetail}
+            onCopyStep={onCopyStep}
+            onCopyStepError={onCopyStepError}
+          />
         </div>
       )}
     </div>

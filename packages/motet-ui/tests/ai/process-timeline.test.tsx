@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_STEP_DEPTH as EXPORTED_MAX_STEP_DEPTH } from '@/ai'
 import { MAX_STEP_DEPTH, ProcessTimeline, type ProcessStep } from '@/components/ai/process-timeline'
 
@@ -843,5 +843,169 @@ describe('semantic step labels', () => {
     expect(row).toHaveAttribute('aria-expanded', 'false')
     expect(within(row).getByText('b.md')).toHaveClass('text-[var(--mt-text-primary)]')
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('step copy actions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('copies bounded text and reports success', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const onCopyStep = vi.fn()
+    const onCopyStepError = vi.fn()
+    const copyStep: ProcessStep = {
+      id: 'c',
+      kind: 'edit',
+      copy: { text: '+a\n-b', label: 'Copy change' },
+      segments: [
+        { text: 'Edited', tone: 'muted' },
+        { text: 'a.md', tone: 'strong' },
+      ],
+    }
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[copyStep]}
+        onCopyStep={onCopyStep}
+        onCopyStepError={onCopyStepError}
+      />,
+    )
+
+    const button = screen.getByRole('button', { name: 'Copy change' })
+    await user.click(button)
+    expect(writeText).toHaveBeenCalledWith('+a\n-b')
+    await waitFor(() => expect(onCopyStep).toHaveBeenCalledWith(copyStep))
+    expect(button).toHaveAttribute('aria-label', 'Copied')
+    expect(button.querySelector('svg.lucide-check')).not.toBeNull()
+    expect(onCopyStepError).not.toHaveBeenCalled()
+  })
+
+  it('reports a missing or rejecting clipboard', async () => {
+    const user = userEvent.setup()
+    const onCopyStep = vi.fn()
+    const onCopyStepError = vi.fn()
+    const copyStep: ProcessStep = {
+      id: 'c', kind: 'edit', copy: { text: '+a', label: 'Copy change' },
+    }
+    const renderTimeline = () =>
+      render(
+        <ProcessTimeline
+          status="done"
+          durationSeconds={1}
+          defaultOpen
+          steps={[copyStep]}
+          onCopyStep={onCopyStep}
+          onCopyStepError={onCopyStepError}
+        />,
+      )
+
+    vi.stubGlobal('navigator', { clipboard: undefined })
+    const { unmount } = renderTimeline()
+    await user.click(screen.getByRole('button', { name: 'Copy change' }))
+    expect(onCopyStepError).toHaveBeenCalledTimes(1)
+    expect(onCopyStep).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Copy change' })).toBeInTheDocument()
+    unmount()
+
+    const error = new Error('denied')
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(error) } })
+    renderTimeline()
+    await user.click(screen.getByRole('button', { name: 'Copy change' }))
+    await waitFor(() => expect(onCopyStepError).toHaveBeenCalledWith(error))
+    expect(onCopyStep).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Copy change' })).toBeInTheDocument()
+  })
+
+  it('keeps copy outside the disclosure button with axe clean', async () => {
+    const user = userEvent.setup()
+    const onCopyStep = vi.fn()
+    const onCopyStepError = vi.fn()
+    const step: ProcessStep = {
+      id: 'c',
+      kind: 'edit',
+      copy: { text: '+a\n-b', label: 'Copy change' },
+      segments: [
+        { text: 'Edited', tone: 'muted' },
+        { text: 'a.md', tone: 'strong' },
+      ],
+      sections: [{ label: 'Diff', text: '+a\n-b' }],
+    }
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[step]}
+        onCopyStep={onCopyStep}
+        onCopyStepError={onCopyStepError}
+      />,
+    )
+
+    const copy = screen.getByRole('button', { name: /Copy change/ })
+    const disclosure = screen.getByRole('button', { name: /Edited/ })
+    expect(copy.parentElement?.closest('button')).toBeNull()
+    expect(within(disclosure).queryByRole('button', { name: /Copy/ })).toBeNull()
+    expect(await axe(container)).toHaveNoViolations()
+
+    await user.click(disclosure)
+    const region = document.getElementById(disclosure.getAttribute('aria-controls')!)
+    expect(region).toHaveAttribute('role', 'region')
+    expect(within(region!).getByText('Diff')).toBeInTheDocument()
+    expect(region).toHaveTextContent('+a')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
+  it('suppresses the status dot when asked', () => {
+    const onCopyStep = vi.fn()
+    const onCopyStepError = vi.fn()
+    const { container } = render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[
+          { id: 'a', kind: 'agent', statusDot: false },
+          { id: 'b', kind: 'agent' },
+        ]}
+        onCopyStep={onCopyStep}
+        onCopyStepError={onCopyStepError}
+      />,
+    )
+
+    const rows = container.querySelectorAll('[data-mt-step-kind="agent"]')
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.querySelector('[data-mt-tool-status]')).toBeNull()
+    expect(rows[1]!.querySelector('[data-mt-tool-status="done"]')).toHaveClass('bg-[var(--mt-status-success)]')
+    expect(container.querySelectorAll('[data-mt-tool-status="done"]')).toHaveLength(1)
+  })
+
+  it('clips a 5000-character copy text', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const onCopyStep = vi.fn()
+    const onCopyStepError = vi.fn()
+    render(
+      <ProcessTimeline
+        status="done"
+        durationSeconds={1}
+        defaultOpen
+        steps={[{ id: 'c', kind: 'edit', copy: { text: 'x'.repeat(5000), label: 'Copy long' } }]}
+        onCopyStep={onCopyStep}
+        onCopyStepError={onCopyStepError}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Copy long' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const written = writeText.mock.calls[0]![0] as string
+    expect(written.length).toBeLessThanOrEqual(4000)
+    expect(written.endsWith('…')).toBe(true)
   })
 })
