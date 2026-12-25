@@ -5,24 +5,24 @@ description: React components for AI chat surfaces and developer consoles. One d
 
 import { IntroTurn } from '@/components/previews/guides'
 
-Motet is a React component library for both halves of an AI product: the chat surface people talk to, and the developer console around it. Messages, the process behind an answer and code sit beside API keys, usage meters, tables and dialogs, and they all share one set of tokens, one type scale and one way of moving.
+Motet is a React component library for the whole agent turn: plans, nested tool steps, artifacts, steering, files and sources arrive as typed parts, and the answer renders as Markdown. The developer console around it — API keys, usage meters, tables and dialogs — shares one set of tokens, one type scale and one way of moving: the chat and the console, in one voice.
 
 <Preview>
   <IntroTurn />
 </Preview>
 
-The turn itself is a Motet component: `ChatMessage` lays out the parts, and the process part inside it is a `ProcessTimeline` that lists the reasoning and the tool calls with their arguments and results.
+The turn itself is a Motet component: [`ChatMessage`](./components/ai/chat-message.mdx) lays out its parts, and the `process` part inside it is a `ProcessTimeline` that lists the reasoning and the tool calls with their arguments and results.
 
 ## What's included [#whats-included]
 
-32 components in three groups: 16 foundation, 6 AI and 10 console. Each group is also an entry point of its own: `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
+33 components in three groups: 16 foundation, 7 AI and 10 console. Each group is also an entry point of its own: `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
 
 <Cards>
   <Card title="Foundation" description="The primitives everything else is built from.">
     Button, Input, Tabs, Tooltip, Switch, Slider, SegmentedControl, Toast, ApiKeyInput, Badge, Kbd, SurfaceCard, Typography, BrandGlyph, MotetMark, MotetProvider
   </Card>
   <Card title="AI" description="The surface people talk to.">
-    ChatMessage, ModelSelector, ProcessTimeline, PromptComposer, PromptStarterGrid, CodeBlock
+    ChatMessage, ModelSelector, ProcessTimeline, PromptComposer, PromptStarterGrid, CodeBlock, FilePreviewPane
   </Card>
   <Card title="Console" description="The dashboard developers live in.">
     DataTable, MetricCard, UsageQuotaBar, AlertBanner, Modal, SlideOverDrawer, Select, Pagination, Breadcrumbs, EmptyState
@@ -39,7 +39,7 @@ Both routes render the same DOM with the same classes. [Getting started](./getti
 ## How it is built [#how-it-is-built]
 
 - **Two themes, one set of tokens.** Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values. You choose a theme per Motet root and can override any token. See [Theming](./theming.mdx).
-- **Messages made of parts.** A `ChatMessage` is an ordered list of parts: `text` parts, and one `process` part that collects the reasoning and tool steps of the turn. The optional [`motet-ui/ai-sdk`](./ai-sdk.mdx#mapper) adapter maps AI SDK UI messages onto them with one import. See [AI SDK](./ai-sdk.mdx).
+- **Messages made of parts.** A `ChatMessage` is an ordered list of seven part kinds: `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. `process` parts nest `agent` steps under `children` and use `waiting` as a step status; steering sent while the turn runs arrives as an `interjection` part. The optional [`motet-ui/ai-sdk`](./ai-sdk.mdx#mapper) adapter maps AI SDK UI messages onto them with one import. See [AI SDK](./ai-sdk.mdx) and [ChatMessage](./components/ai/chat-message.mdx).
 - **Replies that read like replies.** Assistant text is Markdown with GFM out of the box: fenced code goes to `CodeBlock`, tables, task lists and strikethrough work, and single newlines survive; user text stays plain. `renderText` takes over when you want a renderer of your own; `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for the highlighter you already use.
 - **Styles that stay out of your way.** Every rule is scoped to the `.motet` root. Base styles sit in a cascade layer below your utilities, hover and focus styles just above them, so a utility compiled for another element cannot freeze them. Motet never restyles your page, and `className="p-10"` on a component beats its own padding.
 - **Controlled or uncontrolled.** Stateful components such as Tabs, Switch, Select and Slider accept a value with its change handler, or keep their own state.

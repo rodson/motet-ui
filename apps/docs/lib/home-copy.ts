@@ -58,7 +58,15 @@ const FOUNDATION = [
   'Badge',
   'Kbd',
 ]
-const AI = ['ChatMessage', 'ModelSelector', 'PromptComposer', 'PromptStarterGrid', 'ProcessTimeline', 'CodeBlock']
+const AI = [
+  'ChatMessage',
+  'ModelSelector',
+  'PromptComposer',
+  'PromptStarterGrid',
+  'ProcessTimeline',
+  'CodeBlock',
+  'FilePreviewPane',
+]
 const CONSOLE = [
   'DataTable',
   'MetricCard',
@@ -74,10 +82,10 @@ const CONSOLE = [
 
 const en: HomeCopy = {
   eyebrow: 'v0.7 · MIT · React 18 and 19',
-  title: 'The chat and the console, in one voice.',
-  lede: 'React components for AI chat surfaces and developer consoles.',
+  title: 'One agent turn, seven kinds of parts.',
+  lede: 'Draw one turn from seven typed parts: text, process, plan, artifact, interjection, file and sources.',
   detail:
-    'One dependency, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
+    'The chat and the console, in one voice. One dependency, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
   getStarted: 'Get started',
   github: 'GitHub',
   docs: 'Docs',
@@ -143,9 +151,9 @@ const en: HomeCopy = {
 
 const zh: HomeCopy = {
   eyebrow: 'v0.7 · MIT · React 18 / 19',
-  title: '对话与控制台，同一种声音。',
-  lede: '面向 AI 对话界面与开发者控制台的 React 组件。',
-  detail: '一个依赖、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
+  title: '一次 agent 回合，七种片段。',
+  lede: '一轮消息由七种带类型的片段拼成：text、process、plan、artifact、interjection、file 和 sources。',
+  detail: '对话界面与控制台，用同一种声音说话。一个依赖、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
   getStarted: '开始使用',
   github: 'GitHub',
   docs: '文档',
