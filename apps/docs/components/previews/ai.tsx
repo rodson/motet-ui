@@ -1014,7 +1014,7 @@ export function ToolApprovalDemo() {
       title: '运行 shell 命令',
       description: '在工作区里运行文档测试。',
       reset: '重新询问',
-      hint: 'Approve 与 Deny 只上报点击，status 由宿主持有。',
+      hint: 'onApprove 与 onDeny 只上报点击，status 由宿主持有。',
     },
   })
   const [status, setStatus] = useState<'pending' | 'approved' | 'denied'>('pending')

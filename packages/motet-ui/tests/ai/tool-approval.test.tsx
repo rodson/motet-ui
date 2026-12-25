@@ -134,6 +134,40 @@ describe('ToolApproval', () => {
     expect(container.querySelector(ARGS_SLOT)?.children).toHaveLength(0)
   })
 
+  it('stops reading args entries once the character budget is exhausted', () => {
+    const reads: string[] = []
+    const trap = (target: Record<string, unknown>, key: string) => {
+      Object.defineProperty(target, key, {
+        enumerable: true,
+        get: () => {
+          reads.push(key)
+          return 'trap'
+        },
+      })
+    }
+    const wideChild = (prefix: string): Record<string, unknown> => {
+      const child: Record<string, unknown> = {}
+      for (let i = 0; i < 15; i++) child[`${prefix}-value${i}`] = 'y'.repeat(240)
+      for (let i = 0; i < 5; i++) trap(child, `${prefix}-trap${i}`)
+      return child
+    }
+    const args: Record<string, unknown> = {}
+    for (let i = 0; i < 10; i++) args[`group${i}`] = wideChild(`g${i}`)
+    for (let i = 0; i < 10; i++) trap(args, `root-trap${i}`)
+
+    const { container } = render(<ToolApproval title="Fetch" args={args} />)
+    const pre = container.querySelector(ARGS_SLOT) as HTMLElement
+    const text = pre.textContent ?? ''
+    // The work is bounded too: later getters are never read, not merely discarded.
+    expect(reads).toEqual([])
+    expect(text.length).toBeLessThanOrEqual(2001)
+    expect(text).toContain('…')
+    expect(text).toContain('group0')
+    expect(text).not.toContain('root-trap')
+    expect(pre.children).toHaveLength(0)
+    expect(container.querySelector('img, [src], [href]')).toBeNull()
+  })
+
   it('localizes labels', () => {
     const labels: ExportedToolApprovalLabels = {
       approve: '批准',

@@ -49,65 +49,113 @@ function labelText(label: ReactNode, fallback: string): string {
   return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
+/** Shared, mutable character budget for one `args` description. */
+interface ArgsBudget {
+  remaining: number
+  pieces: string[]
+  clipped: boolean
+}
+
+/** Emit plain text only while the budget lasts, so no large string is built. */
+function write(text: string, budget: ArgsBudget): void {
+  if (text === '') return
+  if (budget.remaining <= 0) {
+    budget.clipped = true
+    return
+  }
+  if (text.length > budget.remaining) {
+    budget.pieces.push(text.slice(0, budget.remaining))
+    budget.remaining = 0
+    budget.clipped = true
+    return
+  }
+  budget.pieces.push(text)
+  budget.remaining -= text.length
+}
+
 /** A quoted, bounded plain-text value. */
-function quoted(text: string): string {
-  return JSON.stringify(clip(text, MAX_VALUE_CHARS))
+function quoted(text: string, budget: ArgsBudget): void {
+  write(JSON.stringify(clip(text, MAX_VALUE_CHARS)), budget)
 }
 
 /**
  * Bounded, JSON-like plain text for unknown host values. Depth, entry count,
- * value length and total length are capped; cycles, throwing getters, proxies,
- * BigInts and other non-serializable values never crash the render. Nothing is
- * parsed back, highlighted or turned into a URL-bearing element.
+ * value length and the shared character budget are capped; once the budget is
+ * exhausted no further entries or getters are read. Cycles, throwing getters,
+ * proxies, BigInts and other non-serializable values never crash the render.
+ * Nothing is parsed back, highlighted or turned into a URL-bearing element.
  */
-function describeValue(value: unknown, depth: number, seen: Set<object>): string {
-  if (value === null) return 'null'
+function describeValue(value: unknown, depth: number, seen: Set<object>, budget: ArgsBudget): void {
+  if (budget.remaining <= 0) return
+  if (value === null) return write('null', budget)
   switch (typeof value) {
     case 'string':
-      return quoted(value)
+      return quoted(value, budget)
     case 'number':
     case 'boolean':
-      return String(value)
+      return write(String(value), budget)
     case 'bigint':
-      return `${clip(value.toString(), MAX_VALUE_CHARS)}n`
+      return write(`${clip(value.toString(), MAX_VALUE_CHARS)}n`, budget)
     case 'undefined':
-      return 'undefined'
+      return write('undefined', budget)
     case 'symbol':
-      return clip(String(value), MAX_VALUE_CHARS)
+      return write(clip(String(value), MAX_VALUE_CHARS), budget)
     case 'function':
-      return '[Function]'
+      return write('[Function]', budget)
   }
   const obj = value as object
-  if (seen.has(obj)) return '[Circular]'
-  if (depth >= MAX_DEPTH) return '[Nested]'
+  if (seen.has(obj)) return write('[Circular]', budget)
+  if (depth >= MAX_DEPTH) return write('[Nested]', budget)
   seen.add(obj)
   try {
     if (Array.isArray(obj)) {
-      const items = obj.slice(0, MAX_ENTRIES).map((item) => describeValue(item, depth + 1, seen))
-      return `[${items.join(', ')}${obj.length > MAX_ENTRIES ? ', …' : ''}]`
+      write('[', budget)
+      const count = Math.min(obj.length, MAX_ENTRIES)
+      for (let i = 0; i < count && budget.remaining > 0; i++) {
+        if (i > 0) write(', ', budget)
+        let item: unknown
+        try {
+          item = obj[i]
+        } catch {
+          write('[Unavailable]', budget)
+          continue
+        }
+        describeValue(item, depth + 1, seen, budget)
+      }
+      if (obj.length > MAX_ENTRIES) write(', …', budget)
+      write(']', budget)
+      return
     }
-    if (obj instanceof Map) return `Map(${obj.size})`
-    if (obj instanceof Set) return `Set(${obj.size})`
+    if (obj instanceof Map) return write(`Map(${obj.size})`, budget)
+    if (obj instanceof Set) return write(`Set(${obj.size})`, budget)
     if (obj instanceof Date) {
       try {
-        return quoted(obj.toISOString())
+        return quoted(obj.toISOString(), budget)
       } catch {
-        return '[Invalid Date]'
+        return write('[Invalid Date]', budget)
       }
     }
     const keys = Object.keys(obj)
-    const entries = keys.slice(0, MAX_ENTRIES).map((key) => {
+    const count = Math.min(keys.length, MAX_ENTRIES)
+    write('{', budget)
+    for (let i = 0; i < count && budget.remaining > 0; i++) {
+      const key = keys[i]
+      if (i > 0) write(', ', budget)
+      quoted(key, budget)
+      write(': ', budget)
       let child: unknown
       try {
         child = (obj as Record<string, unknown>)[key]
       } catch {
-        return `${quoted(key)}: [Unavailable]`
+        write('[Unavailable]', budget)
+        continue
       }
-      return `${quoted(key)}: ${describeValue(child, depth + 1, seen)}`
-    })
-    return `{${entries.join(', ')}${keys.length > MAX_ENTRIES ? ', …' : ''}}`
+      describeValue(child, depth + 1, seen, budget)
+    }
+    if (keys.length > MAX_ENTRIES) write(', …', budget)
+    write('}', budget)
   } catch {
-    return '[Unavailable]'
+    write('[Unavailable]', budget)
   } finally {
     // Path-based: a repeated sibling is shown twice, only a cycle is elided.
     seen.delete(obj)
@@ -115,8 +163,12 @@ function describeValue(value: unknown, depth: number, seen: Set<object>): string
 }
 
 function formatArgs(value: unknown): string {
+  const budget: ArgsBudget = { remaining: MAX_ARGS_CHARS, pieces: [], clipped: false }
   try {
-    return clip(describeValue(value, 0, new Set()), MAX_ARGS_CHARS)
+    describeValue(value, 0, new Set(), budget)
+    // `pieces` is already capped at MAX_ARGS_CHARS, so joining is bounded too.
+    const text = budget.pieces.join('')
+    return budget.clipped ? `${text}…` : text
   } catch {
     return '[Unavailable]'
   }

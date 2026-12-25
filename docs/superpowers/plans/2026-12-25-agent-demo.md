@@ -1,4 +1,5 @@
 # 完整 agent 回合演示 Implementation Plan
+> **Status:** completed on 2026-12-25 (historical; implementation in commits `7e94d64..a3fdaa7`). Do not execute the steps below; they record what was built.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
