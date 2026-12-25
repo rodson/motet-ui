@@ -1,0 +1,65 @@
+'use client'
+
+import { ArrowDown } from 'lucide-react'
+import { forwardRef, useCallback, type HTMLAttributes, type ReactNode } from 'react'
+import { useStickyScroll } from '../../lib/use-sticky-scroll'
+import { cn } from '../../lib/utils'
+
+export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
+  /** The message list; the host owns its content. */
+  children?: ReactNode
+  /** Distance from the bottom (px) within which the container keeps following. Default 48. */
+  stickThreshold?: number
+  /** Values that mean new content: a change in any of them follows the bottom. */
+  deps?: readonly unknown[]
+}
+
+/** A scrollable log for a host-owned message list, with a follow affordance. */
+export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(function Conversation(
+  { children, stickThreshold = 48, deps, className, ...props },
+  ref,
+) {
+  const { ref: scrollRef, follow, isStuck } = useStickyScroll<HTMLDivElement>({
+    threshold: stickThreshold,
+    deps,
+  })
+  const setRefs = useCallback(
+    (node: HTMLDivElement | null) => {
+      scrollRef.current = node
+      if (typeof ref === 'function') ref(node)
+      else if (ref) ref.current = node
+    },
+    [scrollRef, ref],
+  )
+
+  return (
+    <div
+      ref={setRefs}
+      {...props}
+      role="log"
+      data-slot="conversation"
+      className={cn('relative h-full min-h-0 overflow-y-auto overscroll-contain', className)}
+    >
+      {children}
+      {!isStuck && (
+        // A zero-height sticky row keeps the button over the scrollport without
+        // adding to scrollHeight, so the hook's bottom math stays unchanged.
+        <div className="sticky bottom-3 z-10 flex h-0 justify-center pointer-events-none">
+          <button
+            type="button"
+            aria-label="Scroll to bottom"
+            onClick={() => follow(true)}
+            className={cn(
+              '-translate-y-full inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full',
+              'border border-[var(--mt-border-default)] bg-[var(--mt-bg-elevated)] text-[var(--mt-text-secondary)]',
+              'hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] pointer-events-auto',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]',
+            )}
+          >
+            <ArrowDown className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+})
