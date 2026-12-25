@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatDemo, ChatDemoView } from '@/components/home/chat-demo'
 import {
@@ -397,6 +397,74 @@ describe('home page chat demo', () => {
     const { container, turn } = renderDemo(EMPTY_SCRIPT)
     act(() => turn.current.finish())
     expect(container.querySelectorAll('[data-message-id]')).toHaveLength(0)
+  })
+
+  it('renders the waiting step as a pending ToolApproval during approval', () => {
+    const { container, turn } = renderDemo()
+    stepTo(turn, 'approval')
+
+    // A step's body is mounted only when its row is expanded.
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+
+    const card = container.querySelector('[data-slot="tool-approval"]')
+    expect(card).toHaveAttribute('data-status', 'pending')
+    expect(card).toHaveTextContent(DEMO_SCRIPT.approval.title)
+    expect(card).toHaveTextContent(DEMO_SCRIPT.approval.description)
+    expect(container.querySelector('[data-slot="tool-approval-args"]')).toHaveTextContent(
+      'frame-batch.ts',
+    )
+    for (const name of ['Approve', 'Deny']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('shows approved status without clickable actions once done', () => {
+    const { container, turn } = renderDemo()
+    stepTo(turn, 'done')
+
+    // The timeline auto-collapses on done, so expand its header and the
+    // waiting row before asserting: the card must really be on screen.
+    fireEvent.click(screen.getByRole('button', { name: /Worked for 9s/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+
+    const card = container.querySelector('[data-slot="tool-approval"]')
+    expect(card).toHaveAttribute('data-status', 'approved')
+    expect(card).toHaveTextContent('Approved')
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Deny' })).toBeNull()
+  })
+
+  it('keeps ordinary step details visible (renderDetail fallback)', () => {
+    const { container, turn } = renderDemo()
+    stepTo(turn, 'approval')
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+    expect(container.querySelector('[data-slot="tool-approval"]')).toBeInTheDocument()
+
+    // Returning undefined for a non-waiting step leaves the timeline's
+    // default step body in place.
+    fireEvent.click(screen.getByRole('button', { name: /The user asks why fast tokens/ }))
+    expect(
+      screen.getByText(
+        'I need to check how React batches streamed state updates and find a reliable source.',
+      ),
+    ).toBeInTheDocument()
+    expect(container.querySelectorAll('[data-slot="tool-approval"]')).toHaveLength(1)
+  })
+
+  it('only the thread scrolls', () => {
+    const { container } = renderDemo()
+    const thread = screen.getByRole('log')
+    expect(thread).toHaveAttribute('data-slot', 'conversation')
+    expect(thread).toHaveClass('overflow-y-auto', 'overscroll-contain')
+    expect(container.querySelector('.motet')).toHaveClass('overflow-hidden')
+
+    // Scrolling away from the bottom offers a follow button inside the log.
+    Object.defineProperty(thread, 'scrollHeight', { configurable: true, writable: true, value: 1000 })
+    Object.defineProperty(thread, 'clientHeight', { configurable: true, writable: true, value: 400 })
+    Object.defineProperty(thread, 'scrollTop', { configurable: true, writable: true, value: 0 })
+    thread.scrollTop = 100
+    fireEvent.scroll(thread)
+    expect(within(thread).getByRole('button', { name: 'Scroll to bottom' })).toBeInTheDocument()
   })
 
   describe('ChatDemo (the component the home page mounts)', () => {

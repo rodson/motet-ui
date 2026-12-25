@@ -4,17 +4,22 @@ import { Check, Moon, RotateCcw, Sun } from 'lucide-react'
 import {
   Button,
   ChatMessage,
+  Conversation,
   MotetMark,
   PromptComposer,
   SegmentedControl,
+  ToolApproval,
   cn,
   type ComposerModes,
+  type ProcessStep,
+  type ToolApprovalLabels,
 } from 'motet-ui'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MotetSurface } from '@/components/motet-surface'
 import { useMotetTheme, type MotetTheme } from '@/components/theme'
 import {
   DEMO_PHASES,
+  getDemoScript,
   useSimulatedTurn,
   type DemoPhase,
   type DemoScript,
@@ -22,34 +27,55 @@ import {
 } from '@/lib/demo'
 import { getHomeCopy } from '@/lib/home-copy'
 
+/** English labels are ToolApproval's defaults; Chinese overrides them. */
+const APPROVAL_LABELS_ZH: ToolApprovalLabels = {
+  approve: '批准',
+  deny: '拒绝',
+  approved: '已批准',
+  denied: '已拒绝',
+  arguments: '参数',
+}
+
 export interface ChatDemoViewProps {
   turn: SimulatedTurn
   lang: string
+  /** The script whose approval data the waiting step shows. Defaults to the locale's script. */
+  script?: DemoScript
   /** Plays the turn again. Defaults to `turn.reset`. */
   onReplay?: () => void
   className?: string
 }
 
 /** The home page's chat window: a Motet surface showing the turn as it plays. */
-export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: ChatDemoViewProps) {
+export function ChatDemoView({
+  turn,
+  lang,
+  script,
+  onReplay = turn.reset,
+  className,
+}: ChatDemoViewProps) {
   const copy = getHomeCopy(lang).demo
   const { theme, setTheme } = useMotetTheme()
   const [draft, setDraft] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ think: true, web: true })
+  const approval = (script ?? getDemoScript(lang)).approval
 
   const typing = turn.phase === 'typing'
   const streaming = turn.status === 'streaming'
 
-  // Keep the newest content in view while the turn grows, unless the reader
-  // has scrolled up to look at something. Only the thread scrolls, never the page.
-  const thread = useRef<HTMLDivElement>(null)
-  const stick = useRef(true)
-  useLayoutEffect(() => {
-    const el = thread.current
-    if (!el) return
-    if (turn.phase === 'idle') stick.current = true
-    if (stick.current) el.scrollTop = el.scrollHeight
-  }, [turn.phase, turn.parts, turn.prompt])
+  // Only the waiting step draws a decision; other steps keep the timeline's
+  // default body. The script settles the decision on a later frame, so the
+  // card's buttons never advance the turn.
+  const renderStepDetail = (step: ProcessStep) =>
+    step.status === 'waiting' ? (
+      <ToolApproval
+        title={approval.title}
+        description={approval.description}
+        args={approval.args}
+        status={turn.phase === 'approval' ? 'pending' : 'approved'}
+        labels={lang === 'zh' ? APPROVAL_LABELS_ZH : undefined}
+      />
+    ) : undefined
 
   const replay = () => {
     setDraft('')
@@ -99,14 +125,7 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
         </div>
       </div>
 
-      <div
-        ref={thread}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
-        }}
-        className="relative h-[440px] overflow-y-auto overscroll-contain sm:h-[480px]"
-      >
+      <Conversation deps={[turn.phase, turn.parts]} className="h-[440px] sm:h-[480px]">
         {turn.prompt === null && turn.parts.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
             <MotetMark size={34} className="text-[var(--mt-text-muted)]" />
@@ -124,11 +143,12 @@ export function ChatDemoView({ turn, lang, onReplay = turn.reset, className }: C
                 parts={turn.parts}
                 streaming={streaming}
                 modelName={copy.modelName}
+                renderStepDetail={renderStepDetail}
               />
             )}
           </div>
         )}
-      </div>
+      </Conversation>
 
       <div className="shrink-0 px-2 pb-2 pt-1 sm:px-4 sm:pb-4">
         <div className="mx-auto max-w-[680px]">
@@ -314,7 +334,7 @@ export function ChatDemo({
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-14">
       <div ref={root} className="min-w-0">
-        <ChatDemoView turn={turn} lang={lang} onReplay={replay} />
+        <ChatDemoView turn={turn} lang={lang} script={script} onReplay={replay} />
       </div>
       <div className="lg:pt-3">
         <DemoScore phase={turn.phase} lang={lang} headingId={headingId} />

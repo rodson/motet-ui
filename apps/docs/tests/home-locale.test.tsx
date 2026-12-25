@@ -1,8 +1,9 @@
-import { act, render, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
 import { FrameworkProvider } from 'fumadocs-core/framework'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import HomePage from '@/app/[lang]/page'
 import { DEMO_SCRIPT, DEMO_SCRIPT_ZH, getDemoScript, useSimulatedTurn } from '@/lib/demo'
+import { getHomeCopy } from '@/lib/home-copy'
 
 /**
  * Ruling 67: the zh home page plays a Chinese script. The first sentences are
@@ -86,6 +87,41 @@ describe('home page demo, per locale', () => {
 
     expect(container.textContent).toContain(ZH_FIRST_SENTENCE)
     expect(container.textContent).not.toContain(EN_FIRST_SENTENCE)
+  })
+
+  it('shows localized approval status copy', async () => {
+    const en = getHomeCopy('en').demo
+    const zh = getHomeCopy('zh').demo
+    expect(en.status.approval).toBe('Waiting for approval')
+    expect(zh.status.approval).toBe('等待审批')
+    const enScore = en.score.find((item) => item.phase === 'approval')
+    const zhScore = zh.score.find((item) => item.phase === 'approval')
+    expect(enScore?.components).toBe('ToolApproval')
+    expect(zhScore?.components).toBe('ToolApproval')
+    expect(zhScore?.text).not.toBe(enScore?.text)
+    expect(zhScore?.text).toMatch(/[一-龥]/)
+
+    vi.useFakeTimers()
+    for (const [lang, status, score, approve] of [
+      ['zh', zh.status.approval, zhScore!.text, '批准'],
+      ['en', en.status.approval, enScore!.text, 'Approve'],
+    ]) {
+      const { container, unmount } = await renderHome(lang)
+      playUntil(container, status)
+      expect(container.textContent).toContain(status)
+      expect(container.textContent).toContain(score)
+      expect(container.textContent).not.toContain(
+        lang === 'zh' ? en.status.approval : zh.status.approval,
+      )
+      // The waiting step's card uses the locale's labels too.
+      fireEvent.click(screen.getByRole('button', { name: /Write file/ }))
+      expect(container.querySelector('[data-slot="tool-approval"]')).toHaveAttribute(
+        'data-status',
+        'pending',
+      )
+      expect(screen.getByRole('button', { name: approve })).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('the en home page keeps the en reply', async () => {

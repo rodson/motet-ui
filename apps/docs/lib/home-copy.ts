@@ -117,6 +117,11 @@ const en: HomeCopy = {
       { phase: 'thinking', components: 'ProcessTimeline', text: 'Reasoning and tool steps stream into one block.' },
       { phase: 'tool', components: 'ProcessStep', text: 'A step expands to show its detail.' },
       {
+        phase: 'approval',
+        components: 'ToolApproval',
+        text: 'A waiting step asks before the subagent writes a file.',
+      },
+      {
         phase: 'answer',
         components: 'ChatMessage',
         text: 'The answer streams in under the timeline.',
@@ -185,6 +190,7 @@ const zh: HomeCopy = {
       { phase: 'typing', components: 'PromptComposer', text: '输入并发送问题。' },
       { phase: 'thinking', components: 'ProcessTimeline', text: '推理与工具步骤逐条进入同一个过程块。' },
       { phase: 'tool', components: 'ProcessStep', text: '展开某一步可看到详细说明。' },
+      { phase: 'approval', components: 'ToolApproval', text: '等待中的步骤在子 agent 写入文件前请求批准。' },
       { phase: 'answer', components: 'ChatMessage', text: '回答在过程块下方流式输出。' },
       { phase: 'done', components: 'Markdown · CodeBlock', text: '回复定型，代码块一并呈现。' },
     ],
