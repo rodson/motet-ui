@@ -1,0 +1,55 @@
+---
+title: Conversation
+description: 为宿主持有的消息列表提供可滚动的日志容器，自动贴底并显示回到下方的按钮。
+---
+
+import { ConversationDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`Conversation` 是消息列表的可滚动 `role="log"` 容器。消息由宿主持有，容器只负责在读者靠近底部时让滚动区域跟随新内容。它在服务端渲染结果一致，也不会抓取、流式传输或保存任何一轮对话。
+
+## 预览 [#preview]
+
+<Preview title="可滚动的消息列表">
+  <ConversationDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { ChatMessage, Conversation } from 'motet-ui/ai'
+
+const [messages, setMessages] = useState<ChatUIMessage[]>([])
+
+<Conversation aria-label="消息列表" deps={[messages]} stickThreshold={48}>
+  {messages.map((message) => (
+    <ChatMessage
+      key={message.id}
+      id={message.id}
+      role={message.role === 'user' ? 'user' : 'assistant'}
+      parts={toMotetParts(message)}
+    />
+  ))}
+</Conversation>
+```
+
+`deps` 存放代表「有新内容」的值，例如消息数组或正在流式增长的文本缓冲：任一变化就调用贴底 hook 的 `follow()`。读者离底部超过 `stickThreshold`（默认 48px）时跟随暂停，滚回这个距离以内时恢复，因此新内容到达不会把已经上滚的读者拉回下方。容器未贴底时，滚动区域上方会出现带 `aria-label="Scroll to bottom"` 的按钮；点击后调用 `follow(true)` 带读者回到下方。
+
+按钮放在零高度的 sticky 行里，不增加 `scrollHeight`，hook 的底部计算因此不变。`Conversation` 是 `role="log"` 并转发 ref；`className` 与其它 `<div>` 属性（含 `aria-label`）都落在根元素上。若要在该容器之外使用贴底逻辑，请直接用 `useStickyScroll`。
+
+## 安装 [#install]
+
+<InstallTabs component="Conversation" />
+
+## 属性 [#props]
+
+`Conversation` 接受 `<div>` 的属性，转发 ref，并把 `className` 合并到根元素；`aria-label` 来自这些属性。
+
+<PropsTable props={PROPS.Conversation} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素是 `role="log"`。请通过 `<div>` 属性为它设置 `aria-label`，组件不会替你的消息列表编造名称。
+- “Scroll to bottom”是原生 `type="button"`，带 `aria-label` 与可见焦点环；只在容器未贴底时渲染，点击时调用 `follow(true)`。
+- 跟随只滚动这个容器，不滚动整个页面，也不会移动键盘焦点。消息本身的屏幕阅读器语义由相应组件与你的 `role="log"` 容器负责。
+- 渲染期间不访问 `window` 或 `document`，因此可以在服务端安全渲染。

@@ -5,8 +5,9 @@
  * example holds state, which an MDX page (a server component) cannot pass in.
  *
  * Prose and sample data follow the page locale. On zh, the examples use the
- * library's label overrides where it has them (`ChatMessage.processLabels`,
- * `ProcessTimeline.runningLabel`/`formatDoneLabel`), so the labels are Chinese;
+ * library's label overrides where it has them (`ChatMessage.processLabels` /
+ * `actionLabels` / `errorLabels`, `ToolApproval.labels`,
+ * `ProcessTimeline.runningLabel` / `formatDoneLabel`), so the labels are Chinese;
  * on en they use the defaults, so the defaults stay documented. Code, prop
  * values and the library's fixed labels (button names such as "Copy") stay
  * English.
@@ -19,11 +20,13 @@ import {
   Button,
   ChatMessage,
   CodeBlock,
+  Conversation,
   FilePreviewPane,
   ProcessTimeline,
   ModelSelector,
   PromptComposer,
   PromptStarterGrid,
+  ToolApproval,
   Typography,
   DEFAULT_MODELS,
   DEFAULT_STARTERS,
@@ -31,9 +34,11 @@ import {
   type ChatMessagePart,
   type ComposerAttachment,
   type ComposerModes,
+  type MessageActionLabels,
   type PreviewFile,
   type ProcessStep,
   type PromptStarter,
+  type ToolApprovalLabels,
 } from 'motet-ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
@@ -82,6 +87,32 @@ function processLabelsFor(lang: DocsLang): ProcessLabels | undefined {
     formatDone: ({ durationSeconds }) =>
       durationSeconds === null ? '已完成' : `用时 ${durationSeconds} 秒`,
   }
+}
+
+/** Chinese visible labels on zh; the library's English defaults stay on en. */
+const ACTION_LABELS_ZH: MessageActionLabels = {
+  copy: '复制',
+  copied: '已复制',
+  regenerate: '重新生成',
+  edit: '编辑',
+  save: '保存',
+  cancel: '取消',
+  goodResponse: '有帮助',
+  badResponse: '没帮助',
+  previousBranch: '上一个分支',
+  nextBranch: '下一个分支',
+}
+
+const APPROVAL_LABELS_ZH: ToolApprovalLabels = {
+  approve: '批准',
+  deny: '拒绝',
+  approved: '已批准',
+  denied: '已拒绝',
+  arguments: '参数',
+}
+
+function approvalLabelsFor(lang: DocsLang): ToolApprovalLabels | undefined {
+  return lang === 'zh' ? APPROVAL_LABELS_ZH : undefined
 }
 
 /* ------------------------------------------------------------------------ */
@@ -274,6 +305,150 @@ export function ChatMessageStreamingDemo() {
           {t.replay}
         </Button>
       </div>
+    </div>
+  )
+}
+
+/** The host-owned action bar: edit, feedback, branches, custom actions and an error line. */
+export function ChatMessageActionsDemo() {
+  const lang = useDocsLang()
+  const t = useText({
+    en: {
+      ask: 'Summarize the release notes.',
+      answer: 'The release adds a scrollable conversation and a tool approval card.',
+      pin: 'Pin',
+      toggle: 'Toggle error',
+      clear: 'Clear error',
+      message: 'The reply could not be loaded.',
+      retry: 'Retry',
+      regenerated: 'Regenerate requests:',
+      hint: 'Feedback, the branch indicator and the edited text are host state. error hides the whole action bar.',
+    },
+    zh: {
+      ask: '总结一下发布说明。',
+      answer: '这个版本加入了可滚动的对话容器和工具审批卡片。',
+      pin: '置顶',
+      toggle: '切换错误态',
+      clear: '清除错误态',
+      message: '回复加载失败。',
+      retry: '重试',
+      regenerated: '重新生成请求次数：',
+      hint: '反馈、分支指示器与编辑后的文字都由宿主持有状态；error 会隐藏整条操作栏。',
+    },
+  })
+  const [text, setText] = useState(t.ask)
+  const [feedback, setFeedback] = useState<'up' | 'down' | null>(null)
+  const [branch, setBranch] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const [regenerations, setRegenerations] = useState(0)
+  const actionLabels = lang === 'zh' ? ACTION_LABELS_ZH : undefined
+  return (
+    <div className={col}>
+      <ChatMessage
+        id="actions-user"
+        role="user"
+        content={text}
+        onEdit={setText}
+        actions={
+          <button
+            type="button"
+            aria-label={t.pin}
+            className="inline-flex h-7 items-center rounded-lg px-2 text-xs text-[var(--mt-text-tertiary)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+          >
+            {t.pin}
+          </button>
+        }
+        actionLabels={actionLabels}
+        error={failed ? { message: t.message, onRetry: () => setFailed(false) } : undefined}
+        errorLabels={lang === 'zh' ? { retry: t.retry } : undefined}
+      />
+      <ChatMessage
+        id="actions-assistant"
+        role="assistant"
+        content={t.answer}
+        onRegenerate={() => setRegenerations((n) => n + 1)}
+        feedback={feedback}
+        onFeedback={setFeedback}
+        branch={{
+          index: branch,
+          count: 3,
+          onNavigate: (direction) =>
+            setBranch((index) =>
+              direction === 'next' ? Math.min(index + 1, 2) : Math.max(index - 1, 0),
+            ),
+        }}
+        actionLabels={actionLabels}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => setFailed((value) => !value)}>
+          {failed ? t.clear : t.toggle}
+        </Button>
+        <Typography variant="caption">{t.hint}</Typography>
+      </div>
+      <Typography variant="caption" aria-live="polite">
+        {t.regenerated} {regenerations}
+      </Typography>
+    </div>
+  )
+}
+
+/** A waiting step whose body is a ToolApproval, drawn through renderStepDetail. */
+export function ToolApprovalWaitingDemo() {
+  const lang = useDocsLang()
+  const t = useText({
+    en: {
+      title: 'Run shell command',
+      detail: 'Waiting for approval to run pnpm test.',
+      description: 'Runs the docs test suite in the workspace.',
+      answer: 'The step waits for a decision before the tool runs.',
+      hint: 'Expand the waiting step to see the approval card.',
+    },
+    zh: {
+      title: '运行 shell 命令',
+      detail: '等待批准后运行 pnpm test。',
+      description: '在工作区里运行文档测试。',
+      answer: '这个步骤会等待决定，然后才运行工具。',
+      hint: '展开等待中的步骤可以看到审批卡片。',
+    },
+  })
+  // The preview's local state stands in for the host's runtime: a decision
+  // changes the step's status, and the card disappears on the next render.
+  const [status, setStatus] = useState<'waiting' | 'done' | 'error'>('waiting')
+  const parts: ChatMessagePart[] = [
+    {
+      type: 'process',
+      status: 'running',
+      durationSeconds: null,
+      steps: [
+        { id: 'approval', kind: 'toolCall', badge: 'run-command', status, detail: t.detail },
+      ],
+    },
+    { type: 'text', text: t.answer },
+  ]
+  return (
+    <div className={col}>
+      <ChatMessage
+        id="waiting-step"
+        role="assistant"
+        parts={parts}
+        processLabels={processLabelsFor(lang)}
+        renderStepDetail={(step) =>
+          step.status === 'waiting' ? (
+            <ToolApproval
+              title={t.title}
+              description={t.description}
+              args={{ command: 'pnpm test', cwd: 'apps/docs' }}
+              status="pending"
+              labels={approvalLabelsFor(lang)}
+              onApprove={() => setStatus('done')}
+              onDeny={() => setStatus('error')}
+            />
+          ) : (
+            <span className="text-[var(--mt-text-secondary)]">{step.detail}</span>
+          )
+        }
+      />
+      <Typography variant="caption">{t.hint}</Typography>
     </div>
   )
 }
@@ -762,6 +937,111 @@ export function FilePreviewPaneDemo() {
             : null
         }
       />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Conversation                                                              */
+/* ------------------------------------------------------------------------ */
+
+export function ConversationDemo() {
+  const t = useText({
+    en: {
+      label: 'Message list',
+      turns: [
+        'How do I keep a long thread in view?',
+        'Wrap the list in Conversation and pass the values that mean new content as deps.',
+        'Scroll up to pause following; Scroll to bottom brings you back.',
+      ],
+      extra: 'A new reply arrived while you were reading.',
+      add: 'Add a message',
+      hint: 'Scroll up, then add a message: the container leaves you where you are.',
+    },
+    zh: {
+      label: '消息列表',
+      turns: [
+        '长对话怎样保持在视野里？',
+        '把列表放进 Conversation，并把代表「有新内容」的值作为 deps 传入。',
+        '向上滚动会暂停跟随；Scroll to bottom 可以把你带回底部。',
+      ],
+      extra: '你正在阅读时又收到一条新回复。',
+      add: '添加一条消息',
+      hint: '先上滚，再添加消息：容器不会把你拉回底部。',
+    },
+  })
+  const [turns, setTurns] = useState<string[]>(t.turns)
+  return (
+    <div className={col}>
+      <div className="h-[260px] w-full overflow-hidden rounded-2xl border border-[var(--mt-border-default)]">
+        <Conversation aria-label={t.label} deps={[turns]} stickThreshold={48}>
+          <div className="flex flex-col gap-4 p-4">
+            {turns.map((text, i) => (
+              <ChatMessage
+                key={i}
+                id={`conversation-${i}`}
+                role={i % 2 === 0 ? 'user' : 'assistant'}
+                content={text}
+              />
+            ))}
+          </div>
+        </Conversation>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => setTurns((current) => [...current, t.extra])}>
+          {t.add}
+        </Button>
+        <Typography variant="caption">{t.hint}</Typography>
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* ToolApproval                                                              */
+/* ------------------------------------------------------------------------ */
+
+export function ToolApprovalDemo() {
+  const lang = useDocsLang()
+  const t = useText({
+    en: {
+      title: 'Run shell command',
+      description: 'Runs the docs test suite in the workspace.',
+      reset: 'Ask again',
+      hint: 'Approve and Deny only report the click; status belongs to the host.',
+    },
+    zh: {
+      title: '运行 shell 命令',
+      description: '在工作区里运行文档测试。',
+      reset: '重新询问',
+      hint: 'Approve 与 Deny 只上报点击，status 由宿主持有。',
+    },
+  })
+  const [status, setStatus] = useState<'pending' | 'approved' | 'denied'>('pending')
+  // A scripted decision shows the pending → approved transition. The timer
+  // lives only while the card is pending, and its cleanup clears it.
+  useEffect(() => {
+    if (status !== 'pending') return
+    const id = setTimeout(() => setStatus('approved'), 2600)
+    return () => clearTimeout(id)
+  }, [status])
+  return (
+    <div className={col}>
+      <ToolApproval
+        title={t.title}
+        description={t.description}
+        args={{ command: 'pnpm test', cwd: 'apps/docs' }}
+        status={status}
+        labels={approvalLabelsFor(lang)}
+        onApprove={() => setStatus('approved')}
+        onDeny={() => setStatus('denied')}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="outline" onClick={() => setStatus('pending')}>
+          {t.reset}
+        </Button>
+        <Typography variant="caption">{t.hint}</Typography>
+      </div>
     </div>
   )
 }

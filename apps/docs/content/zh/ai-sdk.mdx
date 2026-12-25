@@ -279,7 +279,39 @@ export function Thread() {
 - `rules.tool` 可以在步骤上返回 `badge`（等宽工具名徽章）、`meta`（一行参数预览）与 `sections`（带标签的 `{ label, text, tone? }` 文本块），也可设 `kind: 'skill'` 得到共样的裸书本图标；分区优先于纯文本 `detail`，`renderDetail` 仍可覆盖整个主体。
 - `rules.tool` 还可以为同一个工具调用返回 `parts`。每个 `plan` 分段都是整份计划的快照，以最后一个为准（被移除的步骤会消失）；`artifact` 条目按 id 以后到的结果为准合并成一个分段；空数组不产生分段。这两个分段位于 `file` 分段之后、`process` 分段之前（与 `interjection` 分段同级），因此最终顺序是 `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`。步骤、文本与引用来源的组装不变，`parts` 里其他分支不绘制。见[片段如何对应](#parts)。
 
-过程块里没有批准或拒绝的入口。如果工具需要用户确认，请自己在消息旁边渲染这部分 UI，并在用户作答时调用 `useChat` 的 `addToolApprovalResponse`。
+过程块里没有批准或拒绝的入口。如果工具需要用户确认，请用 `renderStepDetail` 自己渲染这部分 UI（见[工具审批步骤](#approval)），或把它放在消息旁边，并在用户作答时调用 `useChat` 的 `addToolApprovalResponse`。
+
+## 工具审批步骤 [#approval]
+
+`status: 'waiting'` 的步骤只是展示状态：时间线画出中性状态点和 “Waiting” 文字，但不绘制 approve/deny 控件。`rules.tool` 可以在它返回的步骤上设置这个状态；`toMotetParts` 完全不变——上表的对应关系与它生成的分段都不变。决定 UI 由宿主通过 `ChatMessage` 的 `renderStepDetail` 渲染：
+
+```tsx title="components/chat.tsx"
+import { ChatMessage, ToolApproval, type ProcessStep } from 'motet-ui'
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title={step.label ?? '工具审批'}
+      description={step.meta}
+      args={step.detail}
+      status="pending"
+      onApprove={() => answerApproval(step, true)}
+      onDeny={() => answerApproval(step, false)}
+    />
+  ) : undefined
+
+<ChatMessage
+  id={message.id}
+  role="assistant"
+  parts={toMotetParts(message)}
+  renderStepDetail={renderStepDetail}
+/>
+```
+
+- `renderStepDetail` 只对可展开步骤调用，也就是带 `detail` 或 `sections` 的步骤；返回 `undefined` 会保留时间线自己的主体。
+- `ToolApproval` 只通过 `onApprove` / `onDeny` 上报点击；两个回调都要传，否则待决定按钮会被禁用。`answerApproval` 是宿主代码：把决定写回你自己的 runtime（用 `useChat` 时就是 `addToolApprovalResponse`），并在之后的渲染里给出步骤的新 `status`。这里的组件都不会调用工具、发起请求或修改映射函数。
+- 卡片的 `status="approved"` / `status="denied"` 只显示结果文字，没有按钮。`labels` 的值是 `ReactNode`，但非字符串覆盖仍保留英文 `aria-label`，因为无障碍名称必须是字符串。
 
 ## 过程块 [#process]
 

@@ -1,0 +1,76 @@
+---
+title: ToolApproval
+description: 为等待确认的工具步骤提供由宿主决定的卡片，参数以有界纯文本显示。
+---
+
+import { ToolApprovalDemo, ToolApprovalWaitingDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ToolApproval` 绘制等待确认的工具步骤所需的一次决定：工具名称、可选说明、有界纯文本 `args`、`status` 与两个可选回调。组件自己不做决定、不推断工具语义、也不发起请求。决定由宿主做出并写回自己的状态，卡片只渲染收到的 props。
+
+## 预览 [#preview]
+
+<Preview title="待决定、已批准与已拒绝">
+  <ToolApprovalDemo />
+</Preview>
+
+<Preview title="等待步骤的主体">
+  <ToolApprovalWaitingDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { ToolApproval } from 'motet-ui/ai'
+
+<ToolApproval
+  title="运行 shell 命令"
+  description="在工作区里运行文档测试。"
+  args={{ command: 'pnpm test', cwd: 'apps/docs' }}
+  status="pending"
+  onApprove={() => answerApproval(true)}
+  onDeny={() => answerApproval(false)}
+/>
+```
+
+`status` 默认是 `pending`，也是唯一显示 Approve / Deny 两个按钮的状态。缺少对应回调时按钮为禁用状态；回调本身不会修改 `status`：宿主作答后在下一轮渲染中给出 `approved` 或 `denied`。已决定的卡片仍显示标题、说明、参数与一小段结果文字，但没有任何可点击按钮。
+
+要把卡片放进过程时间线，可以在 `ChatMessage` 的 `renderStepDetail` 里为 `status` 为 `waiting` 的步骤返回它：
+
+```tsx
+import { ChatMessage, ToolApproval, type ProcessStep } from 'motet-ui/ai'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title={step.label ?? '工具审批'}
+      args={step.detail}
+      status="pending"
+      onApprove={() => answerApproval(true)}
+      onDeny={() => answerApproval(false)}
+    />
+  ) : undefined
+
+<ChatMessage id={id} role="assistant" parts={parts} renderStepDetail={renderStepDetail} />
+```
+
+`renderStepDetail` 只对可展开步骤调用，也就是带 `detail` 或 `sections` 的步骤。`ProcessTimeline` 自身不绘制 approve/deny 控件，决定 UI 始终属于宿主代码。AI SDK 指南在 `toMotetParts` 旁边给出了同一份配方。
+
+`args` 的类型是 `unknown`，在 `<pre>` 里以有界的类 JSON 纯文本显示：层数、条目数、单值长度与总长度都有上限；循环引用、抛异常的 getter、BigInt 与其它不可序列化值都不会让渲染出错。这些值不会被反向解析、高亮或变成带 `src` / `href` 的元素，所以 `args` 里的 URL 始终只是文字。`title` 是标题文字，不是 HTML 的 `title` 属性；根元素带 `data-slot="tool-approval"` 与 `data-status`。
+
+## 安装 [#install]
+
+<InstallTabs component="ToolApproval" />
+
+## 属性 [#props]
+
+`ToolApproval` 接受 `<div>` 的属性（`title` 除外），并把 `className` 合并到根元素。
+
+<PropsTable props={PROPS.ToolApproval} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 决定按钮是原生 `type="button"`，带 `aria-label` 与 `title`、可见焦点环，以及 `--mt-status-success` / `--mt-status-danger` token。缺少 `onApprove` 或 `onDeny` 时，对应的待决定按钮是禁用的，不会「看着能点却没有回调」。
+- `approved` 与 `denied` 状态同时给出可读结果文字与颜色，状态不单靠颜色表达。等待步骤的状态点与 “Waiting” 文字来自 `ProcessTimeline`，结果文字来自这张卡片。
+- `labels` 的值是 `ReactNode`，但 `aria-label` 必须是字符串：非字符串覆盖只改可见文字，无障碍名称仍是英文默认值（`Approve`、`Deny`）。若名称也要本地化，请传字符串；只有接受英文名称时才传图标节点。
+- `args` 是 `<pre>` 里的纯文本，没有链接、图片或资源。`description` 的无障碍名称与其中内容的语义由宿主负责。

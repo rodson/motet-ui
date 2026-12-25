@@ -3,7 +3,7 @@ title: ChatMessage
 description: 对话中的一轮消息：文本分段、收拢推理与工具步骤的过程分段、文件分段，以及可交互的来源分段。
 ---
 
-import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo } from '@/components/previews/ai'
+import { ChatMessageActionsDemo, ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo, ToolApprovalWaitingDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
 `ChatMessage` 渲染用户或助手的一轮消息。助手消息是一个 `parts` 列表：`text` 分段承载回答，一个 `process` 分段收着模型在回答之前做过的事——推理与工具调用，顺序与流中一致。`interjection` 分段用来呈现回合运行期间发出的用户消息。`process` 分段由 `ProcessTimeline` 渲染，它也可以在消息之外单独使用。`sources` 分段会在回答后加上可交互的「N sources」浮层，favicon、标题与域名都由宿主数据提供。`file` 分段在助手消息里绘制与 composer 相同的带边框附件 chip；在用户消息里改成同一气泡内的内联文件引用：`--mt-bg-subtle` 淡底、`--mt-border-default` 细边的圆角 chip（hover 用 `--mt-bg-active`），含共享的 14px 文件类型图标与 `--mt-text-primary` 文件名按钮，与文字一起流式换行。本地图片缩略图在这个气泡内、引用上方单独一行。气泡仍位于行的右侧，但内容（文字、内联引用与缩略图）左对齐，换行的 chip 共用一条左边缘。
@@ -67,6 +67,26 @@ const userParts: ChatMessagePart[] = [
 />
 ```
 
+## 消息操作 [#message-actions]
+
+在分段下方，`ChatMessage` 可以绘制名为 “Message actions” 的 `role="group"`。默认按钮只有助手消息有文本时的 Copy，以及给出 `onEdit` 时用户消息的 Edit；其余控件只在传入对应 prop 时出现，`streaming` 为 true 时整条操作栏都不显示。作用范围：`onEdit` 仅用户消息；`onRegenerate`、`feedback` / `onFeedback` 与 `branch` 仅助手消息；`actions` 与 `error` 两种角色都支持。
+
+<Preview title="编辑、反馈、分支、自定义操作与错误态">
+  <ChatMessageActionsDemo />
+</Preview>
+
+`onRegenerate()` 请宿主重新生成这条回复。`feedback` 是受控值（`'up' | 'down' | null`），`onFeedback(value)` 上报新值，再次点击已选按钮时上报 `null`；没有 `onFeedback` 时，即使设置了 `feedback` 也不渲染反馈按钮。`branch` 是 `{ index, count, onNavigate? }`，绘制 `‹ index + 1/count ›` 指示器并在两端禁用按钮；下标越界或 `count <= 1` 时不绘制。`actions` 把宿主控件追加在默认按钮之后，同处一个分组。`onEdit(text)` 打开组件内的 textarea 与 Save / Cancel：Save 上报草稿，Cancel 不改动 `parts`，编辑器从不改写消息分段。
+
+`actionLabels` 覆盖十个短标签（`copy`、`copied`、`regenerate`、`edit`、`save`、`cancel`、`goodResponse`、`badResponse`、`previousBranch`、`nextBranch`）；`errorLabels.retry` 覆盖 Retry 标签。省略的键保留英文默认值。这些值的类型是 `ReactNode`，但 `aria-label` 必须是字符串：非字符串覆盖只改可见文字，图标按钮的无障碍名称仍是英文。若名称也需要本地化，请传字符串。
+
+`error` 是 `{ message, onRetry? }`，两种角色都支持，且只在传入时渲染。它显示一行可读的 `role="alert"` 文字——“Error”加 `message`——使用已有的 `--mt-status-danger` token，并且只有给出 `onRetry` 时才显示 Retry 按钮。设置 `error` 时，该消息自己的操作栏（含 `actions` 插槽）会被隐藏，不会出现第二条操作栏。组件不会替你重试：`onRetry` 做什么由宿主决定。
+
+<Preview title="等待步骤的审批卡片">
+  <ToolApprovalWaitingDemo />
+</Preview>
+
+`renderStepDetail` 可以为 `status` 为 `waiting` 的过程步骤返回 `ToolApproval`；AI SDK 指南里有同一份配方，ToolApproval 页面则记录卡片本身。`ProcessTimeline` 自身不绘制 approve/deny 控件。
+
 ## 变体 [#variants]
 
 `streaming` 为 true 时，最后一个文本分段会带光标，`process` 分段显示为进行中，复制操作则要等回复结束后才出现。下面的示例用定时器逐段送入文本；点击“重播”可以再运行一遍。
@@ -97,8 +117,9 @@ const userParts: ChatMessagePart[] = [
 
 - `ChatMessage` 没有设置 live region，消息本身也没有 `role`，所以屏幕阅读器不会被告知有新文本到达。若希望流式回复被朗读，请把消息列表放进你自己带 `role="log"`（或 `aria-live="polite"`）的容器里。
 - 流式光标带有 `aria-hidden`。你传入的 `avatar` 会原样渲染；如果它是装饰性的，请自行加上 `aria-hidden`。默认没有头像，只有传入 `avatar` 才会渲染。
-- 操作栏位于名为“Message actions”的 `role="group"` 中。其中的按钮是原生 `<button>`，带 `aria-label` 和 `title`：Copy。复制之后，按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。
-- `streaming` 为 true 时不渲染操作按钮；而且只有存在可复制的文本时才会渲染 Copy。
+- 操作栏位于名为“Message actions”的 `role="group"` 中。默认按钮都是带字符串 `aria-label` 与 `title` 的原生 `<button>`：Copy、Regenerate、Edit、Save、Cancel、Good response、Bad response、Previous branch、Next branch。复制之后，按钮会改名为“Copied”并保持 1.8 秒，这个变化不会被播报。`actionLabels` 覆盖可见标签；非字符串覆盖仍保留英文 `aria-label`，因为无障碍名称必须是字符串。反馈按钮带 `aria-pressed`，分支按钮在两端禁用。
+- `streaming` 为 true 时不渲染操作按钮，而且只有存在可复制的文本时才会渲染 Copy。`error` 还会隐藏该消息自己的整条操作栏（含 `actions`）。
+- `error` 是带可读文字的 `role="alert"` 行，可选一个原生 Retry 按钮，名称取 `errorLabels.retry` 或 “Retry”。它使用 `--mt-status-danger`，但状态不单靠颜色表达。
 - `process` 分段沿用 `ProcessTimeline` 的键盘操作：头部以及每个带 `detail` 或 `sections` 的步骤都是带 `aria-expanded` 的展开按钮。
 - `sources` 触发按钮是原生 `<button>`，带 `aria-expanded` / `aria-controls`；portalled 面板带 `aria-label="Sources"`，Escape 会把焦点还给触发按钮，每个条目都是带 `rel="noreferrer noopener"` 的链接。
 - `file` 分段不会根据 `url` 渲染链接：共享的类型图标带 `aria-hidden` 与 `data-mt-file-kind`，文件名带 `title`。用户消息里给出 `onOpenFile` 时文件名是名为 `Open <name>` 的按钮，否则是纯文本。本地图片缩略图用文件名作 `alt`、失败时退回图标；远程 URL 不会进入 `<img src>`。
@@ -107,6 +128,6 @@ const userParts: ChatMessagePart[] = [
 
 ## 备注 [#notes]
 
-操作按钮的名称和过程块头部的标签都是英文且在这里不可更改。过程块的标签可以用 `processLabels` 替换（`formatDone` 接收 `ProcessDoneInfo`），完成后的头部图标用 `processIcon` 指定，步骤主体可以用 `renderStepDetail` 替换，步骤复制结果由 `onCopyStep` / `onCopyStepError` 上报。步骤结构与完整属性列表见 ProcessTimeline 页面。
+操作按钮的名称默认是英文，可用 `actionLabels` 替换，`errorLabels.retry` 替换 Retry 标签；过程块的标签用 `processLabels` 替换（`formatDone` 接收 `ProcessDoneInfo`）。非字符串标签只改可见文字，`aria-label` 仍为英文。完成后的头部图标用 `processIcon` 指定，步骤主体可以用 `renderStepDetail` 替换，步骤复制结果由 `onCopyStep` / `onCopyStepError` 上报。步骤结构与完整属性列表见 ProcessTimeline 页面。
 
 没有 `detail` 或 `sections` 的步骤只是一行文字，不是展开按钮。省略 `durationSeconds` 或将其设为 `null` 表示耗时未知，此时头部显示 “Done” 而不是 “Worked for 12s”。

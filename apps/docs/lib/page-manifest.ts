@@ -58,14 +58,16 @@ export const COMPONENT_PAGES = [
   page('Toast', 'foundation'),
   page('Tooltip', 'foundation'),
   page('Typography', 'foundation'),
-  // AI (7)
+  // AI (9)
   page('ChatMessage', 'ai'),
   page('CodeBlock', 'ai'),
+  page('Conversation', 'ai'),
   page('FilePreviewPane', 'ai'),
   page('ModelSelector', 'ai'),
   page('ProcessTimeline', 'ai'),
   page('PromptComposer', 'ai'),
   page('PromptStarterGrid', 'ai'),
+  page('ToolApproval', 'ai'),
   // Console (10)
   page('AlertBanner', 'console'),
   page('Breadcrumbs', 'console'),

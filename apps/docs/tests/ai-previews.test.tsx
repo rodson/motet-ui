@@ -419,4 +419,148 @@ describe('ai previews', () => {
       expect(screen.getByText(/Exit 0/)).toBeInTheDocument()
     })
   })
+
+  describe('ChatMessage action bar', () => {
+    it('toggles feedback, navigates branches and reports regenerate', () => {
+      render(<previews.ChatMessageActionsDemo />)
+      const good = screen.getByRole('button', { name: 'Good response' })
+      expect(good).toHaveAttribute('aria-pressed', 'false')
+      fireEvent.click(good)
+      expect(good).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(good) // the controlled value is cleared back to null
+      expect(good).toHaveAttribute('aria-pressed', 'false')
+
+      expect(screen.getByText('‹ 1/3 ›')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Previous branch' })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Next branch' }))
+      expect(screen.getByText('‹ 2/3 ›')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Regenerate' }))
+      expect(screen.getByText(/Regenerate requests:/)).toHaveTextContent('1')
+    })
+
+    it('edits a user message through the local editor', () => {
+      render(<previews.ChatMessageActionsDemo />)
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+      const box = screen.getByRole('textbox', { name: 'Edit' })
+      fireEvent.change(box, { target: { value: 'Summarize the changelog.' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByText('Summarize the changelog.')).toBeInTheDocument()
+    })
+
+    it('hides the action bar and its custom actions while error is set, and retries', () => {
+      render(<previews.ChatMessageActionsDemo />)
+      const user = document.querySelector('[data-message-id="actions-user"]') as HTMLElement
+      expect(within(user).getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+      expect(within(user).getByRole('button', { name: 'Pin' })).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle error' }))
+      expect(within(user).queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(within(user).queryByRole('button', { name: 'Pin' })).toBeNull()
+      expect(within(user).getByRole('alert')).toHaveTextContent('The reply could not be loaded.')
+
+      fireEvent.click(within(user).getByRole('button', { name: 'Retry' }))
+      expect(within(user).getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+    })
+
+    it('uses Chinese action labels and a Chinese retry label under zh', () => {
+      render(<Zh><previews.ChatMessageActionsDemo /></Zh>)
+      expect(screen.getByRole('button', { name: '编辑' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '有帮助' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '重新生成' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '切换错误态' }))
+      expect(screen.getByRole('button', { name: '重试' })).toBeInTheDocument()
+      expect(screen.getByText('回复加载失败。')).toBeInTheDocument()
+    })
+  })
+
+  describe('Conversation', () => {
+    it('renders a log of messages and appends to it', () => {
+      render(<previews.ConversationDemo />)
+      const log = screen.getByRole('log', { name: 'Message list' })
+      expect(log).toHaveAttribute('data-slot', 'conversation')
+      expect(within(log).getByText(/How do I keep a long thread/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Add a message' }))
+      expect(within(log).getByText('A new reply arrived while you were reading.')).toBeInTheDocument()
+    })
+
+    it('shows Scroll to bottom only after scrolling away, and follows on click', () => {
+      render(<previews.ConversationDemo />)
+      const log = screen.getByRole('log')
+      Object.defineProperty(log, 'scrollHeight', { configurable: true, writable: true, value: 1000 })
+      Object.defineProperty(log, 'clientHeight', { configurable: true, writable: true, value: 400 })
+      Object.defineProperty(log, 'scrollTop', { configurable: true, writable: true, value: 0 })
+      expect(screen.queryByRole('button', { name: 'Scroll to bottom' })).toBeNull()
+      log.scrollTop = 100
+      fireEvent.scroll(log)
+      expect(screen.getByRole('button', { name: 'Scroll to bottom' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Scroll to bottom' }))
+      expect(log.scrollTop).toBe(1000)
+      expect(screen.queryByRole('button', { name: 'Scroll to bottom' })).toBeNull()
+    })
+
+    it('uses Chinese copy under zh', () => {
+      render(<Zh><previews.ConversationDemo /></Zh>)
+      expect(screen.getByRole('log', { name: '消息列表' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '添加一条消息' }))
+      expect(screen.getByText('你正在阅读时又收到一条新回复。')).toBeInTheDocument()
+    })
+  })
+
+  describe('ToolApproval', () => {
+    it('starts pending with enabled buttons and reports both decisions', () => {
+      const { container } = render(<previews.ToolApprovalDemo />)
+      expect(container.querySelector('[data-slot="tool-approval"]')).toHaveAttribute('data-status', 'pending')
+      expect(container.querySelector('[data-slot="tool-approval-args"]')).toHaveTextContent('pnpm test')
+      for (const name of ['Approve', 'Deny']) {
+        expect(screen.getByRole('button', { name })).toBeEnabled()
+      }
+
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+      expect(screen.getByText('Approved')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Ask again' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Deny' }))
+      expect(screen.getByText('Denied')).toBeInTheDocument()
+    })
+
+    it('settles the scripted decision through an effect timer', () => {
+      render(<previews.ToolApprovalDemo />)
+      advance(2600)
+      expect(screen.getByText('Approved')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+    })
+
+    it('uses Chinese labels under zh', () => {
+      render(<Zh><previews.ToolApprovalDemo /></Zh>)
+      expect(screen.getByText('参数')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '批准' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: '拒绝' })).toBeEnabled()
+      fireEvent.click(screen.getByRole('button', { name: '批准' }))
+      expect(screen.getByText('已批准')).toBeInTheDocument()
+    })
+
+    it('draws a waiting step as a ToolApproval through renderStepDetail', () => {
+      render(<previews.ToolApprovalWaitingDemo />)
+      const step = screen.getByRole('button', { name: /run-command/ })
+      expect(step).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(step)
+      expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled()
+
+      // The preview's local state stands in for the host runtime.
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+      expect(screen.getByRole('region', { name: /run-command/ })).toHaveTextContent(
+        'Waiting for approval to run pnpm test.',
+      )
+    })
+
+    it('draws Chinese approval labels in a waiting step under zh', () => {
+      render(<Zh><previews.ToolApprovalWaitingDemo /></Zh>)
+      fireEvent.click(screen.getByRole('button', { name: /run-command/ }))
+      expect(screen.getByRole('button', { name: '批准' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: '拒绝' })).toBeEnabled()
+    })
+  })
 })

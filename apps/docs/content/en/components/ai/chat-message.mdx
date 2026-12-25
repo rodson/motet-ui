@@ -3,7 +3,7 @@ title: ChatMessage
 description: "One turn of a conversation: text parts, one process part for the reasoning and tool steps, file parts and an interactive sources part."
 ---
 
-import { ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo } from '@/components/previews/ai'
+import { ChatMessageActionsDemo, ChatMessageDemo, ChatMessageSourcesDemo, ChatMessageStreamingDemo, PlanArtifactDemo, ToolApprovalWaitingDemo } from '@/components/previews/ai'
 import { PROPS } from '../props/ai'
 
 `ChatMessage` renders one user or assistant turn. An assistant turn is a list of `parts`: `text` parts for the answer, one `process` part that collects everything the model did before it — reasoning and tool calls, in stream order — and `interjection` parts for user messages sent while the turn was running. A `process` part renders a `ProcessTimeline`, which you can also use on its own outside a message. A `sources` part adds an interactive "N sources" popover after the answer, with favicons, titles and domains supplied by the host. A `file` part draws the composer's outlined attachment chip in assistant turns; in a user turn it becomes an inline file reference inside the single message bubble — a subtle rounded chip (`--mt-bg-subtle`, `--mt-border-default`, `--mt-bg-active` on hover) with the shared 14px file-type icon and a `--mt-text-primary` filename button, flowing with the text. Local image previews sit in a row above those references, in the same bubble. The bubble itself stays on the right of the row, but its content — text, inline references and thumbnails — is left-aligned, so wrapped chips share one left edge.
@@ -67,6 +67,26 @@ The `process` part's timeline also takes three host props. `processIcon` becomes
 />
 ```
 
+## Message actions [#message-actions]
+
+Below the parts, `ChatMessage` can draw a `role="group"` named "Message actions". The defaults are Copy for an assistant turn with text and Edit for a user turn with `onEdit`; every other control appears only when its prop is passed, and the whole bar stays away while `streaming` is true. Role scope: `onEdit` is user-only; `onRegenerate`, `feedback` / `onFeedback` and `branch` are assistant-only; `actions` and `error` work for both roles.
+
+<Preview title="edit, feedback, branches, custom actions and error">
+  <ChatMessageActionsDemo />
+</Preview>
+
+`onRegenerate()` asks the host to generate the reply again. `feedback` is controlled (`'up' | 'down' | null`) and `onFeedback(value)` reports the next value, or `null` when the active button is clicked again; without `onFeedback` no feedback buttons render, even if `feedback` is set. `branch` is `{ index, count, onNavigate? }` and draws `‹ index + 1/count ›` with boundary-disabled buttons; an out-of-range `index` or `count <= 1` draws nothing. `actions` appends host controls after the default buttons, inside the same group. `onEdit(text)` opens a local textarea with Save and Cancel: Save reports the draft, Cancel leaves `parts` untouched, and the editor never rewrites the message.
+
+`actionLabels` overrides the ten short labels (`copy`, `copied`, `regenerate`, `edit`, `save`, `cancel`, `goodResponse`, `badResponse`, `previousBranch`, `nextBranch`); `errorLabels.retry` overrides the Retry label. Omitted keys keep the English defaults. Values are `ReactNode`, but `aria-label` must be a string: a non-string override changes the visible text while the icon button keeps its English accessible name. Use strings when the accessible name should be translated too.
+
+`error` is `{ message, onRetry? }`, supported by both roles and only rendered when passed. It draws one readable `role="alert"` line — "Error" plus `message` — using the existing `--mt-status-danger` token, with a Retry button only when `onRetry` is given. While `error` is set, this message's own action bar is hidden, including its `actions` slot; there is never a second action bar. Nothing is retried for you: the host decides what `onRetry` does.
+
+<Preview title="a waiting step's approval card">
+  <ToolApprovalWaitingDemo />
+</Preview>
+
+`renderStepDetail` can return a `ToolApproval` for a process step whose `status` is `waiting`; the AI SDK guide carries that recipe, and the ToolApproval page documents the card. `ProcessTimeline` itself draws no approve/deny controls.
+
 ## Variants [#variants]
 
 While `streaming` is true the last text part gets a cursor, any `process` part renders as running, and the Copy action waits until the reply is done. The example below feeds text in on a timer; press Replay to run it again.
@@ -97,8 +117,9 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 
 - `ChatMessage` sets no live region and no `role` on the message itself, so a screen reader is not told when text arrives. Put the message list in your own container with `role="log"` (or `aria-live="polite"`) if you want streamed replies announced.
 - The streaming cursor is `aria-hidden`. An `avatar` you pass is rendered as-is; mark it `aria-hidden` if it is decorative. There is no avatar by default; one renders only when you pass `avatar`.
-- The action bar sits in a `role="group"` named "Message actions". Its button is a native `<button>` with an `aria-label` and a `title`: Copy. After a copy it is relabelled "Copied" for 1.8 seconds, which is not announced.
-- Actions are not rendered while `streaming` is true, and Copy only renders when there is text to copy.
+- The action bar sits in a `role="group"` named "Message actions". Every default button is a native `<button>` with a string `aria-label` and a `title`: Copy, Regenerate, Edit, Save, Cancel, Good response, Bad response, Previous branch, Next branch. After a copy the button is relabelled "Copied" for 1.8 seconds, which is not announced. `actionLabels` overrides the visible labels; a non-string override keeps the English `aria-label`, because an accessible name must be a string. Feedback buttons carry `aria-pressed`, and branch buttons are disabled at either end.
+- Actions are not rendered while `streaming` is true, and Copy only renders when there is text to copy. `error` also hides this message's whole action bar, including `actions`.
+- An `error` is a `role="alert"` line with readable text and an optional native Retry button, labelled with `errorLabels.retry` or "Retry". It uses `--mt-status-danger`, but the state never depends on colour alone.
 - The `process` part keeps the keyboard behaviour of `ProcessTimeline`: the header and every step with a `detail` or `sections` are disclosure buttons with `aria-expanded`.
 - The `sources` trigger is a native button with `aria-expanded` / `aria-controls`; its portalled panel has `aria-label="Sources"`, Escape returns focus to the trigger, and each entry is a link with `rel="noreferrer noopener"`.
 - A `file` part never renders a link from `url`: its shared type icon is `aria-hidden` and carries `data-mt-file-kind`, and the name has a `title`. In user turns the filename is a button labelled `Open <name>` when `onOpenFile` is given, or plain text otherwise. Local image thumbnails use the file name as `alt` and fall back to an icon; remote URLs never reach an `<img src>`.
@@ -107,6 +128,6 @@ While `streaming` is true the last text part gets a cursor, any `process` part r
 
 ## Notes [#notes]
 
-The action label and the process header's labels are English and fixed here. The process labels can be replaced with `processLabels` (`formatDone` receives `ProcessDoneInfo`), the done header icon with `processIcon`, a step's body with `renderStepDetail`, and step-copy outcomes reported with `onCopyStep` / `onCopyStepError`. See the ProcessTimeline page for the step shape and the full prop list.
+The default action labels are English; `actionLabels` replaces them, `errorLabels.retry` replaces the Retry label, and the process header's labels are replaced with `processLabels` (`formatDone` receives `ProcessDoneInfo`). A non-string label changes visible text but keeps the English `aria-label`. The done header icon is `processIcon`, a step's body is `renderStepDetail`, and step-copy outcomes are reported with `onCopyStep` / `onCopyStepError`. See the ProcessTimeline page for the step shape and the full prop list.
 
 A step without a `detail` or `sections` is a plain row, not a disclosure button. `durationSeconds` left out or `null` means unknown duration, and the header then reads "Done" instead of "Worked for 12s".

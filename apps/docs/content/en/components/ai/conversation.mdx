@@ -1,0 +1,55 @@
+---
+title: Conversation
+description: A scrollable log for a host-owned message list, with sticky follow and a scroll-to-bottom button.
+---
+
+import { ConversationDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`Conversation` is a scrollable `role="log"` container for a message list. The host owns the messages; the container only keeps the scrollport following new content while the reader is near the bottom. It renders the same on the server and never fetches, streams or stores a turn.
+
+## Preview [#preview]
+
+<Preview title="A scrollable message list">
+  <ConversationDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ChatMessage, Conversation } from 'motet-ui/ai'
+
+const [messages, setMessages] = useState<ChatUIMessage[]>([])
+
+<Conversation aria-label="Message list" deps={[messages]} stickThreshold={48}>
+  {messages.map((message) => (
+    <ChatMessage
+      key={message.id}
+      id={message.id}
+      role={message.role === 'user' ? 'user' : 'assistant'}
+      parts={toMotetParts(message)}
+    />
+  ))}
+</Conversation>
+```
+
+`deps` holds the values that mean new content, such as a message array or a streaming text buffer: a change in any of them calls the sticky hook's `follow()`. Following pauses once the reader is more than `stickThreshold` (48px by default) from the bottom and resumes when they scroll back within it, so a reader who scrolled up is never pulled down by arriving content. When the log is not stuck, an `aria-label="Scroll to bottom"` button appears over the scrollport; clicking it calls `follow(true)` and brings the reader back.
+
+The button sits in a zero-height sticky row, so it adds nothing to `scrollHeight` and the hook's bottom math stays unchanged. `Conversation` is `role="log"` and forwards its ref; `className` and the other `<div>` attributes, including `aria-label`, land on the root. Use `useStickyScroll` directly when you need the hook outside this container.
+
+## Install [#install]
+
+<InstallTabs component="Conversation" />
+
+## Props [#props]
+
+`Conversation` accepts the attributes of a `<div>`, forwards its ref and merges `className` onto the root. `aria-label` comes from those attributes.
+
+<PropsTable props={PROPS.Conversation} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root is `role="log"`. Give it an `aria-label` through the `<div>` attributes; the component invents no name for your message list.
+- "Scroll to bottom" is a native `type="button"` with an `aria-label` and a visible focus ring. It is only rendered while the log is not stuck, and it calls `follow(true)`.
+- Following never moves keyboard focus and never scrolls the page, only the container. Screen-reader semantics for the messages themselves belong to their components and to your `role="log"` container.
+- No `window` or `document` access happens during render, so the container is safe to render on the server.

@@ -279,7 +279,39 @@ The adapter turns each tool part into one step of the process block. The step fo
 - `rules.tool` can return `badge` (a monospace tool-name chip), `meta` (a one-line argument preview) and `sections` (labelled `{ label, text, tone? }` blocks) on any step, and can set `kind: 'skill'` for a book icon in the same bare style. Sections take priority over the plain-text `detail`; `renderDetail` can still override the whole body.
 - `rules.tool` may also return `parts` for the same tool call. Every `plan` part is a snapshot of the whole plan (the last one wins, so removed steps disappear); `artifact` entries merge latest-wins-by-id into one `artifact` part. Empty arrays produce no part. Those parts sit after `file` parts and before the `process` part, alongside any `interjection` parts, so the final order is `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`. Steps, text and citations are assembled exactly as before; other part branches in `parts` are not drawn. See [How parts map](#parts).
 
-The process block has no approve or deny affordance. If your tools need approval, render that UI yourself next to the message, and call `addToolApprovalResponse` from `useChat` when the reader answers.
+The process block has no approve or deny affordance. If your tools need approval, render that UI yourself with `renderStepDetail` (see [Approval steps](#approval)) or next to the message, and call `addToolApprovalResponse` from `useChat` when the reader answers.
+
+## Approval steps [#approval]
+
+A step with `status: 'waiting'` is a presentation state: the timeline draws a neutral dot and the word "Waiting", but no approve/deny controls. `rules.tool` can set that status on the step it returns; `toMotetParts` stays exactly as it is — the mapping table above and the parts it emits do not change. `renderStepDetail` on `ChatMessage` is where the host renders the decision UI:
+
+```tsx title="components/chat.tsx"
+import { ChatMessage, ToolApproval, type ProcessStep } from 'motet-ui'
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title={step.label ?? 'Tool approval'}
+      description={step.meta}
+      args={step.detail}
+      status="pending"
+      onApprove={() => answerApproval(step, true)}
+      onDeny={() => answerApproval(step, false)}
+    />
+  ) : undefined
+
+<ChatMessage
+  id={message.id}
+  role="assistant"
+  parts={toMotetParts(message)}
+  renderStepDetail={renderStepDetail}
+/>
+```
+
+- `renderStepDetail` is only called for expandable steps, that is, steps with a `detail` or `sections`. Returning `undefined` keeps the timeline's own body.
+- `ToolApproval` only reports the click through `onApprove` / `onDeny`; pass both, since a pending button is disabled without its callback. `answerApproval` is host code: write the decision back to your own runtime (with `useChat`, that means `addToolApprovalResponse`) and render the step's next `status` on a later pass. No component here calls a tool, sends a request or changes the mapper.
+- `status="approved"` / `status="denied"` on the card show result text with no buttons. `labels` overrides are `ReactNode`, but a non-string override keeps the English `aria-label`, because an accessible name must be a string.
 
 ## Process timeline [#process]
 

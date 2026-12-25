@@ -48,7 +48,7 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'Tooltip',
     'Typography',
   ],
-  ai: ['ChatMessage', 'CodeBlock', 'FilePreviewPane', 'ModelSelector', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid'],
+  ai: ['ChatMessage', 'CodeBlock', 'Conversation', 'FilePreviewPane', 'ModelSelector', 'ProcessTimeline', 'PromptComposer', 'PromptStarterGrid', 'ToolApproval'],
   console: [
     'AlertBanner',
     'Breadcrumbs',
@@ -114,7 +114,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(33)
+    expect(COMPONENT_PAGES).toHaveLength(35)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 
@@ -338,5 +338,19 @@ describe('AI SDK adapter guide', () => {
   it.each(LANGS)('%s no longer carries the old mapData notice', (lang) => {
     const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
     expect(guide, `content/${lang}/ai-sdk.mdx`).not.toContain('mapData')
+  })
+
+  const RECIPE = {
+    en: ['`toMotetParts` stays exactly as it is', 'write the decision back to your own runtime'],
+    zh: ['`toMotetParts` 完全不变', '把决定写回你自己的 runtime'],
+  } as const
+
+  it.each(LANGS)('%s has the renderStepDetail approval recipe with the same heading id', (lang) => {
+    const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
+    expect(guide, `content/${lang}/ai-sdk.mdx`).toContain('[#approval]')
+    for (const phrase of RECIPE[lang]) expect(guide, phrase).toContain(phrase)
+    for (const marker of ['renderStepDetail', 'toMotetParts(message)', 'ToolApproval', 'onApprove', 'onDeny']) {
+      expect(guide, `content/${lang}/ai-sdk.mdx is missing ${marker}`).toContain(marker)
+    }
   })
 })

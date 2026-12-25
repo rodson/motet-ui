@@ -1,0 +1,76 @@
+---
+title: ToolApproval
+description: A host-owned decision card for a waiting tool step, with bounded plain-text arguments.
+---
+
+import { ToolApprovalDemo, ToolApprovalWaitingDemo } from '@/components/previews/ai'
+import { PROPS } from '../props/ai'
+
+`ToolApproval` draws one decision for a waiting tool step: a tool name, an optional description, bounded plain-text `args`, a `status` and two optional callbacks. It decides nothing, infers no tool semantics and sends no request. The host owns the decision and writes it back to its own state; the card only renders the props it is given.
+
+## Preview [#preview]
+
+<Preview title="Pending, approved and denied">
+  <ToolApprovalDemo />
+</Preview>
+
+<Preview title="A waiting step's body">
+  <ToolApprovalWaitingDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { ToolApproval } from 'motet-ui/ai'
+
+<ToolApproval
+  title="Run shell command"
+  description="Runs the docs test suite in the workspace."
+  args={{ command: 'pnpm test', cwd: 'apps/docs' }}
+  status="pending"
+  onApprove={() => answerApproval(true)}
+  onDeny={() => answerApproval(false)}
+/>
+```
+
+`status` defaults to `pending`, the only state with the Approve / Deny buttons. Those buttons are disabled when their callback is absent, and a callback never changes `status` by itself: the host answers and renders `approved` or `denied` on the next pass. A decided card keeps its title, description, arguments and a short result text, with no clickable buttons.
+
+To place the card in a process timeline, return it from `ChatMessage`'s `renderStepDetail` for a step whose `status` is `waiting`:
+
+```tsx
+import { ChatMessage, ToolApproval, type ProcessStep } from 'motet-ui/ai'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title={step.label ?? 'Tool approval'}
+      args={step.detail}
+      status="pending"
+      onApprove={() => answerApproval(true)}
+      onDeny={() => answerApproval(false)}
+    />
+  ) : undefined
+
+<ChatMessage id={id} role="assistant" parts={parts} renderStepDetail={renderStepDetail} />
+```
+
+`renderStepDetail` is only called for expandable steps, that is, steps with a `detail` or `sections`. `ProcessTimeline` itself draws no approve/deny controls, so the decision UI stays host code. The AI SDK guide shows the same recipe next to `toMotetParts`.
+
+`args` is `unknown` and drawn as bounded, JSON-like plain text in a `<pre>`: depth, entry count, value length and total length are capped; cycles, throwing getters, BigInts and other non-serializable values never crash the render. Values are never parsed back, highlighted or turned into an element with a `src` or `href`, so a URL inside `args` stays text. `title` is the heading text, not the HTML `title` attribute; the root carries `data-slot="tool-approval"` and `data-status`.
+
+## Install [#install]
+
+<InstallTabs component="ToolApproval" />
+
+## Props [#props]
+
+`ToolApproval` accepts the attributes of a `<div>` except `title`, and merges `className` onto the root.
+
+<PropsTable props={PROPS.ToolApproval} id="props" />
+
+## Accessibility [#accessibility]
+
+- The decision buttons are native `type="button"` with an `aria-label` and a `title`, a visible focus ring and the `--mt-status-success` / `--mt-status-danger` tokens. A missing `onApprove` or `onDeny` leaves its pending button disabled instead of looking clickable.
+- `approved` and `denied` states render readable result text plus colour, so the state never depends on colour alone. A waiting step's dot and the word "Waiting" come from `ProcessTimeline`; the result text comes from this card.
+- `labels` values are `ReactNode`, but `aria-label` must be a string. A non-string override changes the visible text while the accessible name keeps the English default (`Approve`, `Deny`). Use strings when the accessible name should be translated too; render an icon node only when the English name is acceptable.
+- `args` is plain text inside a `<pre>` with no links, images or resources. An accessible `description` and any semantics inside it belong to the host.
