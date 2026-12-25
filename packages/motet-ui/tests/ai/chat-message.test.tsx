@@ -1144,6 +1144,152 @@ describe('ChatMessage', () => {
     })
   })
 
+  describe('message error state', () => {
+    it('renders an error with a retry callback for both roles', async () => {
+      const user = userEvent.setup()
+      const onRetry = vi.fn()
+      for (const [index, role] of (['assistant', 'user'] as const).entries()) {
+        const { container, unmount } = render(
+          <ChatMessage
+            id="m"
+            role={role}
+            content="Message."
+            error={{ message: 'Request timed out', onRetry }}
+          />,
+        )
+        const row = container.querySelector('[data-slot="message-error"]')!
+        expect(row).toHaveAttribute('role', 'alert')
+        expect(row).toHaveTextContent('Request timed out')
+        // The status is readable text, not colour alone.
+        expect(row.textContent).toContain('Error')
+        expect(row.className).toContain('--mt-status-danger')
+        expect(screen.getByText('Message.')).toBeInTheDocument()
+
+        const retry = screen.getByRole('button', { name: 'Retry' })
+        expect(retry).toHaveAttribute('type', 'button')
+        expect(retry).toHaveAttribute('title', 'Retry')
+        expect(retry.className).toContain('focus-visible:ring-2')
+        retry.focus()
+        expect(retry).toHaveFocus()
+        await user.keyboard('{Enter}')
+        expect(onRetry).toHaveBeenCalledTimes(index + 1)
+        expect(await axe(container)).toHaveNoViolations()
+        unmount()
+      }
+
+      // An error without a callback renders no Retry; no error keeps the default DOM.
+      const plain = render(
+        <ChatMessage id="m" role="assistant" content="Message." error={{ message: 'Failed' }} />,
+      )
+      expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+      expect(plain.container.querySelector('[data-slot="message-error"]')).not.toBeNull()
+      plain.rerender(<ChatMessage id="m" role="assistant" content="Message." />)
+      expect(plain.container.querySelector('[data-slot="message-error"]')).toBeNull()
+      expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+    })
+
+    it('hides the action bar and custom actions while error is set', async () => {
+      const user = userEvent.setup()
+      const custom = <button type="button" aria-label="Share">Share</button>
+      const onEdit = vi.fn()
+      const { rerender } = render(
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          actions={custom}
+          onRegenerate={() => {}}
+          error={{ message: 'Generation failed' }}
+        />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull()
+      expect(screen.getByText('Generation failed')).toBeInTheDocument()
+
+      // Removing the error restores the assistant bar and its custom actions.
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." actions={custom} onRegenerate={() => {}} />,
+      )
+      expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+
+      // The user editor/actions group is hidden too, even if editing was open.
+      rerender(<ChatMessage id="u" role="user" content="question" actions={custom} onEdit={onEdit} />)
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toBeInTheDocument()
+      rerender(
+        <ChatMessage
+          id="u"
+          role="user"
+          content="question"
+          actions={custom}
+          onEdit={onEdit}
+          error={{ message: 'Send failed' }}
+        />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.queryByRole('textbox', { name: 'Edit' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+      expect(screen.getByText('question')).toBeInTheDocument()
+      expect(screen.getByText('Send failed')).toBeInTheDocument()
+
+      // The streaming gate stays intact: no bars, but the error row is still readable.
+      rerender(
+        <ChatMessage
+          id="u"
+          role="user"
+          content="question"
+          actions={custom}
+          onEdit={onEdit}
+          error={{ message: 'Send failed' }}
+          streaming
+        />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.getByText('Send failed')).toBeInTheDocument()
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." actions={custom} streaming />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+    })
+
+    it('localizes the retry label with errorLabels', async () => {
+      const user = userEvent.setup()
+      const onRetry = vi.fn()
+      const { container, rerender } = render(
+        <ChatMessage
+          id="m"
+          role="user"
+          content="question"
+          error={{ message: '发送失败', onRetry }}
+          errorLabels={{ retry: '重试' }}
+        />,
+      )
+      const retry = screen.getByRole('button', { name: '重试' })
+      expect(retry).toHaveTextContent('重试')
+      expect(retry).toHaveAttribute('title', '重试')
+      await user.click(retry)
+      expect(onRetry).toHaveBeenCalledTimes(1)
+      expect(await axe(container)).toHaveNoViolations()
+
+      // A non-string label is visible, but `aria-label` needs a string.
+      rerender(
+        <ChatMessage
+          id="m"
+          role="user"
+          content="question"
+          error={{ message: '发送失败', onRetry }}
+          errorLabels={{ retry: <span>重试</span> }}
+        />,
+      )
+      const localized = screen.getByRole('button', { name: 'Retry' })
+      expect(localized).toHaveTextContent('重试')
+      expect(localized).toHaveAttribute('aria-label', 'Retry')
+    })
+  })
+
   describe('interjection parts', () => {
     const delivered: ChatMessagePart = {
       type: 'interjection',

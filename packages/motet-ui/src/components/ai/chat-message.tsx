@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  AlertCircle,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -88,6 +89,12 @@ export interface MessageBranch {
   onNavigate?: (direction: 'previous' | 'next') => void
 }
 
+/** A failed message. The host owns the text and decides what Retry does. */
+export interface MessageError {
+  message: string
+  onRetry?: () => void
+}
+
 export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'content'> {
   id: string
   role: 'user' | 'assistant'
@@ -139,6 +146,10 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   actions?: ReactNode
   /** Overrides action labels. Omitted keys keep the English defaults. */
   actionLabels?: MessageActionLabels
+  /** Shows one error line and hides this message's action bar. Supported by both roles. */
+  error?: MessageError
+  /** Overrides the Retry label. Omitted keys keep the English default. */
+  errorLabels?: { retry?: ReactNode }
 }
 
 const defaultActionLabels = {
@@ -193,6 +204,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     branch,
     actions,
     actionLabels,
+    error,
+    errorLabels,
     className,
     ...props
   },
@@ -225,6 +238,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
   const label = (key: ActionLabelKey): ReactNode => actionLabels?.[key] ?? defaultActionLabels[key]
   const ariaLabel = (key: ActionLabelKey): string =>
     labelText(actionLabels?.[key], defaultActionLabels[key])
+  const retryLabel: ReactNode = errorLabels?.retry ?? 'Retry'
+  const retryAriaLabel = labelText(errorLabels?.retry, 'Retry')
   const branchInfo =
     branch &&
     Number.isInteger(branch.index) &&
@@ -259,7 +274,8 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     const files = parts.filter((p): p is FilePart => p.type === 'file')
     const previews = files.filter(isImagePreview)
     const documents = files.filter((part) => !isImagePreview(part))
-    const showActions = !streaming && !editing && (Boolean(onEdit) || actions != null)
+    const showEditor = editing && !error
+    const showActions = !streaming && !editing && !error && (Boolean(onEdit) || actions != null)
     return (
       <div
         ref={ref}
@@ -267,7 +283,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         className={cn('flex flex-col items-end gap-2 motet-animate-fade-in', className)}
         {...props}
       >
-        {editing ? (
+        {showEditor ? (
           <div data-slot="message-editor" className="flex w-full max-w-[82%] flex-col items-end gap-2">
             <textarea
               aria-label={ariaLabel('edit')}
@@ -346,6 +362,9 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
             )}
             {actions}
           </div>
+        )}
+        {error && (
+          <MessageErrorRow error={error} retryLabel={retryLabel} retryAriaLabel={retryAriaLabel} />
         )}
       </div>
     )
@@ -457,6 +476,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         {parts.map(renderPart)}
 
         {!streaming &&
+          !error &&
           (copyText || onRegenerate || onFeedback || branchInfo || actions != null) && (
             <div
               role="group"
@@ -537,10 +557,47 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
               {actions}
             </div>
           )}
+        {error && (
+          <MessageErrorRow error={error} retryLabel={retryLabel} retryAriaLabel={retryAriaLabel} />
+        )}
       </div>
     </div>
   )
 })
+
+/** A readable error line. The status has text, so it never relies on colour alone. */
+function MessageErrorRow({
+  error,
+  retryLabel,
+  retryAriaLabel,
+}: {
+  error: MessageError
+  retryLabel: ReactNode
+  retryAriaLabel: string
+}) {
+  return (
+    <div
+      data-slot="message-error"
+      role="alert"
+      className="flex w-fit max-w-full items-center gap-2 text-xs text-[var(--mt-status-danger)]"
+    >
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span className="shrink-0 font-medium">Error</span>
+      <span className="min-w-0 text-[var(--mt-text-secondary)]">{error.message}</span>
+      {error.onRetry && (
+        <button
+          type="button"
+          aria-label={retryAriaLabel}
+          title={retryAriaLabel}
+          onClick={error.onRetry}
+          className="inline-flex h-7 shrink-0 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+        >
+          {retryLabel}
+        </button>
+      )}
+    </div>
+  )
+}
 
 /** Visual attachment row for a `file` part. Never renders `url` as a resource. */
 function FileChip({ part, onOpenFile }: { part: FilePart; onOpenFile?: (part: FilePart) => void }) {
