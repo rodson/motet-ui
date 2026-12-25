@@ -4,6 +4,7 @@ import { I18nProvider } from 'fumadocs-ui/contexts/i18n'
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as previews from '@/components/previews/ai'
+import { IntroTurn } from '@/components/previews/guides'
 
 /** The zh locale as the docs layout provides it. */
 function Zh({ children }: { children: ReactNode }) {
@@ -31,6 +32,57 @@ describe('ai previews', () => {
       expect(() => render(<Demo />).unmount(), name).not.toThrow()
       expect(() => render(<Zh><Demo /></Zh>).unmount(), `${name} (zh)`).not.toThrow()
     }
+  })
+
+  describe('IntroTurn', () => {
+    it('IntroTurn shows plan, process, sources and text parts in both locales', () => {
+      for (const zh of [false, true]) {
+        const view = <IntroTurn />
+        const { container } = render(zh ? <Zh>{view}</Zh> : view)
+        const answer = container.querySelector('[data-message-id="intro-answer"]') as HTMLElement
+        expect(container.querySelector('[data-message-id="intro-question"]')).not.toBeNull()
+        expect(answer).not.toBeNull()
+        expect(
+          screen.getByText(
+            zh ? '这周我们哪个 API 密钥的请求最多？' : 'Which of our API keys made the most requests this week?',
+          ),
+        ).toBeInTheDocument()
+
+        const planLabel = zh ? '按请求数给密钥排序' : 'Rank keys by request count'
+        const nestedLabel = zh ? '已搜索每周用量报告' : 'Searched the weekly usage report'
+        const answerLabel = zh ? /是 production 密钥/ : /The production key/
+        expect(within(answer).getByText(planLabel)).toBeInTheDocument()
+        expect(answer.querySelector('[data-slot="plan-part"]')).not.toBeNull()
+
+        // A finished turn keeps its timeline collapsed; opening it reveals the nested agent step.
+        const header = within(answer).getByRole('button', { name: 'Worked for 1.6s' })
+        expect(header).toHaveAttribute('aria-expanded', 'false')
+        fireEvent.click(header)
+        const agent = answer.querySelector('[data-mt-step-kind="agent"]')
+        expect(agent).not.toBeNull()
+        expect(agent!.querySelector('[data-mt-step-kind="search"]')).not.toBeNull()
+        expect(screen.getByText(nestedLabel)).toBeInTheDocument()
+
+        // The four parts render in order: plan, process, sources, text.
+        const positions = [planLabel, 'Worked for 1.6s', '2 sources', zh ? '是 production 密钥' : 'The production key']
+          .map((text) => (answer.textContent ?? '').indexOf(text))
+        expect(positions.every((at) => at >= 0)).toBe(true)
+        expect(positions).toEqual([...positions].sort((a, b) => a - b))
+
+        const trigger = within(answer).getByRole('button', { name: '2 sources' })
+        fireEvent.click(trigger)
+        const panel = screen.getByRole('dialog', { name: 'Sources' })
+        expect(within(panel).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+          'https://example.com/reports/weekly-usage',
+          'https://example.com/docs/api-keys',
+        ])
+        expect(within(panel).getByText(zh ? '每周 API 用量' : 'Weekly API usage')).toBeInTheDocument()
+        expect(within(answer).getByText(answerLabel)).toBeInTheDocument()
+        // No host-supplied favicon: the preview loads nothing remote.
+        expect(container.querySelector('img')).toBeNull()
+        cleanup()
+      }
+    })
   })
 
   describe('ChatMessage', () => {

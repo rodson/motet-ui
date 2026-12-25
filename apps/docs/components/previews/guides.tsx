@@ -32,6 +32,14 @@ const INTRO: Record<DocsLang, { question: string; parts: ChatMessagePart[] }> = 
     question: 'Which of our API keys made the most requests this week?',
     parts: [
       {
+        type: 'plan',
+        steps: [
+          { id: 'p1', label: 'Limit the query to the last 7 days', status: 'completed', assignee: 'researcher' },
+          { id: 'p2', label: 'Rank keys by request count', status: 'completed', assignee: 'analyst' },
+          { id: 'p3', label: 'Cite the weekly usage report', status: 'completed' },
+        ],
+      },
+      {
         type: 'process',
         status: 'done',
         durationSeconds: 1.6,
@@ -44,6 +52,24 @@ const INTRO: Record<DocsLang, { question: string; parts: ChatMessagePart[] }> = 
             label: 'Ran query_usage for 7 days, grouped by key',
             detail: 'production  1,284,019\nstaging       96,442\nci            12,870',
           },
+          {
+            id: 'check',
+            kind: 'agent',
+            label: 'Researcher',
+            badge: 'subagent',
+            meta: '2 steps',
+            children: [
+              { id: 'check-1', kind: 'search', label: 'Searched the weekly usage report' },
+              { id: 'check-2', kind: 'toolCall', badge: 'readFile', meta: 'usage-report.md' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'sources',
+        sources: [
+          { id: 'weekly', title: 'Weekly API usage', url: 'https://example.com/reports/weekly-usage' },
+          { id: 'keys', title: 'API keys and environments', url: 'https://example.com/docs/api-keys' },
         ],
       },
       {
@@ -55,6 +81,14 @@ const INTRO: Record<DocsLang, { question: string; parts: ChatMessagePart[] }> = 
   zh: {
     question: '这周我们哪个 API 密钥的请求最多？',
     parts: [
+      {
+        type: 'plan',
+        steps: [
+          { id: 'p1', label: '把查询限定在最近 7 天', status: 'completed', assignee: 'researcher' },
+          { id: 'p2', label: '按请求数给密钥排序', status: 'completed', assignee: 'analyst' },
+          { id: 'p3', label: '引用每周用量报告', status: 'completed' },
+        ],
+      },
       {
         type: 'process',
         status: 'done',
@@ -68,6 +102,24 @@ const INTRO: Record<DocsLang, { question: string; parts: ChatMessagePart[] }> = 
             label: '运行 query_usage：7 天，按密钥分组',
             detail: 'production  1,284,019\nstaging       96,442\nci            12,870',
           },
+          {
+            id: 'check',
+            kind: 'agent',
+            label: '研究员',
+            badge: '子代理',
+            meta: '2 个步骤',
+            children: [
+              { id: 'check-1', kind: 'search', label: '已搜索每周用量报告' },
+              { id: 'check-2', kind: 'toolCall', badge: 'readFile', meta: 'usage-report.md' },
+            ],
+          },
+        ],
+      },
+      {
+        type: 'sources',
+        sources: [
+          { id: 'weekly', title: '每周 API 用量', url: 'https://example.com/reports/weekly-usage' },
+          { id: 'keys', title: 'API 密钥与环境', url: 'https://example.com/docs/api-keys' },
         ],
       },
       {
@@ -78,7 +130,7 @@ const INTRO: Record<DocsLang, { question: string; parts: ChatMessagePart[] }> = 
   },
 }
 
-/** A short finished turn: the steps, then the answer. */
+/** A finished turn: a plan, nested tool steps, citations, then the answer. */
 export function IntroTurn() {
   const turn = INTRO[useDocsLang()]
   return (
