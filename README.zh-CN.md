@@ -18,9 +18,9 @@
 
 ![Obsidian 主题下的 Motet 文档首页：标题“One agent turn, seven kinds of parts.”、安装命令，以及带计划列表的实时演示上半部分](./docs/assets/hero.png)
 
-**九秒钟看完一轮 agent 回合**：问题被输入，计划落地，步骤与嵌套的 agent 步骤依次流入，出现等待审批、产物文件，最后回答以 Markdown 流式到达——每一块都是一个 Motet 组件。
+**九秒钟看完一轮 agent 回合**：问题被输入，计划落地，步骤与嵌套的 agent 步骤依次流入，等待审批的步骤随后结算，产物 diff 出现，最后回答以 Markdown 流式到达并带出代码块——每一块都是一个 Motet 组件。
 
-![文档首页的实时演示播放一轮脚本化 agent 回合：计划列表、过程步骤、产物 diff 与流式文本](./docs/assets/demo.gif)
+![文档首页的实时演示播放一轮脚本化 agent 回合：计划列表、过程步骤、结算后的审批步骤、产物 diff，以及带代码块的 Markdown 回答](./docs/assets/demo.gif)
 
 ## 快速开始
 

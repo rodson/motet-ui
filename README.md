@@ -18,9 +18,9 @@ A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `proc
 
 ![The Motet docs home page in the Obsidian theme: the headline “One agent turn, seven kinds of parts.”, the install command, and the top of a live demo with a plan list](./docs/assets/hero.png)
 
-**See a whole agent turn in nine seconds:** a question is typed, a plan lands, steps and a nested agent step stream in, approval is requested, an artifact appears, and the answer streams in as Markdown: every piece a Motet component.
+**See a whole agent turn in nine seconds:** a question is typed, a plan lands, steps and a nested agent step stream in, an approval step settles, an artifact diff appears, and the answer streams in as Markdown with a code block: every piece a Motet component.
 
-![The live demo on the docs home page playing a scripted agent turn: a plan list, process steps, an artifact diff and streaming text](./docs/assets/demo.gif)
+![The live demo on the docs home page playing a scripted agent turn: a plan list, process steps, an approval step settling, an artifact diff, and a Markdown answer with a code block](./docs/assets/demo.gif)
 
 ## Quick start
 
