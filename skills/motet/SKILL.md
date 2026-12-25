@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is 35 monochrome React components (`ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `DataTable`, `UsageQuotaBar`…) sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
+Motet is 39 monochrome React components (20 foundation, 9 AI, 10 console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable` and `UsageQuotaBar`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -52,7 +52,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of all 57 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of all 61 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
 
 ## AI SDK messages
 
@@ -75,6 +75,8 @@ import { toMotetParts } from 'motet-ui/ai-sdk'
 Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text and interjections stay plain, and `renderText` overrides text parts in both roles (not interjections). Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
 
 Four host-owned capabilities sit around the turn: `ChatMessage` message actions (regenerate, edit, feedback, branches), its error state with retry, `Conversation` (a sticky-scroll `role="log"` container for a host-owned message list), and `ToolApproval` (an approve/deny card returned from `renderStepDetail` for a `waiting` step). Write the decision back to your own state.
+
+Four foundation primitives complete the kit: `Checkbox` (a checked or mixed choice, state owned by the host), `DropdownMenu` (a portalled `role="menu"` of host-supplied actions, with focus and keyboard behaviour), `Skeleton` (a decorative loading placeholder for text, rectangles and circles) and `Avatar` (monochrome initials or a host icon, never an `<img>` or a URL). All four are exported from `motet-ui/foundation` (and the root entry).
 
 ## Where to look up props
 

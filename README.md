@@ -80,7 +80,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 35 components</strong> — 16 foundation, 9 AI, 10 console</summary>
+<summary><strong>All 39 components</strong> — 20 foundation, 9 AI, 10 console</summary>
 
 ### Foundation
 
@@ -100,6 +100,10 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`BrandGlyph`](https://rodson.github.io/motet-ui/en/docs/components/foundation/brand-glyph/): an orbital glyph you can pass as a chat message avatar.
 - [`MotetMark`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-mark/): the Motet logo, drawn in the current colour.
 - [`MotetProvider`](https://rodson.github.io/motet-ui/en/docs/components/foundation/motet-provider/): the root that applies Motet's styles and a theme to everything inside it.
+- [`Checkbox`](https://rodson.github.io/motet-ui/en/docs/components/foundation/checkbox/): a checked or mixed choice with an optional label and description; the host owns the state.
+- [`DropdownMenu`](https://rodson.github.io/motet-ui/en/docs/components/foundation/dropdown-menu/): a trigger and a portalled menu of host-supplied actions, with focus and keyboard behaviour built in.
+- [`Skeleton`](https://rodson.github.io/motet-ui/en/docs/components/foundation/skeleton/): a decorative loading placeholder for text rows, rectangles and circles.
+- [`Avatar`](https://rodson.github.io/motet-ui/en/docs/components/foundation/avatar/): monochrome initials or a host icon in a small circle, with no image loading.
 
 ### AI
 

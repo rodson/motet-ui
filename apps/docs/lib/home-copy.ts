@@ -61,6 +61,10 @@ const FOUNDATION = [
   'ApiKeyInput',
   'Badge',
   'Kbd',
+  'Checkbox',
+  'DropdownMenu',
+  'Skeleton',
+  'Avatar',
 ]
 const AI = [
   'ChatMessage',

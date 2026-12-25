@@ -80,7 +80,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 35 个组件</strong> —— 基础 16 个、AI 9 个、控制台 10 个</summary>
+<summary><strong>全部 39 个组件</strong> —— 基础 20 个、AI 9 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -100,6 +100,10 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`BrandGlyph`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/brand-glyph/)：可作为聊天消息头像传入的轨道图形。
 - [`MotetMark`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-mark/)：Motet 的标志，使用当前文字颜色绘制。
 - [`MotetProvider`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/motet-provider/)：根元素，为其内部的一切应用 Motet 的样式与主题。
+- [`Checkbox`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/checkbox/)：可带标签与说明文字的勾选／混合状态选择；状态由宿主持有。
+- [`DropdownMenu`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/dropdown-menu/)：触发器与 portal 菜单，动作由宿主提供，焦点与键盘行为由组件负责。
+- [`Skeleton`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/skeleton/)：文本行、矩形与圆形的装饰性加载占位。
+- [`Avatar`](https://rodson.github.io/motet-ui/zh/docs/components/foundation/avatar/)：单色小圆中显示姓名缩写或宿主图标，不加载任何图片。
 
 ### AI
 
