@@ -193,7 +193,7 @@ npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 | --------------------- | ----------------------------------------------------------------- |
 | `motet-ui`            | 下面的全部内容，外加 `cn`、`useControllableState`、`useStickyScroll`           |
 | `motet-ui/foundation` | Button、Input、Tabs、Tooltip、Toast、MotetProvider 等基础组件      |
-| `motet-ui/ai`         | ChatMessage、ModelSelector、ProcessTimeline、PromptComposer、PromptStarterGrid、CodeBlock |
+| `motet-ui/ai`         | ChatMessage、ModelSelector、ProcessTimeline、PromptComposer、PromptStarterGrid、CodeBlock、FilePreviewPane |
 | `motet-ui/ai-sdk`     | 可选的 AI SDK 适配入口：`toMotetParts`（需安装 `ai`）              |
 | `motet-ui/console`    | DataTable、Modal、Select、MetricCard 等控制台组件                  |
 | `motet-ui/styles.css` | 样式表，所有入口共用                                              |
@@ -209,5 +209,5 @@ import { DataTable } from 'motet-ui/console'
 
 <Cards>
   <Card title="主题" href="/zh/docs/theming/" description="Obsidian 与 Paper、背后的设计令牌，以及安全的覆盖方式。" />
-  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="渲染 useChat 的消息，以及背后的推理与工具步骤。" />
+  <Card title="AI SDK" href="/zh/docs/ai-sdk/" description="把 useChat 消息映射成七种片段，包含背后的推理与工具步骤。" />
 </Cards>

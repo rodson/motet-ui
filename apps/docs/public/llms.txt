@@ -1,23 +1,23 @@
 # Motet
 
-> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry. Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer). Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed, user text stays plain, and `renderText` overrides both; no syntax highlighter is bundled. Both halves share one set of `--mt-*` tokens.
+> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry. Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer). Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed, user text stays plain, and `renderText` overrides both; no syntax highlighter is bundled. Both halves — 33 monochrome components (16 foundation, 7 AI, 10 console) — share one set of `--mt-*` tokens. `ChatMessage` draws one turn from seven kinds of typed parts — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with `agent` steps nested under `ProcessStep.children`, `waiting` as a step status, and steering as an `interjection`.
 
 Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
 
 ## English docs
 
-- [Introduction](https://rodson.github.io/motet-ui/en/docs/): what ships in the three component groups and the two install routes.
+- [Introduction](https://rodson.github.io/motet-ui/en/docs/): 33 components in three groups (16 foundation, 7 AI, 10 console) and the two install routes.
 - [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): npm package setup, registry setup, the `@motet` registry namespace, SSR and sub-path imports.
 - [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/): scope, boundaries, trade-offs and when Motet is the wrong choice.
-- [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage` text, process, plan, artifact, interjection, file and sources parts, with tool, skill and nested `agent` steps in one `ProcessTimeline`.
+- [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage`'s seven part kinds — text, process, plan, artifact, interjection, file and sources — with tool, skill and nested `agent` steps in one `ProcessTimeline`.
 - [Theming](https://rodson.github.io/motet-ui/en/docs/theming/): Obsidian and Paper, the `--mt-*` tokens, and cascade-safe overrides.
 
 ## 中文文档
 
-- [简介](https://rodson.github.io/motet-ui/zh/docs/): 三组组件与两种安装方式。
+- [简介](https://rodson.github.io/motet-ui/zh/docs/): 三组共 33 个组件（基础 16、AI 7、控制台 10）与两种安装方式。
 - [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/): npm 包与 registry 配置、`@motet` 注册表命名空间、服务端渲染和子路径导入。
 - [为什么选择 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/): 定位、边界与取舍，以及不适用场景。
-- [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的文本、过程、计划、产物、插话、文件与来源 part，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
+- [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的七种片段——文本、过程、计划、产物、插话、文件与来源，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
 - [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
 
 ## Registry and packages
