@@ -1,0 +1,214 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { axe } from 'vitest-axe'
+import { describe, expect, it, vi } from 'vitest'
+import type { ToolApprovalLabels as ExportedToolApprovalLabels } from '@/ai'
+import { ToolApproval } from '@/components/ai/tool-approval'
+
+const ARGS_SLOT = '[data-slot="tool-approval-args"]'
+
+describe('ToolApproval', () => {
+  it('shows approve and deny only while pending and calls their callbacks', async () => {
+    const user = userEvent.setup()
+    const onApprove = vi.fn()
+    const onDeny = vi.fn()
+    const { container, rerender } = render(
+      <ToolApproval
+        title="Run shell command"
+        description="Runs npm test in the workspace"
+        className="extra"
+        data-x="1"
+        aria-label="Approval for shell command"
+        onApprove={onApprove}
+        onDeny={onDeny}
+      />,
+    )
+
+    const root = container.firstElementChild as HTMLElement
+    expect(root).toHaveAttribute('data-slot', 'tool-approval')
+    expect(root).toHaveAttribute('data-status', 'pending')
+    expect(root).toHaveClass('extra')
+    expect(root).toHaveAttribute('data-x', '1')
+    expect(root).toHaveAttribute('aria-label', 'Approval for shell command')
+    // `title` is the tool name text, not the HTML title attribute.
+    expect(root).not.toHaveAttribute('title')
+    expect(screen.getByText('Run shell command')).toBeInTheDocument()
+    expect(screen.getByText('Runs npm test in the workspace')).toBeInTheDocument()
+
+    const approve = screen.getByRole('button', { name: 'Approve' })
+    const deny = screen.getByRole('button', { name: 'Deny' })
+    for (const button of [approve, deny]) {
+      expect(button).toHaveAttribute('type', 'button')
+      expect(button).toHaveAttribute('aria-label')
+      expect(button.className).toContain('focus-visible:ring-2')
+    }
+    await user.click(approve)
+    await user.click(deny)
+    expect(onApprove).toHaveBeenCalledTimes(1)
+    expect(onDeny).toHaveBeenCalledTimes(1)
+    // The host owns the decision: callbacks do not change the local status.
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+
+    rerender(
+      <ToolApproval
+        title="Run shell command"
+        status="approved"
+        onApprove={onApprove}
+        onDeny={onDeny}
+      />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('renders approved/denied status without clickable buttons', () => {
+    const onApprove = vi.fn()
+    const onDeny = vi.fn()
+    const { container, rerender } = render(
+      <ToolApproval title="Delete file" status="approved" onApprove={onApprove} onDeny={onDeny} />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Delete file')).toBeInTheDocument()
+    expect(screen.getByText('Approved').className).toContain('--mt-status-success')
+    expect(container.firstElementChild).toHaveAttribute('data-status', 'approved')
+
+    rerender(
+      <ToolApproval title="Delete file" status="denied" onApprove={onApprove} onDeny={onDeny} />,
+    )
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Denied').className).toContain('--mt-status-danger')
+    expect(container.firstElementChild).toHaveAttribute('data-status', 'denied')
+    expect(onApprove).not.toHaveBeenCalled()
+    expect(onDeny).not.toHaveBeenCalled()
+  })
+
+  it('renders unknown args safely including URLs and cyclic values', () => {
+    const cyclic: Record<string, unknown> = {
+      url: 'https://example.com/a.png',
+      nested: { n: 42 },
+      big: 10n,
+      fn: () => {},
+      nothing: undefined,
+      sym: Symbol('x'),
+      tag: '<img src=x onerror=alert(1)>',
+    }
+    cyclic.self = cyclic
+    const { container, rerender } = render(<ToolApproval title="Fetch" args={cyclic} />)
+
+    expect(screen.getByText('Arguments')).toBeInTheDocument()
+    const args = container.querySelector(ARGS_SLOT) as HTMLElement
+    expect(args).not.toBeNull()
+    expect(args.tagName).toBe('PRE')
+    expect(args.children).toHaveLength(0)
+    expect(args.textContent).toContain('url')
+    expect(args.textContent).toContain('https://example.com/a.png')
+    expect(args.textContent).toContain('42')
+    expect(args.textContent).toContain('[Circular]')
+    expect(args.textContent).toContain('<img src=x onerror=alert(1)>')
+    // URLs, HTML-like strings and unknown values are plain text, never resources.
+    expect(container.querySelector('img, a, script, iframe, link, [src], [href]')).toBeNull()
+
+    rerender(<ToolApproval title="Fetch" args="plain" />)
+    expect(container.querySelector(ARGS_SLOT)?.textContent).toBe('"plain"')
+    rerender(<ToolApproval title="Fetch" />)
+    expect(container.querySelector(ARGS_SLOT)).toBeNull()
+  })
+
+  it('bounds long or non-serializable args without throwing', () => {
+    const args = {
+      long: 'x'.repeat(10_000),
+      list: Array.from({ length: 100 }, (_, index) => index),
+      map: new Map([['a', 1]]),
+      when: new Date(0),
+      boom: {
+        get bad() {
+          throw new Error('nope')
+        },
+      },
+    }
+    const { container } = render(<ToolApproval title="Fetch" args={args} />)
+    const text = container.querySelector(ARGS_SLOT)?.textContent ?? ''
+    expect(text).not.toBe('')
+    expect(text.length).toBeLessThanOrEqual(2048)
+    expect(text).toContain('…')
+    expect(container.querySelector('[src], [href]')).toBeNull()
+    expect(container.querySelector(ARGS_SLOT)?.children).toHaveLength(0)
+  })
+
+  it('localizes labels', () => {
+    const labels: ExportedToolApprovalLabels = {
+      approve: '批准',
+      deny: '拒绝',
+      approved: '已批准',
+      denied: '已拒绝',
+      arguments: '参数',
+    }
+    const { rerender } = render(
+      <ToolApproval
+        title="删除文件"
+        args={{ path: '/tmp/a' }}
+        labels={labels}
+        onApprove={() => {}}
+        onDeny={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: '批准' })).toHaveTextContent('批准')
+    expect(screen.getByRole('button', { name: '拒绝' })).toHaveTextContent('拒绝')
+    expect(screen.getByText('参数')).toBeInTheDocument()
+    expect(screen.queryByText('Arguments')).toBeNull()
+
+    rerender(<ToolApproval title="删除文件" status="approved" labels={labels} />)
+    expect(screen.getByText('已批准')).toBeInTheDocument()
+    expect(screen.queryByText('Approved')).toBeNull()
+    rerender(<ToolApproval title="删除文件" status="denied" labels={labels} />)
+    expect(screen.getByText('已拒绝')).toBeInTheDocument()
+
+    // Non-string ReactNode labels stay visible; aria-label needs a readable string.
+    rerender(
+      <ToolApproval
+        title="删除文件"
+        args={{ path: '/tmp/a' }}
+        labels={{ approve: <span>允许</span> }}
+        onApprove={() => {}}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'Approve' })).toHaveTextContent('允许')
+    expect(screen.getByText('Arguments')).toBeInTheDocument()
+  })
+
+  it('keeps pending buttons visible but disabled without callbacks', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<ToolApproval title="Run shell command" />)
+    const approve = screen.getByRole('button', { name: 'Approve' })
+    const deny = screen.getByRole('button', { name: 'Deny' })
+    expect(approve).toBeDisabled()
+    expect(deny).toBeDisabled()
+    await user.click(approve)
+    await user.click(deny)
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+
+    rerender(<ToolApproval title="Run shell command" onApprove={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled()
+  })
+
+  it('has no a11y violations', async () => {
+    const { container, rerender } = render(
+      <div className="motet">
+        <ToolApproval
+          title="Run shell command"
+          description="Runs npm test"
+          args={{ command: 'npm test' }}
+          onApprove={() => {}}
+          onDeny={() => {}}
+        />
+      </div>,
+    )
+    expect(await axe(container)).toHaveNoViolations()
+    rerender(
+      <div className="motet">
+        <ToolApproval title="Run shell command" status="denied" args={{ command: 'npm test' }} />
+      </div>,
+    )
+    expect(await axe(container)).toHaveNoViolations()
+  })
+})
