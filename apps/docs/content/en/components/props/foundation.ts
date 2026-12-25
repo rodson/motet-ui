@@ -17,6 +17,12 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'error', type: 'string', description: 'Error message shown under the field. Marks the field invalid and is announced as its description.' },
     { name: 'leftIcon', type: 'ReactNode', description: 'Icon at the start of the field.' },
   ],
+  Avatar: [
+    { name: 'name', type: 'string', description: 'Display name. Initials come from it and it is the default accessible name.' },
+    { name: 'icon', type: 'ReactNode', description: 'Decorative node shown instead of initials. It takes precedence over the initials from `name`.' },
+    { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: 'Circle size. `md` matches the 28px avatar slot in `ChatMessage`.' },
+    { name: 'label', type: 'string', description: 'Overrides the accessible name. `label ?? name` is literal, so an empty string gives an empty name.' },
+  ],
   Badge: [
     { name: 'variant', type: "'default' | 'solid' | 'outline' | 'success' | 'warning' | 'danger' | 'reasoning'", default: "'default'", description: 'Colour treatment.' },
     { name: 'dot', type: 'boolean', default: 'false', description: 'Shows a status dot before the content.' },
@@ -34,6 +40,25 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'leftIcon', type: 'ReactNode', description: 'Icon before the label.' },
     { name: 'rightIcon', type: 'ReactNode', description: 'Icon after the label. Hidden while loading.' },
     { name: 'shortcut', type: 'string', description: 'Keyboard hint rendered as a `<kbd>` inside the button. Display only; it does not bind the key.' },
+  ],
+  Checkbox: [
+    { name: 'checked', type: 'boolean', description: 'Checked state, for controlled use.' },
+    { name: 'defaultChecked', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
+    { name: 'onCheckedChange', type: '(checked: boolean) => void', description: 'Called with the new state after a click.' },
+    { name: 'indeterminate', type: 'boolean', default: 'false', description: 'Host-owned mixed state: sets `aria-checked="mixed"` and stays mixed until the host stops passing it.' },
+    { name: 'size', type: 'CheckboxSize', default: "'md'", description: 'Mark size. `CheckboxSize` is sm or md.' },
+    { name: 'label', type: 'string', description: 'Visible label; it is the checkbox’s accessible name.' },
+    { name: 'description', type: 'string', description: 'Secondary text under the label, linked through `aria-describedby`.' },
+  ],
+  DropdownMenu: [
+    { name: 'items', type: 'DropdownMenuItem[]', required: true, description: 'The rows, each `{ id, label, shortcut?, icon?, disabled?, tone? }`. `shortcut` is a hint only.' },
+    { name: 'label', type: 'string', description: 'Visible label above the trigger; it also names the trigger and the menu.' },
+    { name: 'trigger', type: 'ReactNode', description: 'Replaces the trigger’s text. The chevron stays.' },
+    { name: 'align', type: "'left' | 'right'", default: "'left'", description: 'Which edge of the trigger the menu lines up with.' },
+    { name: 'onSelect', type: '(id: string) => void', description: 'Called with the chosen id. The host owns the action.' },
+    { name: 'open', type: 'boolean', description: 'Open state, for controlled use.' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false', description: 'Initial open state when uncontrolled.' },
+    { name: 'onOpenChange', type: '(open: boolean) => void', description: 'Called when the menu opens or closes.' },
   ],
   Input: [
     { name: 'label', type: 'string', description: 'Visible label, tied to the field with `htmlFor`.' },
@@ -57,6 +82,12 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultValue', type: 'T', description: 'Initial value when uncontrolled. Defaults to the first option.' },
     { name: 'onChange', type: '(value: T) => void', description: 'Called with the new value when the selection changes.' },
     { name: 'size', type: "'xs' | 'sm' | 'md'", default: "'sm'", description: 'Padding and text size.' },
+  ],
+  Skeleton: [
+    { name: 'variant', type: 'SkeletonVariant', default: "'text'", description: 'Shape. `SkeletonVariant` is text, rect or circle.' },
+    { name: 'lines', type: 'number', default: '1', description: 'Number of text rows. Only the `text` variant draws more than one.' },
+    { name: 'width', type: 'number | string', description: 'Root width. A number becomes px, a string is used as written.' },
+    { name: 'height', type: 'number | string', description: 'Box height. A number becomes px, a string is used as written.' },
   ],
   Slider: [
     { name: 'label', type: 'string', description: 'Accessible name of the range input, also shown as the on-screen label.' },

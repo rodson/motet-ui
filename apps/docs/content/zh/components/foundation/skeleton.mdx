@@ -1,0 +1,44 @@
+---
+title: Skeleton
+description: 文本、矩形与圆形的装饰性加载占位。
+---
+
+import { SkeletonDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Skeleton` 是文本行、矩形与圆形的装饰性加载占位。它复用既有的 `motet-animate-fade-in` 类，没有计时器，也没有网络代码：占位何时出现与消失由宿主决定。
+
+## 预览 [#preview]
+
+<Preview title="圆形、三行文本与矩形">
+  <SkeletonDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Skeleton } from 'motet-ui/foundation'
+
+{loading ? <Skeleton lines={3} /> : <RequestList />}
+
+<Skeleton variant="rect" width={200} height={64} />
+<Skeleton variant="circle" width={36} />
+```
+
+`variant` 决定形状：`text` 绘制一行或多行短条，`rect` 是圆角块，`circle` 是小圆。`lines` 只对 `text` 生效：行数向下取整且至少为 1，最后一行更短。`width` 与 `height` 传数字会转成 px，传字符串则按原样使用（例如 `"50%"` 或 `"1rem"`）。
+
+## 安装 [#install]
+
+<InstallTabs component="Skeleton" />
+
+## 属性 [#props]
+
+`Skeleton` 接受 `<div>` 的属性，转发 ref，并把 `className` 合并到根元素。`style` 会保留，`width` 与 `height` 在其之上应用。`lines` 大于 1 时根元素是一列文本行，`height` 作用于每一行。
+
+<PropsTable props={PROPS.Skeleton} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 根元素始终带有 `aria-hidden="true"`：它只是装饰，没有 role、名称或 live region。需要播报加载状态时，请由宿主自行使用 `aria-busy` 或 live region。
+- 占位使用既有的 `motet-animate-fade-in` 动画与 `--mt-bg-elevated` token；不引入新关键帧、计时器或请求。
+- 加载完成后由宿主渲染真实内容，因此未完成的占位值不会被当作最终结果播报。

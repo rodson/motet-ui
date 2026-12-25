@@ -32,14 +32,18 @@ const LANGS = ['en', 'zh'] as const
 const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
   foundation: [
     'ApiKeyInput',
+    'Avatar',
     'Badge',
     'BrandGlyph',
     'Button',
+    'Checkbox',
+    'DropdownMenu',
     'Input',
     'Kbd',
     'MotetMark',
     'MotetProvider',
     'SegmentedControl',
+    'Skeleton',
     'Slider',
     'Switch',
     'SurfaceCard',
@@ -114,7 +118,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(35)
+    expect(COMPONENT_PAGES).toHaveLength(39)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 

@@ -1,0 +1,45 @@
+---
+title: Avatar
+description: Monochrome initials or a host icon in a small circle.
+---
+
+import { AvatarDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Avatar` shows initials derived from `name`, or a host-supplied `icon`, inside a monochrome circle. It never renders an `<img>` and has no URL prop: no image is loaded, cached or fetched, and no identity is inferred.
+
+## Preview [#preview]
+
+<Preview title="Initials, icon and label override">
+  <AvatarDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Avatar } from 'motet-ui/foundation'
+
+<Avatar name="Ada Lovelace" />
+<Avatar name="Grace Hopper" size="lg" label="Grace Hopper" />
+<Avatar icon={<Bot className="h-4 w-4" />} label="Assistant" />
+```
+
+Initials are the first character of up to two words of `name`, uppercased, so the label never outgrows the circle. `icon` takes precedence over initials. `label` overrides the accessible name; `label ?? name` is literal, so an empty string gives an empty name — pass a real name instead.
+
+Sizes are `sm`, `md` and `lg`; `md` matches the 28px avatar slot in `ChatMessage`. `children` are rendered after the initials or icon inside the circle. `className` is merged onto the root and `ref` is forwarded to it.
+
+## Install [#install]
+
+<InstallTabs component="Avatar" />
+
+## Props [#props]
+
+`Avatar` accepts the attributes of a `<div>`, forwards its ref and merges `className` onto the root circle. It has no `src` or URL prop.
+
+<PropsTable props={PROPS.Avatar} id="props" />
+
+## Accessibility [#accessibility]
+
+- With `name` or `label`, the root is `role="img"` with `aria-label={label ?? name}`. An icon-only avatar with neither is `aria-hidden="true"` and decorative; give it a `label` if it should be announced.
+- The initials or `icon` are wrapped in an `aria-hidden` span, so the accessible name is read once.
+- There is no visible caption and no `<img>`; children supplied by the host are responsible for their own names and semantics.

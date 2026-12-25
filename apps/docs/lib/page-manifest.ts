@@ -41,16 +41,20 @@ function page<const Name extends string>(
 }
 
 export const COMPONENT_PAGES = [
-  // Foundation (16)
+  // Foundation (20)
   page('ApiKeyInput', 'foundation'),
+  page('Avatar', 'foundation'),
   page('Badge', 'foundation'),
   page('BrandGlyph', 'foundation'),
   page('Button', 'foundation'),
+  page('Checkbox', 'foundation'),
+  page('DropdownMenu', 'foundation'),
   page('Input', 'foundation'),
   page('Kbd', 'foundation'),
   page('MotetMark', 'foundation'),
   page('MotetProvider', 'foundation', 'provider'),
   page('SegmentedControl', 'foundation'),
+  page('Skeleton', 'foundation'),
   page('Slider', 'foundation'),
   page('Switch', 'foundation'),
   page('SurfaceCard', 'foundation'),

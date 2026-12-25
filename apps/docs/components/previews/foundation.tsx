@@ -9,17 +9,21 @@
  * do not.
  */
 
-import { Bell, Search, Settings } from 'lucide-react'
+import { Bell, Bot, Copy, Pencil, Search, Settings, Trash2, User } from 'lucide-react'
 import {
   ApiKeyInput,
+  Avatar,
   Badge,
   BrandGlyph,
   Button,
+  Checkbox,
+  DropdownMenu,
   Input,
   Kbd,
   MotetMark,
   MotetProvider,
   SegmentedControl,
+  Skeleton,
   Slider,
   SurfaceCard,
   Switch,
@@ -27,6 +31,7 @@ import {
   Toast,
   Tooltip,
   Typography,
+  type DropdownMenuItem,
 } from 'motet-ui'
 import { useEffect, useState } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
@@ -73,6 +78,38 @@ export function ApiKeyInputReadOnly() {
   return (
     <div className={col}>
       <ApiKeyInput value={SAMPLE_KEY} />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Avatar                                                                    */
+/* ------------------------------------------------------------------------ */
+
+export function AvatarDemo() {
+  const lang = useDocsLang()
+  const t = useText({
+    en: { caption: 'Initials, a host icon and a named icon', assistant: 'Assistant', bot: 'Bot' },
+    zh: { caption: '缩写、宿主图标与带名称的图标', assistant: '助手', bot: '机器人' },
+  })
+  // English keeps the name as the accessible label; Chinese overrides it.
+  const named = lang === 'zh' ? { ada: '阿达·洛芙莱斯', grace: '格蕾丝·霍珀', bot: t.bot } : undefined
+  const userIcon = <User className="h-4 w-4" aria-hidden="true" />
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className={row}>
+        <Avatar name="Ada Lovelace" size="sm" label={named?.ada} />
+        <Avatar name="Grace Hopper" label={named?.grace} />
+        <Avatar
+          name="Rodson Luo"
+          size="lg"
+          icon={<Bot className="h-4 w-4" aria-hidden="true" />}
+          label={named?.bot}
+        />
+        <Avatar icon={userIcon} label={t.assistant} />
+        <Avatar icon={userIcon} />
+      </div>
+      <Typography variant="caption">{t.caption}</Typography>
     </div>
   )
 }
@@ -204,6 +241,115 @@ export function ButtonSlots() {
       <Button loading={loading} onClick={() => setLoading(true)}>
         {loading ? t.saving : t.save}
       </Button>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Checkbox                                                                  */
+/* ------------------------------------------------------------------------ */
+
+export function CheckboxDemo() {
+  const t = useText({
+    en: {
+      controlled: 'Archive logs',
+      desc: 'Keep the last 30 days of requests.',
+      uncontrolled: 'Email me about failures',
+      mixed: 'Select all',
+      mixedDesc: 'The host clears the mixed state.',
+      state: (on: boolean) => (on ? 'Checked' : 'Unchecked'),
+    },
+    zh: {
+      controlled: '归档日志',
+      desc: '保留最近 30 天的请求。',
+      uncontrolled: '失败时给我发邮件',
+      mixed: '全选',
+      mixedDesc: '混合状态由宿主清除。',
+      state: (on: boolean) => (on ? '已勾选' : '未勾选'),
+    },
+  })
+  const [checked, setChecked] = useState(false)
+  const [mixed, setMixed] = useState(true)
+  return (
+    <div className={col}>
+      <Checkbox
+        label={t.controlled}
+        description={t.desc}
+        checked={checked}
+        onCheckedChange={setChecked}
+      />
+      <Checkbox label={t.uncontrolled} defaultChecked />
+      <Checkbox
+        label={t.mixed}
+        description={t.mixedDesc}
+        checked={false}
+        indeterminate={mixed}
+        onCheckedChange={() => setMixed(false)}
+      />
+      <Typography variant="caption" aria-live="polite">
+        {t.state(checked)}
+      </Typography>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* DropdownMenu                                                              */
+/* ------------------------------------------------------------------------ */
+
+export function DropdownMenuDemo() {
+  const t = useText({
+    en: {
+      label: 'Actions',
+      rename: 'Rename',
+      duplicate: 'Duplicate',
+      archive: 'Archive (soon)',
+      del: 'Delete',
+      idle: 'Nothing chosen yet.',
+      picked: (id: string) => `Selected: ${id}`,
+      hint: 'Arrow keys, Home / End, Enter, Escape.',
+    },
+    zh: {
+      label: '操作',
+      rename: '重命名',
+      duplicate: '创建副本',
+      archive: '归档（即将支持）',
+      del: '删除',
+      idle: '尚未选择。',
+      picked: (id: string) => `已选择：${id}`,
+      hint: '方向键、Home / End、Enter、Escape。',
+    },
+  })
+  const [selected, setSelected] = useState<string | null>(null)
+  const items: DropdownMenuItem[] = [
+    {
+      id: 'rename',
+      label: t.rename,
+      shortcut: '⌘R',
+      icon: <Pencil className="h-3.5 w-3.5" aria-hidden="true" />,
+    },
+    {
+      id: 'duplicate',
+      label: t.duplicate,
+      shortcut: '⌘D',
+      icon: <Copy className="h-3.5 w-3.5" aria-hidden="true" />,
+    },
+    { id: 'archive', label: t.archive, disabled: true },
+    {
+      id: 'delete',
+      label: t.del,
+      tone: 'danger',
+      shortcut: '⌫',
+      icon: <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />,
+    },
+  ]
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <DropdownMenu items={items} label={t.label} onSelect={setSelected} />
+      <Typography variant="caption" aria-live="polite">
+        {selected ? t.picked(selected) : t.idle}
+      </Typography>
+      <Typography variant="caption">{t.hint}</Typography>
     </div>
   )
 }
@@ -365,6 +511,52 @@ export function SegmentedSizes() {
           ]}
         />
       ))}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Skeleton                                                                  */
+/* ------------------------------------------------------------------------ */
+
+export function SkeletonDemo() {
+  const t = useText({
+    en: {
+      reload: 'Reload',
+      ready: 'Request list ready.',
+      hint: 'The host decides when the placeholder appears and disappears.',
+    },
+    zh: {
+      reload: '重新加载',
+      ready: '请求列表已就绪。',
+      hint: '占位何时出现与消失由宿主决定。',
+    },
+  })
+  const [loading, setLoading] = useState(true)
+  useEffect(() => {
+    if (!loading) return
+    const id = setTimeout(() => setLoading(false), 2400)
+    return () => clearTimeout(id)
+  }, [loading])
+  return (
+    <div className={col}>
+      {loading ? (
+        <div className="flex flex-col gap-3">
+          <Skeleton variant="circle" width={36} height={36} />
+          <Skeleton lines={3} />
+          <Skeleton variant="rect" height={64} />
+        </div>
+      ) : (
+        <Typography variant="caption" aria-live="polite">
+          {t.ready}
+        </Typography>
+      )}
+      <div className="flex items-center justify-between gap-3">
+        <Button size="sm" variant="outline" onClick={() => setLoading(true)}>
+          {t.reload}
+        </Button>
+        <Typography variant="caption">{t.hint}</Typography>
+      </div>
     </div>
   )
 }

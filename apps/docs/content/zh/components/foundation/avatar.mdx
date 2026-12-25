@@ -1,0 +1,45 @@
+---
+title: Avatar
+description: 单色小圆中的缩写或宿主图标。
+---
+
+import { AvatarDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Avatar` 在单色圆形里显示由 `name` 生成的缩写，或宿主传入的 `icon`。它不渲染 `<img>`，也没有 URL 属性：不加载、缓存或抓取任何图片，也不推断身份。
+
+## 预览 [#preview]
+
+<Preview title="缩写、图标与 label 覆盖">
+  <AvatarDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Avatar } from 'motet-ui/foundation'
+
+<Avatar name="Ada Lovelace" />
+<Avatar name="Grace Hopper" size="lg" label="Grace Hopper" />
+<Avatar icon={<Bot className="h-4 w-4" />} label="Assistant" />
+```
+
+缩写取 `name` 中最多两个词的首字符并转为大写，因此不会撑破圆形。`icon` 优先于缩写。`label` 覆盖无障碍名称；`label ?? name` 是字面取值，所以空字符串会得到空名称——请传入真实名称。
+
+尺寸有 `sm`、`md` 与 `lg`；`md` 与 `ChatMessage` 中 28px 的头像槽位一致。`children` 会渲染在圆形内部的缩写或图标之后。`className` 合并到根元素，ref 也转发到根元素。
+
+## 安装 [#install]
+
+<InstallTabs component="Avatar" />
+
+## 属性 [#props]
+
+`Avatar` 接受 `<div>` 的属性，转发 ref，并把 `className` 合并到根圆形。它没有 `src` 或 URL 属性。
+
+<PropsTable props={PROPS.Avatar} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 有 `name` 或 `label` 时，根元素是带 `aria-label={label ?? name}` 的 `role="img"`。两者都没有、只有图标时，根元素带 `aria-hidden="true"`，仅作装饰；若需要被朗读，请传入 `label`。
+- 缩写或 `icon` 包在带 `aria-hidden` 的 span 内，无障碍名称只会被朗读一次。
+- 没有可见的说明文字，也没有 `<img>`；宿主传入的 children 需自行负责名称与语义。

@@ -1,0 +1,50 @@
+---
+title: DropdownMenu
+description: A trigger and a portalled menu of host-supplied actions.
+---
+
+import { DropdownMenuDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`DropdownMenu` shows a list of host-supplied actions in a portalled `role="menu"` panel. The component owns opening, positioning, focus and keyboard behaviour; the host owns the items and what a choice does.
+
+## Preview [#preview]
+
+<Preview title="Keyboard-driven menu">
+  <DropdownMenuDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { DropdownMenu, type DropdownMenuItem } from 'motet-ui/foundation'
+
+const items: DropdownMenuItem[] = [
+  { id: 'rename', label: 'Rename', shortcut: '⌘R' },
+  { id: 'duplicate', label: 'Duplicate', disabled: true },
+  { id: 'delete', label: 'Delete', tone: 'danger' },
+]
+
+<DropdownMenu items={items} label="Actions" onSelect={(id) => runAction(id)} />
+```
+
+Each item has an `id`, a `label`, and optionally an `icon`, a `shortcut`, `disabled` and a `tone` of `'default' | 'danger'`. `shortcut` is a display hint rendered with `Kbd`; binding the key belongs to the host. Disabled rows are shown but are not selectable and are skipped by keyboard navigation.
+
+`onSelect` reports the chosen `id` and closes the menu, restoring focus to the trigger. The component performs no action and makes no request: the host owns the action. Use `open` and `onOpenChange` for controlled use, or `defaultOpen` to open it initially. `align` picks the trigger edge the panel lines up with; `label` names the trigger and the menu, and `trigger` replaces the trigger's text while keeping the chevron.
+
+## Install [#install]
+
+<InstallTabs component="DropdownMenu" />
+
+## Props [#props]
+
+`DropdownMenu` accepts the attributes of a `<div>` except `onSelect`, forwards its ref and merges `className` onto the root wrapper. The trigger is a button.
+
+<PropsTable props={PROPS.DropdownMenu} id="props" />
+
+## Accessibility [#accessibility]
+
+- The trigger is a button with `aria-haspopup="menu"`, `aria-expanded` and `aria-controls` while open. Its name comes from `label` through `aria-labelledby`; without a `label`, the trigger and the menu are both named "Menu".
+- The portalled `role="menu"` container takes focus on mount with `tabIndex={-1}` and points at the active `role="menuitem"` through `aria-activedescendant`. There is no roving tabindex; the focus stays on the container.
+- Arrow keys wrap over enabled rows, Home and End jump to the first and last enabled row, Enter or Space chooses the active id, Escape and an outside click close the menu and restore trigger focus, and Tab closes it. Disabled rows carry `aria-disabled`.
+- `shortcut` hints and `icon` nodes are decorative; the row's `label` is what a reader chooses.

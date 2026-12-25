@@ -1,0 +1,46 @@
+---
+title: Checkbox
+description: A checked or mixed choice with an optional label and description.
+---
+
+import { CheckboxDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Checkbox` is a `<button role="checkbox">` for choices that are either checked or mixed. It never renders a native `<input>` and has no form value: the host owns the state. The whole row, label and description included, is the click target.
+
+## Preview [#preview]
+
+<Preview title="Controlled, uncontrolled and mixed">
+  <CheckboxDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Checkbox } from 'motet-ui/foundation'
+
+<Checkbox label="Archive logs" checked={on} onCheckedChange={setOn} />
+<Checkbox label="Email me about failures" defaultChecked />
+<Checkbox label="Select all" indeterminate={mixed} onCheckedChange={() => setMixed(false)} />
+```
+
+Pass `checked` to control it or `defaultChecked` to leave it uncontrolled. It calls `onCheckedChange` with the new state. To veto a change, call `event.preventDefault()` in your own `onClick`.
+
+`indeterminate` is host-owned and persistent. While it is true the checkbox is `aria-checked="mixed"` and draws a minus; a click reports `onCheckedChange(true)` but does not clear the mixed state. The host stops passing `indeterminate` on the next render to return to checked or unchecked, as the third row of the preview shows. There is no form submission and no hidden field.
+
+## Install [#install]
+
+<InstallTabs component="Checkbox" />
+
+## Props [#props]
+
+`Checkbox` is a `<button>` and accepts its attributes, except `role`, `onChange` and `defaultChecked`. `type` defaults to `"button"`. `className` is merged onto the button, and `ref` is forwarded to it. `CheckboxSize` is `'sm' | 'md'`.
+
+<PropsTable props={PROPS.Checkbox} id="props" />
+
+## Accessibility [#accessibility]
+
+- It is a `<button role="checkbox">` with `aria-checked`, set to `"mixed"` while `indeterminate` is passed. Space and Enter toggle it, and it shows a visible focus ring.
+- `label` is its accessible name; `description` is linked through `aria-describedby`. With no `label`, pass `aria-label` or `aria-labelledby` (both are forwarded).
+- `disabled` sets the native attribute and removes it from the tab order.
+- The box and the mark are `aria-hidden`; state is conveyed by `aria-checked`, not by colour alone.

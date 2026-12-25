@@ -1,0 +1,46 @@
+---
+title: Checkbox
+description: 可带标签与说明文字的勾选／混合状态复选框。
+---
+
+import { CheckboxDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Checkbox` 是 `<button role="checkbox">`，用于勾选或混合状态的选择。它不渲染原生 `<input>`，也没有表单值：状态由宿主持有。整行（包括标签与说明）都是点击区域。
+
+## 预览 [#preview]
+
+<Preview title="受控、非受控与混合状态">
+  <CheckboxDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { Checkbox } from 'motet-ui/foundation'
+
+<Checkbox label="Archive logs" checked={on} onCheckedChange={setOn} />
+<Checkbox label="Email me about failures" defaultChecked />
+<Checkbox label="Select all" indeterminate={mixed} onCheckedChange={() => setMixed(false)} />
+```
+
+传入 `checked` 即为受控，传入 `defaultChecked` 则为非受控。点击后以新状态调用 `onCheckedChange`。如需阻止某次切换，在你自己的 `onClick` 中调用 `event.preventDefault()`。
+
+`indeterminate` 由宿主持有且会持续。为 true 时复选框是 `aria-checked="mixed"` 并显示减号；点击会上报 `onCheckedChange(true)`，但不会自行清除混合状态。宿主在下一次渲染中不再传入 `indeterminate`，才会回到勾选／未勾选状态，预览的第三行就是如此。它不参与表单提交，也没有隐藏字段。
+
+## 安装 [#install]
+
+<InstallTabs component="Checkbox" />
+
+## 属性 [#props]
+
+`Checkbox` 是一个 `<button>`，接受它的属性，但不包括 `role`、`onChange` 和 `defaultChecked`。`type` 默认为 `"button"`。`className` 合并到按钮上，ref 也转发到按钮。`CheckboxSize` 取 `'sm' | 'md'`。
+
+<PropsTable props={PROPS.Checkbox} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 它是带 `aria-checked` 的 `<button role="checkbox">`；传入 `indeterminate` 时该值为 `"mixed"`。空格键与 Enter 可切换，并有可见的焦点环。
+- `label` 是它的无障碍名称，`description` 通过 `aria-describedby` 关联。没有 `label` 时请传入 `aria-label` 或 `aria-labelledby`（两者都会转发）。
+- `disabled` 会设置原生属性，并使其离开 Tab 顺序。
+- 方框与勾选标记带有 `aria-hidden`；状态由 `aria-checked` 传达，而不是仅靠颜色。

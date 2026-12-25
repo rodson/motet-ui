@@ -1,0 +1,50 @@
+---
+title: DropdownMenu
+description: 由宿主持有动作的触发器与 portal 菜单。
+---
+
+import { DropdownMenuDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`DropdownMenu` 在 portal 中的 `role="menu"` 面板里展示宿主提供的动作列表。组件负责展开、定位、焦点与键盘行为；菜单项以及选中后做什么都由宿主决定。
+
+## 预览 [#preview]
+
+<Preview title="键盘操作的菜单">
+  <DropdownMenuDemo />
+</Preview>
+
+## 用法 [#usage]
+
+```tsx
+import { DropdownMenu, type DropdownMenuItem } from 'motet-ui/foundation'
+
+const items: DropdownMenuItem[] = [
+  { id: 'rename', label: 'Rename', shortcut: '⌘R' },
+  { id: 'duplicate', label: 'Duplicate', disabled: true },
+  { id: 'delete', label: 'Delete', tone: 'danger' },
+]
+
+<DropdownMenu items={items} label="Actions" onSelect={(id) => runAction(id)} />
+```
+
+每一项都有 `id`、`label`，还可选 `icon`、`shortcut`、`disabled` 与取 `'default' | 'danger'` 的 `tone`。`shortcut` 只是以 `Kbd` 显示的提示，绑定按键由宿主负责。禁用项仍会显示，但不可选，键盘移动也会跳过它们。
+
+`onSelect` 上报选中的 `id`，随后关闭菜单并把焦点还给触发器。组件不执行动作、不发请求：动作属于宿主。用 `open` 与 `onOpenChange` 走受控模式，或用 `defaultOpen` 让它初始展开。`align` 决定面板与触发器哪一侧对齐；`label` 为触发器和菜单命名，`trigger` 可替换触发器文字，箭头仍保留。
+
+## 安装 [#install]
+
+<InstallTabs component="DropdownMenu" />
+
+## 属性 [#props]
+
+`DropdownMenu` 接受 `<div>` 的属性（`onSelect` 除外），转发 ref，并把 `className` 合并到根包裹元素。触发器是一个按钮。
+
+<PropsTable props={PROPS.DropdownMenu} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 触发器是带 `aria-haspopup="menu"`、`aria-expanded` 的按钮，展开时还有 `aria-controls`。名称由 `label` 通过 `aria-labelledby` 提供；没有 `label` 时，触发器与菜单的名称都是 "Menu"。
+- portal 中的 `role="menu"` 容器挂载时以 `tabIndex={-1}` 获得焦点，并通过 `aria-activedescendant` 指向当前活动的 `role="menuitem"`。没有 roving tabindex，焦点始终留在容器上。
+- 方向键在未禁用项之间循环，Home / End 跳到首个／最后一个可用项，Enter 或空格选中当前活动的 id，Escape 与外部点击会关闭菜单并把焦点还给触发器，Tab 则关闭菜单。禁用项带有 `aria-disabled`。
+- `shortcut` 提示与 `icon` 节点都是装饰，读者选择的是菜单项的 `label`。

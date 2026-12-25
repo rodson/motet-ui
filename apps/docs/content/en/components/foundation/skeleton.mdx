@@ -1,0 +1,44 @@
+---
+title: Skeleton
+description: A decorative loading placeholder for text, rectangles and circles.
+---
+
+import { SkeletonDemo } from '@/components/previews/foundation'
+import { PROPS } from '../props/foundation'
+
+`Skeleton` is a decorative loading placeholder for text rows, rectangles and circles. It uses the existing `motet-animate-fade-in` class and has no timers and no network code: the host owns when it appears and disappears.
+
+## Preview [#preview]
+
+<Preview title="Circle, three text rows and a rectangle">
+  <SkeletonDemo />
+</Preview>
+
+## Usage [#usage]
+
+```tsx
+import { Skeleton } from 'motet-ui/foundation'
+
+{loading ? <Skeleton lines={3} /> : <RequestList />}
+
+<Skeleton variant="rect" width={200} height={64} />
+<Skeleton variant="circle" width={36} />
+```
+
+`variant` picks the shape: `text` draws one or more short rows, `rect` a rounded block and `circle` a small disc. `lines` only affects `text`: the count is floored to at least 1 and the last row is shorter. A number for `width` or `height` becomes px, a string is used as written (for example `"50%"` or `"1rem"`).
+
+## Install [#install]
+
+<InstallTabs component="Skeleton" />
+
+## Props [#props]
+
+`Skeleton` accepts the attributes of a `<div>`, forwards its ref and merges `className` onto the root. `style` is kept, with `width` and `height` applied on top. With `lines` above 1 the root is a column of rows and `height` applies to each row.
+
+<PropsTable props={PROPS.Skeleton} id="props" />
+
+## Accessibility [#accessibility]
+
+- The root is always `aria-hidden="true"`: it is decorative, with no role, name or live region. Announce loading with your own `aria-busy` or live region when needed.
+- The placeholder uses the existing `motet-animate-fade-in` animation and `--mt-bg-elevated` token; no new keyframes, timers or requests are involved.
+- The host renders real content in its place once loading is done, so nothing announces an unfinished value as final.

@@ -17,6 +17,12 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'error', type: 'string', description: '显示在输入框下方的错误信息；同时将输入框标记为无效，并作为其描述被朗读。' },
     { name: 'leftIcon', type: 'ReactNode', description: '输入框起始处的图标。' },
   ],
+  Avatar: [
+    { name: 'name', type: 'string', description: '显示名称。缩写由它生成，默认无障碍名称也取自它。' },
+    { name: 'icon', type: 'ReactNode', description: '代替缩写显示的装饰节点，优先于 `name` 生成的缩写。' },
+    { name: 'size', type: "'sm' | 'md' | 'lg'", default: "'md'", description: '圆形尺寸。`md` 与 `ChatMessage` 中 28px 的头像槽位一致。' },
+    { name: 'label', type: 'string', description: '覆盖无障碍名称。`label ?? name` 是字面取值，因此空字符串会得到空名称。' },
+  ],
   Badge: [
     { name: 'variant', type: "'default' | 'solid' | 'outline' | 'success' | 'warning' | 'danger' | 'reasoning'", default: "'default'", description: '配色样式。' },
     { name: 'dot', type: 'boolean', default: 'false', description: '在内容前显示状态圆点。' },
@@ -34,6 +40,25 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'leftIcon', type: 'ReactNode', description: '标签前的图标。' },
     { name: 'rightIcon', type: 'ReactNode', description: '标签后的图标。加载中不显示。' },
     { name: 'shortcut', type: 'string', description: '以 `<kbd>` 形式显示在按钮内的快捷键提示。仅用于展示，不会绑定按键。' },
+  ],
+  Checkbox: [
+    { name: 'checked', type: 'boolean', description: '勾选状态，用于受控模式。' },
+    { name: 'defaultChecked', type: 'boolean', default: 'false', description: '非受控模式下的初始状态。' },
+    { name: 'onCheckedChange', type: '(checked: boolean) => void', description: '点击后以新状态调用。' },
+    { name: 'indeterminate', type: 'boolean', default: 'false', description: '宿主持有的混合状态：设置 `aria-checked="mixed"`，宿主不再传入该属性前会一直保持混合。' },
+    { name: 'size', type: 'CheckboxSize', default: "'md'", description: '勾选标记尺寸。`CheckboxSize` 取 sm 或 md。' },
+    { name: 'label', type: 'string', description: '可见标签，也是复选框的无障碍名称。' },
+    { name: 'description', type: 'string', description: '标签下方的补充说明，通过 `aria-describedby` 关联。' },
+  ],
+  DropdownMenu: [
+    { name: 'items', type: 'DropdownMenuItem[]', required: true, description: '各个菜单项，每项为 `{ id, label, shortcut?, icon?, disabled?, tone? }`。`shortcut` 仅是提示。' },
+    { name: 'label', type: 'string', description: '触发器上方的可见标签，同时作为触发器与菜单的名称。' },
+    { name: 'trigger', type: 'ReactNode', description: '替换触发器的文字，箭头仍然保留。' },
+    { name: 'align', type: "'left' | 'right'", default: "'left'", description: '菜单与触发器哪一侧对齐。' },
+    { name: 'onSelect', type: '(id: string) => void', description: '以选中项的 id 调用，动作由宿主负责。' },
+    { name: 'open', type: 'boolean', description: '展开状态，用于受控模式。' },
+    { name: 'defaultOpen', type: 'boolean', default: 'false', description: '非受控模式下的初始展开状态。' },
+    { name: 'onOpenChange', type: '(open: boolean) => void', description: '菜单展开或收起时调用。' },
   ],
   Input: [
     { name: 'label', type: 'string', description: '可见标签，通过 `htmlFor` 与输入框关联。' },
@@ -57,6 +82,12 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultValue', type: 'T', description: '非受控模式下的初始值，默认为第一项。' },
     { name: 'onChange', type: '(value: T) => void', description: '选择变化时以新值调用。' },
     { name: 'size', type: "'xs' | 'sm' | 'md'", default: "'sm'", description: '内边距与文字大小。' },
+  ],
+  Skeleton: [
+    { name: 'variant', type: 'SkeletonVariant', default: "'text'", description: '形状。`SkeletonVariant` 取 text、rect 或 circle。' },
+    { name: 'lines', type: 'number', default: '1', description: '文本行数。只有 `text` 变体会绘制多于一行。' },
+    { name: 'width', type: 'number | string', description: '根元素宽度。数字会转成 px，字符串按原样使用。' },
+    { name: 'height', type: 'number | string', description: '占位块高度。数字会转成 px，字符串按原样使用。' },
   ],
   Slider: [
     { name: 'label', type: 'string', description: '滑块输入框的无障碍名称，同时作为屏幕上的标签显示。' },
