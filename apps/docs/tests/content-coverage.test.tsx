@@ -343,10 +343,46 @@ describe('Agent runtimes guide', () => {
     expect(page).toContain(lang === 'en' ? 'One process part per turn' : '每轮回合只有一个 process 分段')
   })
 
+  it.each(LANGS)('%s documents the three runtimes with verified APIs', (lang) => {
+    const page = guide(lang)
+    for (const marker of [
+      '[#langgraph]',
+      '[#mastra]',
+      '[#openai-agents]',
+      'streamMode',
+      'toolProgress',
+      'fullStream',
+      'toAISdkStream',
+      'run_item_stream_event',
+      'RunItem',
+      'https://docs.langchain.com/oss/javascript/langgraph/streaming',
+      'https://mastra.ai/docs/agents/streaming',
+      'https://openai.github.io/openai-agents-js/guides/streaming/',
+    ]) {
+      expect(page, `content/${lang}/agent-runtimes.mdx is missing ${marker}`).toContain(marker)
+    }
+  })
+
+  it.each(LANGS)('%s has no deprecated or invented runtime APIs', (lang) => {
+    const page = guide(lang)
+    expect(page).not.toContain('streamEvents')
+    expect(page).not.toContain('streamVNext')
+    expect(page).not.toContain('pnpm add @langchain')
+    expect(page).not.toContain('pnpm add @mastra')
+    expect(page).not.toContain('pnpm add @openai/agents')
+  })
+
   it('en and zh have the same heading id sequence', () => {
     const en = ids(guide('en'))
     expect(en.length, 'en/agent-runtimes.mdx has no heading ids').toBeGreaterThan(0)
     expect(ids(guide('zh'))).toEqual(en)
+  })
+
+  it('the three section ids stay paired', () => {
+    const en = ids(guide('en'))
+    const named = ['langgraph', 'mastra', 'openai-agents']
+    expect(ids(guide('zh'))).toEqual(en)
+    expect(en.filter((id) => named.includes(id))).toEqual(named)
   })
 })
 

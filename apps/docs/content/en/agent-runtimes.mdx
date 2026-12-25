@@ -76,7 +76,46 @@ export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessage
 - Steps with `detail` or `sections` are expandable; if you pass `renderStepDetail`, returning `undefined` keeps the timeline's own body.
 - Motet sends no requests, stores no messages and starts no clock. The reducer, the event loop and the stream are yours.
 
-{/* Insert the named runtime sections and the step-detail recipe here, before Boundaries. */}
+## LangGraph.js [#langgraph]
+
+`graph.stream(inputs, { streamMode })` is the streaming entry. `streamMode` accepts `values`, `updates`, `messages`, `custom`, `tools` or `debug`; using several modes yields `[mode, chunk]` tuples. In `tools` mode `chunk.event` is `on_tool_start`, `on_tool_event`, `on_tool_end` or `on_tool_error`, with `name` / `toolCallId` and `input` / `data` / `output` / `error`. `messages` yields `[token, metadata]`, where `AIMessageChunk.isInstance(token)` and `token.text` / `token.tool_call_chunks` describe the token. React hosts can also read `toolProgress` from `useStream`. See [Streaming](https://docs.langchain.com/oss/javascript/langgraph/streaming).
+
+```ts
+for await (const [mode, chunk] of await graph.stream(inputs, { streamMode: ['messages', 'tools'] })) {
+  if (mode === 'tools' && chunk.event === 'on_tool_start')
+    parts = appendEvent(parts, { type: 'tool-start', id: chunk.toolCallId, name: chunk.name, args: JSON.stringify(chunk.input) })
+}
+```
+
+Fold `on_tool_start` into a `running` step and `on_tool_end` / `on_tool_error` into its result per the [mapping contract](#contract); `values` is an accumulated snapshot, not a new event. `toolProgress` follows the same rows while the run is still going.
+
+## Mastra [#mastra]
+
+`await mastra.getAgent('id').stream(messages)` returns a `MastraModelOutput` whose `fullStream` is a `ReadableStream<ChunkType>`. Read `chunk.type` for `text-delta` (`payload.text`), `tool-call` (`toolCallId` / `toolName` / `args`) and `tool-result` (`result` / `isError`); the official [Streaming](https://mastra.ai/docs/agents/streaming) page describes the chunk union.
+
+```ts
+const output = await mastra.getAgent('id').stream(messages)
+for await (const chunk of output.fullStream) {
+  if (chunk.type === 'text-delta') parts = appendEvent(parts, { type: 'text-delta', text: chunk.payload.text })
+}
+```
+
+Accumulate `text-delta` into the single `text` part, and pair `tool-call` / `tool-result` by `toolCallId` for the tool rows of the [mapping contract](#contract). If a host already has the AI SDK v7 route, `toAISdkStream(..., { from: 'agent', version: 'v7' })` is a version-sensitive bridge to it, so check the installed versions first.
+
+## OpenAI Agents SDK for TypeScript [#openai-agents]
+
+`run(agent, { stream: true })` gives a `StreamedRunResult` you can `for await` over, with `newItems` and `finalOutput` after the stream. A `RunStreamEvent` of `run_item_stream_event` carries `name` (`message_output_created`, `tool_called`, `tool_output`, `tool_approval_requested`) and `item`; `RunItem` is a union discriminated by `type`, where `RunToolCallItem.rawItem` has `callId` / `name` / `arguments` and `RunToolCallOutputItem.rawItem` has `callId` / `output`. See the [Streaming guide](https://openai.github.io/openai-agents-js/guides/streaming/).
+
+```ts
+const result = await run(agent, { stream: true })
+for await (const event of result) {
+  if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
+}
+```
+
+Here `foldRunItem` is your host reducer over `RunItem`. `newItems` is ordered, so append steps in that order; pair tool call and output items by `callId` and turn `tool_approval_requested` into a `waiting` step, as the [mapping contract](#contract) describes.
+
+{/* Insert the step-detail recipe here, before Boundaries. */}
 
 ## Boundaries [#boundaries]
 

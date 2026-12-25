@@ -76,7 +76,46 @@ export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessage
 - 带 `detail` 或 `sections` 的步骤才可展开；传入 `renderStepDetail` 时返回 `undefined`，就保留时间线自带的主体。
 - Motet 不发请求、不保存消息、也不启动计时器。reducer、事件循环与流都由宿主负责。
 
-{/* 在此处插入具名 runtime 章节与步骤主体 recipe，放在「边界」之前。 */}
+## LangGraph.js [#langgraph]
+
+流式入口是 `graph.stream(inputs, { streamMode })`。`streamMode` 可取 `values`、`updates`、`messages`、`custom`、`tools` 或 `debug`；同时使用多个模式时产出 `[mode, chunk]` 元组。`tools` 模式下 `chunk.event` 为 `on_tool_start`、`on_tool_event`、`on_tool_end` 或 `on_tool_error`，并带 `name` / `toolCallId` 与 `input` / `data` / `output` / `error`。`messages` 产出 `[token, metadata]`，其中 `AIMessageChunk.isInstance(token)` 与 `token.text` / `token.tool_call_chunks` 描述该 token。React 宿主还可以从 `useStream` 读取 `toolProgress`。见[流式文档](https://docs.langchain.com/oss/javascript/langgraph/streaming)。
+
+```ts
+for await (const [mode, chunk] of await graph.stream(inputs, { streamMode: ['messages', 'tools'] })) {
+  if (mode === 'tools' && chunk.event === 'on_tool_start')
+    parts = appendEvent(parts, { type: 'tool-start', id: chunk.toolCallId, name: chunk.name, args: JSON.stringify(chunk.input) })
+}
+```
+
+按[映射契约](#contract)把 `on_tool_start` 折叠成 `running` 步骤，把 `on_tool_end` / `on_tool_error` 折叠成它的结果；`values` 是累积快照，不是新事件。运行过程中读到的 `toolProgress` 也照同一组行处理。
+
+## Mastra [#mastra]
+
+`await mastra.getAgent('id').stream(messages)` 返回 `MastraModelOutput`，其 `fullStream` 是 `ReadableStream<ChunkType>`。按 `chunk.type` 读取 `text-delta`（`payload.text`）、`tool-call`（`toolCallId` / `toolName` / `args`）与 `tool-result`（`result` / `isError`）；官方[流式文档](https://mastra.ai/docs/agents/streaming)列出了这个 chunk 联合。
+
+```ts
+const output = await mastra.getAgent('id').stream(messages)
+for await (const chunk of output.fullStream) {
+  if (chunk.type === 'text-delta') parts = appendEvent(parts, { type: 'text-delta', text: chunk.payload.text })
+}
+```
+
+把 `text-delta` 累积进唯一的 `text` 分段，`tool-call` / `tool-result` 按 `toolCallId` 配对后落到[映射契约](#contract)的工具行。若宿主已有 AI SDK v7 路线，`toAISdkStream(..., { from: 'agent', version: 'v7' })` 是通向该路线的版本敏感桥接，先核对已安装版本。
+
+## OpenAI Agents SDK（TypeScript）[#openai-agents]
+
+`run(agent, { stream: true })` 得到可用 `for await` 遍历的 `StreamedRunResult`，流结束后可读 `newItems` 与 `finalOutput`。`RunStreamEvent` 的 `run_item_stream_event` 带 `name`（`message_output_created`、`tool_called`、`tool_output`、`tool_approval_requested`）与 `item`；`RunItem` 是按 `type` 判别的联合，其中 `RunToolCallItem.rawItem` 有 `callId` / `name` / `arguments`，`RunToolCallOutputItem.rawItem` 有 `callId` / `output`。见[流式指南](https://openai.github.io/openai-agents-js/guides/streaming/)。
+
+```ts
+const result = await run(agent, { stream: true })
+for await (const event of result) {
+  if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
+}
+```
+
+这里的 `foldRunItem` 是宿主侧针对 `RunItem` 写的 reducer。`newItems` 有序，按此顺序追加步骤；工具调用与输出项按 `callId` 配对，`tool_approval_requested` 变成 `waiting` 步骤，与[映射契约](#contract)一致。
+
+{/* 在此处插入步骤主体 recipe，放在「边界」之前。 */}
 
 ## 边界 [#boundaries]
 
