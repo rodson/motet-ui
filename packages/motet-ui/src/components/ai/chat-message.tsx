@@ -24,6 +24,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { useEscape } from '../../lib/use-escape'
@@ -152,20 +153,7 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   errorLabels?: { retry?: ReactNode }
 }
 
-const defaultActionLabels = {
-  copy: 'Copy',
-  copied: 'Copied',
-  regenerate: 'Regenerate',
-  edit: 'Edit',
-  save: 'Save',
-  cancel: 'Cancel',
-  goodResponse: 'Good response',
-  badResponse: 'Bad response',
-  previousBranch: 'Previous branch',
-  nextBranch: 'Next branch',
-}
-
-type ActionLabelKey = keyof typeof defaultActionLabels
+type ActionLabelKey = keyof MessageActionLabels
 
 /** Shared by the editor's Save and Cancel buttons. */
 const textButtonClass =
@@ -248,11 +236,18 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     .map((p) => p.text)
     .join('\n\n')
 
-  const label = (key: ActionLabelKey): ReactNode => actionLabels?.[key] ?? defaultActionLabels[key]
+  const providerLabels = useMotetLabels()
+  // The provider is only the default: `actionLabels` / `errorLabels` still win.
+  const label = (key: ActionLabelKey): ReactNode =>
+    actionLabels?.[key] ?? providerLabels[key] ?? DEFAULT_MOTET_LABELS[key]
   const ariaLabel = (key: ActionLabelKey): string =>
-    labelText(actionLabels?.[key], defaultActionLabels[key])
-  const retryLabel: ReactNode = errorLabels?.retry ?? 'Retry'
-  const retryAriaLabel = labelText(errorLabels?.retry, 'Retry')
+    labelText(actionLabels?.[key] ?? providerLabels[key], DEFAULT_MOTET_LABELS[key])
+  const retryLabel: ReactNode =
+    errorLabels?.retry ?? providerLabels.retry ?? DEFAULT_MOTET_LABELS.retry
+  const retryAriaLabel = labelText(
+    errorLabels?.retry ?? providerLabels.retry,
+    DEFAULT_MOTET_LABELS.retry,
+  )
   const branchInfo =
     branch &&
     Number.isInteger(branch.index) &&
@@ -586,6 +581,7 @@ function MessageErrorRow({
   retryLabel: ReactNode
   retryAriaLabel: string
 }) {
+  const providerLabels = useMotetLabels()
   return (
     <div
       data-slot="message-error"
@@ -593,7 +589,9 @@ function MessageErrorRow({
       className="flex w-fit max-w-full items-center gap-2 text-xs text-[var(--mt-status-danger)]"
     >
       <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-      <span className="shrink-0 font-medium">Error</span>
+      <span className="shrink-0 font-medium">
+        {providerLabels.error ?? DEFAULT_MOTET_LABELS.error}
+      </span>
       <span className="min-w-0 text-[var(--mt-text-secondary)]">{error.message}</span>
       {error.onRetry && (
         <button
@@ -669,6 +667,7 @@ function SourceFavicon({ source }: { source: CitationSource }) {
 
 /** The default interactive citation list for a `sources` part. */
 function SourcePopover({ sources }: { sources: CitationSource[] }) {
+  const providerLabels = useMotetLabels()
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const panelRef = useRef<HTMLDivElement | null>(null)
@@ -733,7 +732,10 @@ function SourcePopover({ sources }: { sources: CitationSource[] }) {
             ref={setPanelRef}
             id={panelId}
             role="dialog"
-            aria-label="Sources"
+            aria-label={labelText(
+              providerLabels.sources ?? DEFAULT_MOTET_LABELS.sources,
+              DEFAULT_MOTET_LABELS.sources,
+            )}
             style={{ ...floatingStyles, zIndex, boxShadow: 'var(--mt-shadow-popover)' }}
             className="w-[320px] rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in"
           >

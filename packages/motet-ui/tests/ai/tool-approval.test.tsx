@@ -4,6 +4,8 @@ import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
 import type { ToolApprovalLabels as ExportedToolApprovalLabels } from '@/ai'
 import { ToolApproval } from '@/components/ai/tool-approval'
+import { MotetProvider } from '@/components/foundation/provider'
+import type { MotetLabels } from '@/lib/motet-labels'
 
 const ARGS_SLOT = '[data-slot="tool-approval-args"]'
 
@@ -330,5 +332,59 @@ describe('ToolApproval', () => {
       </div>,
     )
     expect(await axe(container)).toHaveNoViolations()
+  })
+})
+
+describe('provider labels', () => {
+  const providerLabels: MotetLabels = {
+    approve: '批准',
+    deny: '拒绝',
+    approved: '已批准',
+    denied: '已拒绝',
+    arguments: '参数',
+  }
+
+  it('uses provider labels for step copy and approval buttons', () => {
+    const { rerender } = render(
+      <MotetProvider labels={providerLabels}>
+        <ToolApproval title="删除文件" args={{ path: '/tmp/a' }} onApprove={() => {}} onDeny={() => {}} />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '批准' })).toHaveAttribute('title', '批准')
+    expect(screen.getByRole('button', { name: '拒绝' })).toBeInTheDocument()
+    expect(screen.getByText('参数')).toBeInTheDocument()
+    expect(screen.queryByText('Arguments')).toBeNull()
+
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ToolApproval title="删除文件" status="approved" />
+      </MotetProvider>,
+    )
+    expect(screen.getByText('已批准')).toBeInTheDocument()
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ToolApproval title="删除文件" status="denied" />
+      </MotetProvider>,
+    )
+    expect(screen.getByText('已拒绝')).toBeInTheDocument()
+
+    // The per-component `labels` prop wins; omitted context keys stay English.
+    rerender(
+      <MotetProvider labels={{ approve: '批准', arguments: '参数' }}>
+        <ToolApproval title="删除文件" args={{}} labels={{ approve: '通过' }} onApprove={() => {}} />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '通过' })).toHaveAttribute('title', '通过')
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument()
+    expect(screen.getByText('参数')).toBeInTheDocument()
+
+    // Non-string context labels stay visible only behind the English aria-label.
+    rerender(
+      <MotetProvider labels={{ approve: <span>允许</span> }}>
+        <ToolApproval title="删除文件" onApprove={() => {}} onDeny={() => {}} />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Approve' })).toHaveTextContent('允许')
+    expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument()
   })
 })

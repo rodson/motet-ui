@@ -4,6 +4,8 @@ import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MAX_STEP_DEPTH as EXPORTED_MAX_STEP_DEPTH, type ProcessDoneInfo } from '@/ai'
 import { MAX_STEP_DEPTH, ProcessTimeline, type ProcessStep } from '@/components/ai/process-timeline'
+import { MotetProvider } from '@/components/foundation/provider'
+import type { MotetLabels } from '@/lib/motet-labels'
 
 const steps: ProcessStep[] = [
   { id: 'a', kind: 'thinking', label: 'Thought: check the docs', detail: 'The docs say to pass parts.' },
@@ -1066,5 +1068,59 @@ describe('header icon', () => {
     const runningHeader = screen.getByRole('button', { name: /Working…/ })
     expect(screen.queryByTestId('hdr')).toBeNull()
     expect(runningHeader.querySelector('svg.animate-spin')).not.toBeNull()
+  })
+})
+
+describe('provider labels', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  const copyStep: ProcessStep = { id: 'c', kind: 'edit', copy: { text: '+a' } }
+  const renderCopyStep = (labels: MotetLabels, copy: ProcessStep['copy'] = copyStep.copy) =>
+    render(
+      <MotetProvider labels={labels}>
+        <ProcessTimeline
+          status="done"
+          durationSeconds={1}
+          defaultOpen
+          steps={[{ ...copyStep, copy }]}
+        />
+      </MotetProvider>,
+    )
+
+  it('uses provider labels for step copy and approval buttons', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+      writeText: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Clipboard)
+
+    const first = renderCopyStep({ copyStep: '复制步骤', copiedStep: '已复制' })
+    await user.click(screen.getByRole('button', { name: '复制步骤' }))
+    expect(await screen.findByRole('button', { name: '已复制' })).toBeInTheDocument()
+    first.unmount()
+
+    // `step.copy.label` still wins over the provider labels.
+    const withLabel = renderCopyStep(
+      { copyStep: '复制步骤', copiedStep: '已复制' },
+      { text: '+a', label: 'Copy change' },
+    )
+    expect(screen.getByRole('button', { name: 'Copy change' })).toBeInTheDocument()
+    withLabel.unmount()
+
+    // Non-string context labels stay visible only as an English aria-label.
+    const nonString = renderCopyStep({
+      copyStep: <strong>复制步骤</strong>,
+      copiedStep: <strong>已复制</strong>,
+    })
+    await user.click(screen.getByRole('button', { name: 'Copy step' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    nonString.unmount()
+
+    // A partial labels object leaves the omitted key at its English default.
+    const partial = renderCopyStep({ copyStep: '复制步骤' })
+    await user.click(screen.getByRole('button', { name: '复制步骤' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    partial.unmount()
   })
 })

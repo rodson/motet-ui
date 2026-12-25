@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { useControllableState } from '../../lib/use-controllable-state'
 
 export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'read' | 'edit' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
@@ -105,6 +106,11 @@ function clip(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
 }
 
+/** `aria-label` needs a string; non-text provider labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}
+
 const segmentToneClass: Record<NonNullable<ProcessStepSegment['tone']>, string> = {
   muted: 'text-[var(--mt-text-tertiary)]',
   strong: 'text-[var(--mt-text-primary)] font-medium',
@@ -167,6 +173,7 @@ function CopyStepButton({
   onCopyStep?: (step: ProcessStep) => void
   onCopyStepError?: (error: unknown) => void
 }) {
+  const providerLabels = useMotetLabels()
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(true)
@@ -205,7 +212,18 @@ function CopyStepButton({
       type="button"
       onClick={handleCopy}
       data-mt-step-copy=""
-      aria-label={copied ? 'Copied' : step.copy?.label ?? 'Copy step'}
+      aria-label={
+        copied
+          ? labelText(
+              providerLabels.copiedStep ?? DEFAULT_MOTET_LABELS.copiedStep,
+              DEFAULT_MOTET_LABELS.copiedStep,
+            )
+          : step.copy?.label ??
+            labelText(
+              providerLabels.copyStep ?? DEFAULT_MOTET_LABELS.copyStep,
+              DEFAULT_MOTET_LABELS.copyStep,
+            )
+      }
       className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md p-1 text-[var(--mt-text-tertiary)] transition-colors hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
     >
       {copied ? (

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatMessage, type ChatMessagePart } from '@/components/ai/chat-message'
+import { MotetProvider } from '@/components/foundation/provider'
+import type { MotetLabels } from '@/lib/motet-labels'
 import type { ArtifactFile as AiArtifactFile, PlanStep as AiPlanStep } from '@/ai'
 
 const before = (a: Element, b: Element) =>
@@ -1544,5 +1546,186 @@ describe('ChatMessage', () => {
       )
       expect(await axe(container)).toHaveNoViolations()
     })
+  })
+})
+
+describe('provider labels', () => {
+  const providerLabels: MotetLabels = {
+    copy: '复制',
+    copied: '已复制',
+    regenerate: '重新生成',
+    edit: '编辑',
+    save: '保存',
+    cancel: '取消',
+    goodResponse: '赞',
+    badResponse: '踩',
+    previousBranch: '上一个分支',
+    nextBranch: '下一个分支',
+    error: '错误',
+    retry: '重试',
+    sources: '来源',
+  }
+
+  it('uses provider labels for message actions and error text', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+      writeText: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Clipboard)
+    const { container, rerender } = render(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          onRegenerate={() => {}}
+          feedback={null}
+          onFeedback={() => {}}
+          branch={{ index: 1, count: 3, onNavigate: () => {} }}
+        />
+      </MotetProvider>,
+    )
+    expect(
+      within(screen.getByRole('group', { name: 'Message actions' }))
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['复制', '重新生成', '赞', '踩', '上一个分支', '下一个分支'])
+    await user.click(screen.getByRole('button', { name: '复制' }))
+    expect(await screen.findByRole('button', { name: '已复制' })).toBeInTheDocument()
+
+    // The user editor reads the same context for Edit / Save / Cancel.
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage id="u" role="user" content="question" onEdit={() => {}} />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: '编辑' }))
+    expect(screen.getByRole('textbox', { name: '编辑' })).toHaveValue('question')
+    expect(screen.getByRole('button', { name: '保存' })).toHaveTextContent('保存')
+    expect(screen.getByRole('button', { name: '取消' })).toHaveTextContent('取消')
+
+    // The "Error" prefix and Retry label / aria-label.
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          error={{ message: '发送失败', onRetry: () => {} }}
+        />
+      </MotetProvider>,
+    )
+    expect(container.querySelector('[data-slot="message-error"]')).toHaveTextContent('错误')
+    expect(screen.getByRole('button', { name: '重试' })).toHaveAttribute('title', '重试')
+
+    // The Sources dialog aria-label.
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          parts={[{ type: 'sources', sources: [{ id: '1', title: 'Docs', url: 'https://example.com' }] }]}
+        />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /1 source/ }))
+    expect(screen.getByRole('dialog', { name: '来源' })).toBeInTheDocument()
+  })
+
+  it('per-component label props override provider labels', async () => {
+    const { container, rerender, unmount } = render(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          onRegenerate={() => {}}
+          feedback={null}
+          onFeedback={() => {}}
+          actionLabels={{ copy: 'Copy action', regenerate: 'Redo' }}
+        />
+      </MotetProvider>,
+    )
+    expect(
+      within(screen.getByRole('group', { name: 'Message actions' }))
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label')),
+    ).toEqual(['Copy action', 'Redo', '赞', '踩'])
+
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          error={{ message: '发送失败', onRetry: () => {} }}
+          errorLabels={{ retry: '再试' }}
+        />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '再试' })).toHaveAttribute('title', '再试')
+    expect(container.querySelector('[data-slot="message-error"]')).toHaveTextContent('错误')
+
+    // processLabels stay the per-component override for the timeline.
+    rerender(
+      <MotetProvider labels={providerLabels}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          parts={[runningProcess]}
+          processLabels={{ running: '处理中' }}
+        />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: /处理中/ })).toBeInTheDocument()
+    unmount()
+
+    // A partial labels object leaves every omitted key at its English default.
+    render(
+      <MotetProvider labels={{ copy: '复制' }}>
+        <ChatMessage id="b" role="assistant" content="Answer." onRegenerate={() => {}} />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '复制' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Regenerate' })).toHaveAttribute('title', 'Regenerate')
+  })
+
+  it('non-string label keeps the English aria-label', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <MotetProvider labels={{ copy: <strong>复制</strong> }}>
+        <ChatMessage id="a" role="assistant" content="Answer." />
+      </MotetProvider>,
+    )
+    const copy = screen.getByRole('button', { name: 'Copy' })
+    expect(copy).toHaveAttribute('title', 'Copy')
+    expect(copy.querySelector('svg.lucide-copy')).not.toBeNull()
+
+    rerender(
+      <MotetProvider labels={{ error: <b>错误</b>, retry: <span>重试</span> }}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          error={{ message: '发送失败', onRetry: () => {} }}
+        />
+      </MotetProvider>,
+    )
+    const retry = screen.getByRole('button', { name: 'Retry' })
+    expect(retry).toHaveTextContent('重试')
+    expect(retry).toHaveAttribute('aria-label', 'Retry')
+    const row = document.querySelector('[data-slot="message-error"]')
+    expect(row?.querySelector('span.font-medium')?.textContent).toBe('错误')
+
+    rerender(
+      <MotetProvider labels={{ sources: <em>来源</em> }}>
+        <ChatMessage
+          id="a"
+          role="assistant"
+          parts={[{ type: 'sources', sources: [{ id: '1', title: 'Docs', url: 'https://example.com' }] }]}
+        />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: /1 source/ }))
+    expect(screen.getByRole('dialog', { name: 'Sources' })).toBeInTheDocument()
   })
 })

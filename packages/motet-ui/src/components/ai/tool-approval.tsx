@@ -2,6 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 
 /** Optional overrides for the short labels. Omitted keys keep English. */
 export interface ToolApprovalLabels {
@@ -25,15 +26,7 @@ export interface ToolApprovalProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   labels?: ToolApprovalLabels
 }
 
-const defaultLabels = {
-  approve: 'Approve',
-  deny: 'Deny',
-  approved: 'Approved',
-  denied: 'Denied',
-  arguments: 'Arguments',
-}
-
-type LabelKey = keyof typeof defaultLabels
+type LabelKey = keyof ToolApprovalLabels
 
 const MAX_ARGS_CHARS = 2000
 const MAX_VALUE_CHARS = 240
@@ -256,8 +249,12 @@ export function ToolApproval({
   className,
   ...props
 }: ToolApprovalProps) {
-  const label = (key: LabelKey): ReactNode => labels?.[key] ?? defaultLabels[key]
-  const ariaLabel = (key: LabelKey): string => labelText(labels?.[key], defaultLabels[key])
+  const providerLabels = useMotetLabels()
+  // The provider is only the default: the per-component `labels` prop still wins.
+  const label = (key: LabelKey): ReactNode =>
+    labels?.[key] ?? providerLabels[key] ?? DEFAULT_MOTET_LABELS[key]
+  const ariaLabel = (key: LabelKey): string =>
+    labelText(labels?.[key] ?? providerLabels[key], DEFAULT_MOTET_LABELS[key])
 
   return (
     <div
