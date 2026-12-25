@@ -5,7 +5,7 @@ description: Render AI SDK chats with ChatMessage. Map UI messages to parts, str
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` takes parts: a message is an ordered list of text, process, plan, artifact, interjection, file and sources parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts.
+`ChatMessage` takes parts: a message is an ordered list of text, process, plan, artifact, interjection, file and sources parts, and the process part holds the steps the turn took. Connecting `useChat` to Motet takes one import from the optional `motet-ui/ai-sdk` adapter, which turns an AI SDK UI message into those parts. For other runtimes, see [Agent runtimes](./agent-runtimes.mdx#contract), which sets out the mapping contract for host-written mappers.
 
 The code on this page is type-checked against AI SDK 7 (`ai@7.1` and `@ai-sdk/react@4`).
 
@@ -321,3 +321,5 @@ A turn that thinks and calls tools several times ends up with a handful of steps
 - `durationSeconds` comes from the message metadata, or from `toMotetParts(message, { thoughtFor })`. A turn without it shows "Done" instead of a time.
 - `ProcessTimeline` is open while `status` is `running` and closes itself when the turn finishes.
 - `ChatMessage`'s `processLabels` replaces the running label and the done label; `renderStepDetail` draws an expandable step's body, taking priority over sections and plain text.
+
+For host-owned step bodies such as file diffs and terminal output, see [File diffs and terminal output](./agent-runtimes.mdx#step-detail).

@@ -18,7 +18,7 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 ## 边界 [#boundaries]
 
 - **npm 方式不要求 Tailwind。** 编译好的样式表限定在 `.motet` 内，纯 CSS 项目也能用；如果项目用了 Tailwind，则必须是 v4，因为 Motet 的级联层依赖 v4 输出的层。shadcn 方式确实要求 Tailwind v4。
-- **不带聊天运行时。** Motet 只渲染片段，不负责请求、流式接收或保存消息。[AI SDK 指南](./ai-sdk.mdx)给出 `useChat` 的接法，其他运行时同样可以接入。
+- **不带聊天运行时。** Motet 只渲染片段，不负责请求、流式接收或保存消息。[AI SDK 指南](./ai-sdk.mdx)给出 `useChat` 的接法；[接入 agent 运行时](./agent-runtimes.mdx#custom-mapper)说明其他运行时如何自行接入。
 
 ## 取舍 [#trade-offs]
 

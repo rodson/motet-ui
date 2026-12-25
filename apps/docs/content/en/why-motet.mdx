@@ -18,7 +18,7 @@ The claim is not "more components" or "better primitives". It is that both halve
 ## Boundaries [#boundaries]
 
 - **No Tailwind requirement on the npm route.** The compiled stylesheet is scoped to `.motet` and works in a plain CSS app. If your app does use Tailwind, it must be v4, because Motet's cascade layers rely on what v4 emits. The shadcn route does require Tailwind v4.
-- **No chat runtime.** Motet renders parts; it does not fetch, stream or store messages. The [AI SDK guide](./ai-sdk.mdx) shows how to wire `useChat`, and you can bring any other runtime.
+- **No chat runtime.** Motet renders parts; it does not fetch, stream or store messages. The [AI SDK guide](./ai-sdk.mdx) shows how to wire `useChat`; [the agent runtimes guide](./agent-runtimes.mdx#custom-mapper) shows how to bring any other runtime.
 
 ## Trade-offs [#trade-offs]
 

@@ -5,7 +5,7 @@ description: 用 ChatMessage 渲染 AI SDK 对话：把 UI 消息映射成分段
 
 import { AiSdkMessage } from '@/components/previews/guides'
 
-`ChatMessage` 接收分段（part）：一条消息是一个由文本、过程、计划、产物、运行中消息、文件与来源分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。
+`ChatMessage` 接收分段（part）：一条消息是一个由文本、过程、计划、产物、运行中消息、文件与来源分段组成的有序列表，过程分段承载这一轮走过的步骤。把 `useChat` 接到 Motet 上，只需从可选的 `motet-ui/ai-sdk` 适配入口导入映射函数，它会把 AI SDK 的 UI 消息转换成这些分段。其他运行时请看[接入 agent 运行时](./agent-runtimes.mdx#contract)，其中给出宿主自写 mapper 的映射契约。
 
 本页代码已针对 AI SDK 7（`ai@7.1` 与 `@ai-sdk/react@4`）做过类型检查。
 
@@ -321,3 +321,5 @@ const renderStepDetail = (step: ProcessStep) =>
 - `durationSeconds` 来自消息元数据，或 `toMotetParts(message, { thoughtFor })`。没有它时显示 “Done” 而不是时间。
 - `ProcessTimeline` 在 `status` 为 `running` 时展开，这一轮结束后自行收起。
 - `ChatMessage` 的 `processLabels` 替换进行中与完成后的标签；`renderStepDetail` 绘制可展开步骤的主体，优先于分区与纯文本。
+
+宿主自己绘制的文件 diff 与终端输出步骤主体，见[文件 diff 与终端输出](./agent-runtimes.mdx#step-detail)。

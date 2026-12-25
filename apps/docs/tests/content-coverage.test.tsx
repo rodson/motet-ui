@@ -416,6 +416,19 @@ describe('Agent runtimes guide', () => {
     expect(ids(guide('zh'))).toEqual(en)
     expect(en.filter((id) => named.includes(id))).toEqual(named)
   })
+
+  it.each(LANGS)('%s links the runtime guide from the intro, scope and AI SDK pages', (lang) => {
+    for (const page of ['index.mdx', 'why-motet.mdx', 'ai-sdk.mdx']) {
+      expect(
+        readFileSync(join(CONTENT, lang, page), 'utf8'),
+        `content/${lang}/${page} has no link to the runtime guide`,
+      ).toContain('./agent-runtimes.mdx')
+    }
+    expect(
+      readFileSync(join(CONTENT, lang, 'index.mdx'), 'utf8'),
+      `content/${lang}/index.mdx has no Next steps card for the runtime guide`,
+    ).toContain(`/${lang}/docs/agent-runtimes/`)
+  })
 })
 
 describe('AI SDK adapter guide', () => {
