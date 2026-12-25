@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 
 /** `useLayoutEffect` warns on the server in React 18; it is a no-op there anyway. */
@@ -22,10 +22,12 @@ const UNBOUND: Binding = { el: null, off: () => {} }
 
 export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
   options: UseStickyScrollOptions = {},
-): { ref: RefObject<T | null>; follow: (force?: boolean) => void } {
+): { ref: RefObject<T | null>; follow: (force?: boolean) => void; isStuck: boolean } {
   const { threshold = 48, deps } = options
   const ref = useRef<T | null>(null)
   const stick = useRef(true)
+  // Mirrors `stick.current` for hosts that render a "scroll to bottom" affordance.
+  const [isStuck, setStuck] = useState(true)
   // The listener reads the latest threshold from here, so a new value needs no rebind.
   const limit = useRef(threshold)
   const bound = useRef<Binding>(UNBOUND)
@@ -41,10 +43,12 @@ export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
     const onScroll = () => {
       // At least 1px, so `threshold: 0` and a fractional scrollTop at browser zoom still count as the bottom.
       stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < Math.max(limit.current, 1)
+      setStuck(stick.current)
     }
     el.addEventListener('scroll', onScroll)
     bound.current = { el, off: () => el.removeEventListener('scroll', onScroll) }
     stick.current = true
+    setStuck(true)
     return el
   }, [])
 
@@ -68,10 +72,13 @@ export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
       // A host's useLayoutEffect can call this before the effect above has seen a new container.
       const el = bind()
       if (!el) return
-      if (force === true) stick.current = true
+      if (force === true) {
+        stick.current = true
+        setStuck(true)
+      }
       if (stick.current) el.scrollTop = el.scrollHeight
     },
-    [bind],
+    [bind, setStuck],
   )
 
   // A change in one of the host's content deps is a new reason to follow. It is
@@ -89,5 +96,5 @@ export function useStickyScroll<T extends HTMLElement = HTMLDivElement>(
     follow()
   })
 
-  return { ref, follow }
+  return { ref, follow, isStuck }
 }

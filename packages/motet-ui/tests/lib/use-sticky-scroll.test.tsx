@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook } from '@testing-library/react'
+import { act, fireEvent, render, renderHook } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { useStickyScroll } from '@/lib/use-sticky-scroll'
@@ -143,6 +143,25 @@ describe('useStickyScroll', () => {
     el.scrollHeight = 1400
     api().follow()
     expect(el.scrollTop).toBe(1400)
+  })
+
+  it('reports isStuck false after scrolling away and true after follow(true)', () => {
+    let api!: Api
+    function Harness() {
+      api = useStickyScroll<HTMLDivElement>()
+      return (
+        <div data-testid="box" ref={api.ref} style={{ height: 400, overflowY: 'auto' }}>
+          <div style={{ height: 1000 }} />
+        </div>
+      )
+    }
+    const utils = render(<Harness />)
+    const el = measure(utils.getByTestId('box'))
+    expect(api.isStuck).toBe(true)
+    scroll(el, 100)
+    expect(api.isStuck).toBe(false)
+    act(() => api.follow(true))
+    expect(api.isStuck).toBe(true)
   })
 
   it('respects a custom threshold', () => {
