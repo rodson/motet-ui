@@ -374,6 +374,36 @@ describe('Agent runtimes guide', () => {
     expect(page).not.toContain('run(agent, { stream: true })')
   })
 
+  it.each(LANGS)('%s documents the diff and terminal step bodies', (lang) => {
+    const page = guide(lang)
+    for (const marker of [
+      '[#step-detail]',
+      'renderStepDetail',
+      'CodeBlock',
+      'language="diff"',
+      'highlight',
+      'artifact',
+      'undefined',
+      './components/ai/process-timeline.mdx#custom-bodies',
+    ]) {
+      expect(page, `content/${lang}/agent-runtimes.mdx is missing ${marker}`).toContain(marker)
+    }
+  })
+
+  it('en and zh keep the final heading id sequence', () => {
+    const sequence = [
+      'contract',
+      'custom-mapper',
+      'langgraph',
+      'mastra',
+      'openai-agents',
+      'step-detail',
+      'boundaries',
+    ]
+    expect(ids(guide('en'))).toEqual(sequence)
+    expect(ids(guide('zh'))).toEqual(sequence)
+  })
+
   it('en and zh have the same heading id sequence', () => {
     const en = ids(guide('en'))
     expect(en.length, 'en/agent-runtimes.mdx has no heading ids').toBeGreaterThan(0)

@@ -115,7 +115,37 @@ for await (const event of result) {
 
 Here `foldRunItem` is your host reducer over `RunItem`. `newItems` is ordered, so append steps in that order; pair tool call and output items by `callId` and turn `tool_approval_requested` into a `waiting` step, as the [mapping contract](#contract) describes.
 
-{/* Insert the step-detail recipe here, before Boundaries. */}
+## File diffs and terminal output [#step-detail]
+
+The preview at the top of this page is host code. `ChatMessage` forwards `renderStepDetail` to `ProcessTimeline`'s `renderDetail`, and the host picks a body by `step.kind`: an `edit` step shows a diff with its file path and `+` / `-` lines, a `command` step shows terminal output. No highlighter is bundled: an unknown `language` falls back to plain text, and `CodeBlock`'s `highlight` slot is the entry for a highlighter the host already has.
+
+```tsx title="lib/step-body.tsx"
+import { CodeBlock } from 'motet-ui'
+
+const DIFF = `--- a/src/lib/rates.ts
++++ b/src/lib/rates.ts
+@@ -1,3 +1,3 @@
+ export const windowSeconds = 60
+- const limit = 120
++ const limit = 200
+`
+const OUTPUT = `$ pnpm test --filter rates
+> vitest run rates
+12 passed`
+
+<ChatMessage
+  parts={parts}
+  renderStepDetail={(step) => {
+    if (step.kind === 'edit') return <CodeBlock language="diff" filename="src/lib/rates.ts" code={DIFF} />
+    if (step.kind === 'command') return <CodeBlock language="bash" code={OUTPUT} />
+    return undefined
+  }}
+/>
+```
+
+- The slot is called only for expandable steps, those with `detail` or `sections`. A node it returns takes precedence over `sections` and the plain-text `detail`; return `undefined` for other kinds and the library keeps its own body. See [Custom step bodies](./components/ai/process-timeline.mdx#custom-bodies) for the slot semantics.
+- The disclosure button's `aria-expanded` / `aria-controls` and the `role="region"` body belong to the library. The host chooses what goes inside, not how the step is disclosed.
+- Terminal output can also be a monospaced `<pre>` on `--mt-*` tokens instead of a `CodeBlock`. An `artifact` part already draws its unified diff as plain text, but that is a product card rather than a step body.
 
 ## Boundaries [#boundaries]
 
