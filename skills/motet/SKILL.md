@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is 39 monochrome React components (20 foundation, 9 AI, 10 console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable` and `UsageQuotaBar`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19.
+Motet is 39 monochrome React components (20 foundation, 9 AI, 10 console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable` and `UsageQuotaBar`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -52,7 +52,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of all 61 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of all 62 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
 
 ## AI SDK messages
 

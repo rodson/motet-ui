@@ -9,6 +9,8 @@
 > `ChatMessage` draws one turn from seven kinds of typed parts — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with `agent` steps nested under `ProcessStep.children`, `waiting` as a step status, and steering as an `interjection`.
 >
 > Host-owned UI around the turn: `ChatMessage` message actions, editing, feedback, branches and an error state with retry; `Conversation`, a sticky-scroll `role="log"` container for a host-owned message list; `ToolApproval`, an approve/deny card for a `waiting` step through `renderStepDetail`. The foundation group adds `Checkbox` (checked or mixed choice), `DropdownMenu` (portalled menu of host-owned actions), `Skeleton` (decorative loading placeholder) and `Avatar` (monochrome initials or host icon, no image loading), exported from `motet-ui/foundation` (and the root entry).
+>
+> `MotetProvider.labels` supplies short built-in copy and `aria-label`s for a subtree, with priority per-component override prop > provider labels > English default.
 
 Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
 
@@ -30,6 +32,6 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 
 ## Registry and packages
 
-- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 61 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
+- [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json): machine-readable index of all 62 items, their dependencies and their file targets. Coding agents can use it to enumerate what the registry offers; the `@motet` namespace resolves an individual item through the `{name}.json` URL template in `components.json`, not through this index.
 - [npm: motet-ui](https://www.npmjs.com/package/motet-ui): install with `pnpm add motet-ui`, then `import 'motet-ui/styles.css'` once and render inside a `.motet` root or `MotetProvider`.
 - [shadcn CLI](https://ui.shadcn.com/docs/cli): install with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json`, or configure the `@motet` namespace and use `npx shadcn@latest add @motet/chat-message`.

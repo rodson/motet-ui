@@ -178,7 +178,7 @@ The absolute URL still works, whether or not the namespace is configured:
 npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json
 ```
 
-`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 61 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
+`https://rodson.github.io/motet-ui/r/registry.json` is the machine-readable shadcn registry index: `$schema`, `name`, `homepage`, and all 62 items with their dependencies and file targets. Coding agents can read it to enumerate what the registry offers without scraping the docs; the CLI resolves `@motet/<name>` by substituting the name into the `{name}.json` URL template above. The `registries` entry points at the same JSON files the URL install uses, so both routes install the identical source.
 
 ## Server rendering [#ssr]
 
