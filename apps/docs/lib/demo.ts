@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type { ChatMessagePart } from 'motet-ui'
+import type { ChatMessagePart, PlanStep, ProcessStep } from 'motet-ui'
 import { DEMO_SCRIPT, type DemoScript } from './demo-script'
 
 // The scripts live in a hook-free module so the (server) home page can import
@@ -87,6 +87,41 @@ export function splitStreamChunks(text: string): string[] {
   return text.match(STREAM_CHUNK) ?? []
 }
 
+/** The nested `waiting` child that anchors the approval UI, wherever it sits. */
+export function findApprovalChild(steps: ProcessStep[]): ProcessStep | undefined {
+  for (const step of steps) {
+    const child = step.children?.find((item) => item.status === 'waiting')
+    if (child) return child
+  }
+  return undefined
+}
+
+/** Index of the step holding that child, or -1 when the script has no approval. */
+function approvalStepIndex(steps: ProcessStep[]): number {
+  return steps.findIndex((step) => step.children?.some((child) => child.status === 'waiting'))
+}
+
+/** Settled frames finish the waiting child, so no "Waiting" badge survives. */
+function settleSteps(steps: ProcessStep[]): ProcessStep[] {
+  return steps.map((step) =>
+    step.children?.some((child) => child.status === 'waiting')
+      ? {
+          ...step,
+          children: step.children.map((child) =>
+            child.status === 'waiting' ? { ...child, status: 'done' as const } : child,
+          ),
+        }
+      : step,
+  )
+}
+
+/** Settled frames finish the in-progress plan row too. */
+function settlePlanSteps(steps: PlanStep[]): PlanStep[] {
+  return steps.map((step) =>
+    step.status === 'in_progress' ? { ...step, status: 'completed' as const } : step,
+  )
+}
+
 /** The reply with the script's code block appended as fenced Markdown, which
  * `ChatMessage` draws through `CodeBlock`. */
 function replyWithCode(script: DemoScript): string {
@@ -120,13 +155,18 @@ export function buildFrames(script: DemoScript): Frame[] {
   const settled: ChatMessagePart[] = []
   if (script.artifacts.length) settled.push({ type: 'artifact', artifacts: script.artifacts })
   if (script.sources.length) settled.push({ type: 'sources', sources: script.sources })
-  // The last step holds the nested `waiting` child, so it lands on the approval frame.
-  const approvalPending = Boolean(script.approval.title) && steps.length > 0
-  const beforeApproval = approvalPending ? steps.length - 1 : steps.length
+  // The approval frame is anchored on the nested `waiting` child: neither its
+  // position in the step list nor `approval.title` decides where it lands.
+  const approvalAt = approvalStepIndex(steps)
+  const beforeApproval = approvalAt < 0 ? steps.length : approvalAt
   // One `process` part holds the whole turn, the way ChatMessage maps an AI
-  // SDK turn's reasoning and tool parts (see ProcessTimeline).
+  // SDK turn's reasoning and tool parts (see ProcessTimeline). Answer and done
+  // frames show every step settled, including the former waiting child.
   const processDone: ChatMessagePart[] = steps.length
-    ? [{ type: 'process', status: 'done', durationSeconds, steps }]
+    ? [{ type: 'process', status: 'done', durationSeconds, steps: settleSteps(steps) }]
+    : []
+  const settledPlan: ChatMessagePart[] = script.planSteps.length
+    ? [{ type: 'plan', steps: settlePlanSteps(script.planSteps) }]
     : []
   const processRunning = (count: number): ChatMessagePart[] => [
     ...plan,
@@ -163,7 +203,7 @@ export function buildFrames(script: DemoScript): Frame[] {
 
   // approval: the nested agent step asks before writing, and the files and
   // citations land. A later frame settles the approval without a click.
-  if (approvalPending) {
+  if (approvalAt >= 0) {
     frames.push({
       phase: 'approval',
       input: '',
@@ -174,7 +214,7 @@ export function buildFrames(script: DemoScript): Frame[] {
   }
 
   // answer: the reply streams a chunk at a time under the finished timeline.
-  const tail = [...plan, ...processDone, ...settled]
+  const tail = [...settledPlan, ...processDone, ...settled]
   const words = splitStreamChunks(script.reply)
   let text = ''
   for (const word of words) {

@@ -219,7 +219,37 @@ describe('useSimulatedTurn', () => {
     expect(waitingChild(agentOf(approval!) ?? {})).toBeDefined()
 
     expect(processStatus(frames.at(-1)!)).toBe('done')
-    expect(waitingChild(agentOf(frames.at(-1)!) ?? {})).toBeDefined()
+    // Settled frames finish the waiting child, so no "Waiting" badge survives
+    // the turn. The approval card is still anchored on this step's id.
+    expect(
+      frames.at(-1)!.parts
+        .flatMap((part) => (part.type === 'process' ? part.steps : []))
+        .flatMap((step) => step.children ?? [])
+        .some((child) => child.status === 'waiting'),
+    ).toBe(false)
+  })
+
+  it('finds the approval frame from a nested waiting child, wherever it sits', () => {
+    const agent = DEMO_SCRIPT.process.steps.find((step) => step.kind === 'agent')!
+    const script: DemoScript = {
+      ...DEMO_SCRIPT,
+      approval: { ...DEMO_SCRIPT.approval, title: '' },
+      process: {
+        ...DEMO_SCRIPT.process,
+        steps: [DEMO_SCRIPT.process.steps[0], agent, ...DEMO_SCRIPT.process.steps.slice(1, -1)],
+      },
+    }
+    expect(script.process.steps.at(-1)).not.toBe(agent)
+
+    const frames = buildFrames(script)
+    const approval = frames.find((frame) => frame.phase === 'approval')
+    expect(approval).toBeDefined()
+    const process = approval!.parts.find((part) => part.type === 'process')
+    expect(process?.type === 'process' && process.steps).toHaveLength(script.process.steps.length)
+    expect(
+      process?.type === 'process' &&
+        process.steps.flatMap((step) => step.children ?? []).some((child) => child.status === 'waiting'),
+    ).toBe(true)
   })
 
   it('emits the same part shape in both locales', () => {
@@ -418,12 +448,69 @@ describe('home page chat demo', () => {
     }
   })
 
-  it('shows approved status without clickable actions once done', () => {
+  it('clicking Approve or Deny shows the local decision without advancing frames', () => {
+    for (const [name, status, text] of [
+      ['Approve', 'approved', 'Approved'],
+      ['Deny', 'denied', 'Denied'],
+    ] as const) {
+      const { container, turn, unmount } = renderDemo()
+      stepTo(turn, 'approval')
+      const phase = turn.current.phase
+      const parts = turn.current.parts
+
+      // The card sits in the expanded row of the waiting step.
+      fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+      fireEvent.click(screen.getByRole('button', { name }))
+
+      const card = container.querySelector('[data-slot="tool-approval"]')
+      expect(card).toHaveAttribute('data-status', status)
+      expect(card).toHaveTextContent(text)
+      expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Deny' })).toBeNull()
+      // Only advance() changes the turn; a decision must not move a frame.
+      expect(turn.current.phase).toBe(phase)
+      expect(turn.current.parts).toBe(parts)
+
+      // The decision is reported on the settled frame too.
+      act(() => turn.current.finish())
+      fireEvent.click(screen.getByRole('button', { name: /Worked for 9s/ }))
+      fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+      expect(container.querySelector('[data-slot="tool-approval"]')).toHaveAttribute(
+        'data-status',
+        status,
+      )
+      unmount()
+    }
+  })
+
+  it('resets the decision on Replay', () => {
+    const { container, turn } = renderDemo()
+    stepTo(turn, 'approval')
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deny' }))
+    expect(container.querySelector('[data-slot="tool-approval"]')).toHaveAttribute(
+      'data-status',
+      'denied',
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Replay/ }))
+
+    expect(turn.current.phase).toBe('idle')
+    stepTo(turn, 'approval')
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+    expect(container.querySelector('[data-slot="tool-approval"]')).toHaveAttribute(
+      'data-status',
+      'pending',
+    )
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument()
+  })
+
+  it('approved card persists on the done frame with no clickable decisions', () => {
     const { container, turn } = renderDemo()
     stepTo(turn, 'done')
 
     // The timeline auto-collapses on done, so expand its header and the
-    // waiting row before asserting: the card must really be on screen.
+    // approval row before asserting: the card must really be on screen.
     fireEvent.click(screen.getByRole('button', { name: /Worked for 9s/ }))
     fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
 
@@ -432,15 +519,43 @@ describe('home page chat demo', () => {
     expect(card).toHaveTextContent('Approved')
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Deny' })).toBeNull()
+    // The row is settled, but the card is still anchored to its step id.
+    expect(container.querySelector('[data-mt-tool-status="waiting"]')).toBeNull()
   })
 
-  it('keeps ordinary step details visible (renderDetail fallback)', () => {
+  it('settled frames show no Waiting label or in-progress plan step', () => {
+    const settled = buildFrames(DEMO_SCRIPT).filter(
+      (frame) => frame.phase === 'answer' || frame.phase === 'done',
+    )
+    expect(settled.length).toBeGreaterThan(1)
+    for (const frame of settled) {
+      const process = frame.parts.find((part) => part.type === 'process')
+      expect(process?.type === 'process' && process.status).toBe('done')
+      expect(
+        process?.type === 'process' &&
+          process.steps.flatMap((step) => step.children ?? []).every((child) => child.status !== 'waiting'),
+      ).toBe(true)
+      const plan = frame.parts.find((part) => part.type === 'plan')
+      expect(plan?.type === 'plan' && plan.steps.every((step) => step.status === 'completed')).toBe(true)
+    }
+
+    const { container, turn } = renderDemo()
+    stepTo(turn, 'done')
+    fireEvent.click(screen.getByRole('button', { name: /Worked for 9s/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+    expect(container.textContent).not.toMatch(/\bWaiting\b/)
+    expect(container.textContent).not.toContain('In progress')
+    expect(container.querySelector('[data-mt-plan-step][data-status="in_progress"]')).toBeNull()
+    expect(container.querySelectorAll('[data-mt-plan-step][data-status="completed"]')).toHaveLength(3)
+  })
+
+  it('keeps ordinary step details visible', () => {
     const { container, turn } = renderDemo()
     stepTo(turn, 'approval')
     fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
     expect(container.querySelector('[data-slot="tool-approval"]')).toBeInTheDocument()
 
-    // Returning undefined for a non-waiting step leaves the timeline's
+    // Returning undefined for a non-approval step leaves the timeline's
     // default step body in place.
     fireEvent.click(screen.getByRole('button', { name: /The user asks why fast tokens/ }))
     expect(
@@ -449,6 +564,17 @@ describe('home page chat demo', () => {
       ),
     ).toBeInTheDocument()
     expect(container.querySelectorAll('[data-slot="tool-approval"]')).toHaveLength(1)
+
+    // Settled frames use the same fallback: no extra card on a plain step.
+    act(() => turn.current.finish())
+    fireEvent.click(screen.getByRole('button', { name: /Worked for 9s/ }))
+    fireEvent.click(screen.getByRole('button', { name: /The user asks why fast tokens/ }))
+    expect(
+      screen.getByText(
+        'I need to check how React batches streamed state updates and find a reliable source.',
+      ),
+    ).toBeInTheDocument()
+    expect(container.querySelectorAll('[data-slot="tool-approval"]')).toHaveLength(0)
   })
 
   it('only the thread scrolls', () => {

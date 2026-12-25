@@ -37,6 +37,7 @@ export interface HomeCopy {
     modelName: string
     placeholder: string
     caption: string
+    decisionNotice: string
     status: Record<DemoPhase, string>
     scoreTitle: string
     score: { phase: Exclude<DemoPhase, 'idle'>; components: string; text: string }[]
@@ -102,6 +103,7 @@ const en: HomeCopy = {
     modelName: 'DeepSeek V4 Pro',
     placeholder: 'Ask about streaming, tools or citations…',
     caption: 'Scripted demo. Nothing leaves your browser.',
+    decisionNotice: 'Decisions are reported only; the turn continues.',
     status: {
       idle: 'Waiting',
       typing: 'Typing',
@@ -176,6 +178,7 @@ const zh: HomeCopy = {
     modelName: 'DeepSeek V4 Pro',
     placeholder: '问问流式输出、工具调用或引用…',
     caption: '脚本演示，数据不会离开你的浏览器。',
+    decisionNotice: '决定仅作记录，回合仍会继续。',
     status: {
       idle: '等待中',
       typing: '输入中',

@@ -124,6 +124,24 @@ describe('home page demo, per locale', () => {
     }
   })
 
+  it('shows localized scripted-decision notice', async () => {
+    const en = getHomeCopy('en').demo
+    const zh = getHomeCopy('zh').demo
+    expect(en.decisionNotice).toBe('Decisions are reported only; the turn continues.')
+    expect(zh.decisionNotice).not.toBe(en.decisionNotice)
+    expect(zh.decisionNotice).toMatch(/[一-龥]/)
+
+    for (const [lang, notice, other] of [
+      ['en', en.decisionNotice, zh.decisionNotice],
+      ['zh', zh.decisionNotice, en.decisionNotice],
+    ]) {
+      const { container, unmount } = await renderHome(lang)
+      expect(container.textContent).toContain(notice)
+      expect(container.textContent).not.toContain(other)
+      unmount()
+    }
+  })
+
   it('the en home page keeps the en reply', async () => {
     vi.useFakeTimers()
     const { container } = await renderHome('en')

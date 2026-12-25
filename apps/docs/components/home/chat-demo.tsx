@@ -19,6 +19,7 @@ import { MotetSurface } from '@/components/motet-surface'
 import { useMotetTheme, type MotetTheme } from '@/components/theme'
 import {
   DEMO_PHASES,
+  findApprovalChild,
   getDemoScript,
   useSimulatedTurn,
   type DemoPhase,
@@ -58,27 +59,42 @@ export function ChatDemoView({
   const { theme, setTheme } = useMotetTheme()
   const [draft, setDraft] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ think: true, web: true })
-  const approval = (script ?? getDemoScript(lang)).approval
+  const [decision, setDecision] = useState<'approved' | 'denied' | null>(null)
+  const activeScript = script ?? getDemoScript(lang)
+  const approval = activeScript.approval
+  // The card is anchored on the approval step's id, so it stays on the
+  // timeline after that step has settled.
+  const approvalStepId = findApprovalChild(activeScript.process.steps)?.id
 
   const typing = turn.phase === 'typing'
   const streaming = turn.status === 'streaming'
 
-  // Only the waiting step draws a decision; other steps keep the timeline's
-  // default body. The script settles the decision on a later frame, so the
-  // card's buttons never advance the turn.
+  // A new turn starts from idle; Replay clears the decision there.
+  useEffect(() => {
+    if (turn.phase === 'idle') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setDecision(null)
+    }
+  }, [turn.phase])
+
+  // Other steps keep the timeline's default body. Decisions are local to this
+  // view: only advance() ever changes the turn.
   const renderStepDetail = (step: ProcessStep) =>
-    step.status === 'waiting' ? (
+    step.id === approvalStepId ? (
       <ToolApproval
         title={approval.title}
         description={approval.description}
         args={approval.args}
-        status={turn.phase === 'approval' ? 'pending' : 'approved'}
+        status={decision ?? (turn.phase === 'approval' ? 'pending' : 'approved')}
+        onApprove={() => setDecision('approved')}
+        onDeny={() => setDecision('denied')}
         labels={lang === 'zh' ? APPROVAL_LABELS_ZH : undefined}
       />
     ) : undefined
 
   const replay = () => {
     setDraft('')
+    setDecision(null)
     onReplay()
   }
 
@@ -165,6 +181,9 @@ export function ChatDemoView({
             placeholder={copy.placeholder}
           />
           <p className="mt-2 text-center text-[11px] text-[var(--mt-text-tertiary)]">{copy.caption}</p>
+          <p className="text-center text-[11px] text-[var(--mt-text-tertiary)]">
+            {copy.decisionNotice}
+          </p>
         </div>
       </div>
     </MotetSurface>
