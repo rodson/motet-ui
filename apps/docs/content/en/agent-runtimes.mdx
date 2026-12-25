@@ -44,9 +44,10 @@ type Event =
 
 export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessagePart[] {
   if (event.type === 'text-delta') {
-    const last = parts.at(-1)
-    if (last?.type === 'text') return [...parts.slice(0, -1), { ...last, text: last.text + event.text }]
-    return [...parts, { type: 'text', text: event.text }]
+    const at = parts.findIndex((part) => part.type === 'text')
+    if (at < 0) return [...parts, { type: 'text', text: event.text }]
+    const text = parts[at] as Extract<ChatMessagePart, { type: 'text' }>
+    return parts.map((part, index) => (index === at ? { ...text, text: text.text + event.text } : part))
   }
   const at = parts.findIndex((part) => part.type === 'process')
   if (at < 0) return parts
@@ -109,18 +110,18 @@ Accumulate `text-delta` into the single `text` part, and pair `tool-call` / `too
 ```ts
 const result = await run(agent, input, { stream: true })
 for await (const event of result) {
-  if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
+  if (event.type === 'run_item_stream_event') parts = foldRunItem(parts, event.name, event.item)
 }
 ```
 
-Here `foldRunItem` is your host reducer over `RunItem`. `newItems` is ordered, so append steps in that order; pair tool call and output items by `callId` and turn `tool_approval_requested` into a `waiting` step, as the [mapping contract](#contract) describes.
+Here `foldRunItem` is your host reducer over `RunItem`; like `appendEvent`, it returns the new `parts` array. `newItems` is ordered, so append steps in that order; pair tool call and output items by `callId` and turn `tool_approval_requested` into a `waiting` step, as the [mapping contract](#contract) describes.
 
 ## File diffs and terminal output [#step-detail]
 
-The preview at the top of this page is host code. `ChatMessage` forwards `renderStepDetail` to `ProcessTimeline`'s `renderDetail`, and the host picks a body by `step.kind`: an `edit` step shows a diff with its file path and `+` / `-` lines, a `command` step shows terminal output. No highlighter is bundled: an unknown `language` falls back to plain text, and `CodeBlock`'s `highlight` slot is the entry for a highlighter the host already has.
+The preview at the top of this page is host code; `parts` is the array the host maintains in [Write your own mapper](#custom-mapper). `ChatMessage` forwards `renderStepDetail` to `ProcessTimeline`'s `renderDetail`, and the host picks a body by `step.kind`: an `edit` step shows a diff with its file path and `+` / `-` lines, a `command` step shows terminal output. No highlighter is bundled: an unknown `language` falls back to plain text, and `CodeBlock`'s `highlight` slot is the entry for a highlighter the host already has.
 
 ```tsx title="lib/step-body.tsx"
-import { CodeBlock } from 'motet-ui'
+import { ChatMessage, CodeBlock } from 'motet-ui'
 
 const DIFF = `--- a/src/lib/rates.ts
 +++ b/src/lib/rates.ts
@@ -134,6 +135,8 @@ const OUTPUT = `$ pnpm test --filter rates
 12 passed`
 
 <ChatMessage
+  id="runtime-answer"
+  role="assistant"
   parts={parts}
   renderStepDetail={(step) => {
     if (step.kind === 'edit') return <CodeBlock language="diff" filename="src/lib/rates.ts" code={DIFF} />

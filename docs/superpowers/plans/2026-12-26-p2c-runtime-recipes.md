@@ -15,7 +15,7 @@
 - 核心 entries 不得加 runtime / 状态管理器 / 网络层 / AI SDK 依赖或 adapter 包；`ai` 保持 optional peer，`motet-ui/ai-sdk` 是唯一适配入口；组件只渲染 props。
 - 本批 docs-only：无 changeset、不改 `packages/motet-ui/src/`、不改 `apps/docs/content/{en,zh}/components/props/*`、不动 `registry/build.mjs`，`pnpm registry:build` 输出应为 63 个 JSON（62 项 + index）；组件数仍 39（20/9/10）。
 - 不新增任何依赖，不把 `@langchain/langgraph`、`@mastra/core`、`@openai/agents` 装进 `package.json` 或 import 进 docs 代码；指南里不写这些 SDK 的安装命令（硬规则禁止发明仓库里不存在的安装命令/CLI）。
-- 三个具名章节一律取 TS/JS 官方资料、不写 Python 入口；只用 spec"已核对事实集"里的 API 名与 URL；`streamEvents` 已弃用、`streamVNext()` 不存在，指南与测试都不得出现；核对不到的部分只写"入口 + 官方链接 + 落到通用契约"。
+- 三个具名章节一律取 TS/JS 官方资料、不写 Python 入口；只用 spec"已核对事实集"里的 API 名与 URL；`streamEvents` 已弃用、`streamVNext()` 不存在，指南正文不得出现（测试里可作为 `not.toContain` 守卫字符串）；核对不到的部分只写"入口 + 官方链接 + 落到通用契约"。
 - 双语：`content/{en,zh}/` 每个页面、标题、heading id (`[#id]`)、链接、preview 一一对应，中文不复制英文；`content-coverage.test.tsx` 要求 en/zh 页面清单、`meta.json` shape 与 heading id 序列一致；`agent-entrypoints.test.ts` 要求 `llms.txt` 里每个 docs URL 都有真实 MDX 页；`check-export.mjs` 不得削弱。
 - 单色 `--mt-*`；不捆绑高亮器（用 `CodeBlock` 的 `highlight` 槽位说明）；不解析 raw HTML；唯一 `<img>` 是 `sources` favicon；preview 无请求、无计时器、渲染不碰 `window` / `document`；文案短而描述性。
 - 提交信息不加 Co-Authored-By / Claude attribution 行；每任务一次提交。
@@ -127,7 +127,7 @@ Expected: FAIL — 新 id / API 名缺失。
 
 - [ ] **Step 3: 写三节内容**
 
-每节"事件入口（只用事实集里已核对的 TS/JS API 名）+ 2–4 行接入片段 + 官方链接 + 一两句如何落到 `[#contract]`"，不写 SDK 安装命令、不写 payload 全量字段表、不宣称 Motet 提供该 SDK 的适配器。LangGraph 用 `stream()` / `streamMode` / `tools` 模式与 `useStream` 的 `toolProgress`（不写已弃用的事件流路径）；Mastra 用 `agent.stream()` 的 `fullStream` / `text-delta` / `tool-call` / `tool-result`，AI SDK 桥接只作为一句版本敏感提示；OpenAI Agents SDK TS 用 `run(agent, { stream: true })` 的 `run_item_stream_event` 与有序 `RunItem`、`callId` 配对。中文页逐句翻译，技术标识符保留原文。
+每节"事件入口（只用事实集里已核对的 TS/JS API 名）+ 2–4 行接入片段 + 官方链接 + 一两句如何落到 `[#contract]`"，不写 SDK 安装命令、不写 payload 全量字段表、不宣称 Motet 提供该 SDK 的适配器。LangGraph 用 `stream()` / `streamMode` / `tools` 模式与 `useStream` 的 `toolProgress`（不写已弃用的事件流路径）；Mastra 用 `agent.stream()` 的 `fullStream` / `text-delta` / `tool-call` / `tool-result`，AI SDK 桥接只作为一句版本敏感提示；OpenAI Agents SDK TS 用 `run(agent, input, { stream: true })` 的 `run_item_stream_event` 与有序 `RunItem`、`callId` 配对。中文页逐句翻译，技术标识符保留原文。
 
 - [ ] **Step 4: 跑测试确认通过**
 

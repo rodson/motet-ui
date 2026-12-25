@@ -26,7 +26,7 @@ import { RuntimeRecipesTurn } from '@/components/previews/guides'
 | 产物或文件 | 一个 `artifact` 分段或一个 `file` 分段 |
 | 引用来源 | 一个 `sources` 分段，只收 http(s) 地址 |
 | 回合中用户插话 | 一个 `interjection` 分段，`state` 为 `'queued'` 或 `'delivered'` |
-| 等待审批 | `status: 'waiting'`；见 [ToolApproval recipe](./ai-sdk.mdx#approval) |
+| 等待审批 | `status: 'waiting'`；见[工具审批步骤](./ai-sdk.mdx#approval) |
 
 每轮回合只有一个 process 分段：步骤按事件到达顺序追加，其它分段按你希望呈现的顺序排列。`process` 分段的 `status` 与 `durationSeconds` 由宿主的流状态决定，`ChatMessage` 的 `streaming` 也来自这里。事件本身不带计时器和消息状态，Motet 只渲染交给它的分段。
 
@@ -44,9 +44,10 @@ type Event =
 
 export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessagePart[] {
   if (event.type === 'text-delta') {
-    const last = parts.at(-1)
-    if (last?.type === 'text') return [...parts.slice(0, -1), { ...last, text: last.text + event.text }]
-    return [...parts, { type: 'text', text: event.text }]
+    const at = parts.findIndex((part) => part.type === 'text')
+    if (at < 0) return [...parts, { type: 'text', text: event.text }]
+    const text = parts[at] as Extract<ChatMessagePart, { type: 'text' }>
+    return parts.map((part, index) => (index === at ? { ...text, text: text.text + event.text } : part))
   }
   const at = parts.findIndex((part) => part.type === 'process')
   if (at < 0) return parts
@@ -109,18 +110,18 @@ for await (const chunk of output.fullStream) {
 ```ts
 const result = await run(agent, input, { stream: true })
 for await (const event of result) {
-  if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
+  if (event.type === 'run_item_stream_event') parts = foldRunItem(parts, event.name, event.item)
 }
 ```
 
-这里的 `foldRunItem` 是宿主侧针对 `RunItem` 写的 reducer。`newItems` 有序，按此顺序追加步骤；工具调用与输出项按 `callId` 配对，`tool_approval_requested` 变成 `waiting` 步骤，与[映射契约](#contract)一致。
+这里的 `foldRunItem` 是宿主侧针对 `RunItem` 写的 reducer，和 `appendEvent` 一样返回新的 `parts` 数组。`newItems` 有序，按此顺序追加步骤；工具调用与输出项按 `callId` 配对，`tool_approval_requested` 变成 `waiting` 步骤，与[映射契约](#contract)一致。
 
 ## 文件 diff 与终端输出 [#step-detail]
 
-本页顶部的预览是宿主代码：`ChatMessage` 把 `renderStepDetail` 转给 `ProcessTimeline` 的 `renderDetail`，宿主按 `step.kind` 挑主体。`edit` 步骤画带文件路径和 `+` / `-` 行的 diff，`command` 步骤画终端输出。库不捆绑高亮器：未知 `language` 回落纯文本，`CodeBlock` 的 `highlight` 槽位是宿主已有高亮器的入口。
+本页顶部的预览是宿主代码，`parts` 是宿主在[自己写 mapper](#custom-mapper)里维护的数组。`ChatMessage` 把 `renderStepDetail` 转给 `ProcessTimeline` 的 `renderDetail`，宿主按 `step.kind` 挑主体。`edit` 步骤画带文件路径和 `+` / `-` 行的 diff，`command` 步骤画终端输出。库不捆绑高亮器：未知 `language` 回落纯文本，`CodeBlock` 的 `highlight` 槽位是宿主已有高亮器的入口。
 
 ```tsx title="lib/step-body.tsx"
-import { CodeBlock } from 'motet-ui'
+import { ChatMessage, CodeBlock } from 'motet-ui'
 
 const DIFF = `--- a/src/lib/rates.ts
 +++ b/src/lib/rates.ts
@@ -134,6 +135,8 @@ const OUTPUT = `$ pnpm test --filter rates
 12 passed`
 
 <ChatMessage
+  id="runtime-answer"
+  role="assistant"
   parts={parts}
   renderStepDetail={(step) => {
     if (step.kind === 'edit') return <CodeBlock language="diff" filename="src/lib/rates.ts" code={DIFF} />

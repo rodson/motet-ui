@@ -105,6 +105,9 @@ function mdxPages(dir: string): string[] {
   return walk(dir).sort()
 }
 
+/** Heading ids of an MDX file, in document order. */
+const ids = (file: string) => [...readFileSync(file, 'utf8').matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
+
 function readMeta(path: string): { title?: string; pages?: string[] } | undefined {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : undefined
 }
@@ -271,7 +274,6 @@ describe('heading ids', () => {
       const full = join(dir, name)
       return statSync(full).isDirectory() ? walk(full) : name.endsWith('.mdx') ? [full] : []
     })
-  const ids = (file: string) => [...readFileSync(file, 'utf8').matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
   const pages = walk(join(CONTENT, 'en', 'components')).map((f) => relative(join(CONTENT, 'en'), f))
   const others = walk(join(CONTENT, 'en'))
     .map((f) => relative(join(CONTENT, 'en'), f))
@@ -322,7 +324,6 @@ describe('blocks, changelog and contributing', () => {
 describe('Agent runtimes guide', () => {
   const guide = (lang: (typeof LANGS)[number]) =>
     readFileSync(join(CONTENT, lang, 'agent-runtimes.mdx'), 'utf8')
-  const ids = (page: string) => [...page.matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
 
   it.each(LANGS)('%s lists the runtime guide in the sidebar', (lang) => {
     expect(readMeta(join(CONTENT, lang, 'meta.json'))?.pages ?? []).toContain('agent-runtimes')
@@ -341,6 +342,16 @@ describe('Agent runtimes guide', () => {
       expect(page, `content/${lang}/agent-runtimes.mdx is missing ${marker}`).toContain(marker)
     }
     expect(page).toContain(lang === 'en' ? 'One process part per turn' : '每轮回合只有一个 process 分段')
+  })
+
+  it.each(LANGS)('%s merges text deltas into the turn’s single text part', (lang) => {
+    const page = guide(lang)
+    expect(page, `content/${lang}/agent-runtimes.mdx must find the existing text part`).toContain(
+      "const at = parts.findIndex((part) => part.type === 'text')",
+    )
+    expect(page, `content/${lang}/agent-runtimes.mdx must not merge into the last part`).not.toContain(
+      'parts.at(-1)',
+    )
   })
 
   it.each(LANGS)('%s documents the three runtimes with verified APIs', (lang) => {
@@ -400,20 +411,20 @@ describe('Agent runtimes guide', () => {
       'step-detail',
       'boundaries',
     ]
-    expect(ids(guide('en'))).toEqual(sequence)
-    expect(ids(guide('zh'))).toEqual(sequence)
+    expect(ids(join(CONTENT, 'en', 'agent-runtimes.mdx'))).toEqual(sequence)
+    expect(ids(join(CONTENT, 'zh', 'agent-runtimes.mdx'))).toEqual(sequence)
   })
 
   it('en and zh have the same heading id sequence', () => {
-    const en = ids(guide('en'))
+    const en = ids(join(CONTENT, 'en', 'agent-runtimes.mdx'))
     expect(en.length, 'en/agent-runtimes.mdx has no heading ids').toBeGreaterThan(0)
-    expect(ids(guide('zh'))).toEqual(en)
+    expect(ids(join(CONTENT, 'zh', 'agent-runtimes.mdx'))).toEqual(en)
   })
 
   it('the three section ids stay paired', () => {
-    const en = ids(guide('en'))
+    const en = ids(join(CONTENT, 'en', 'agent-runtimes.mdx'))
     const named = ['langgraph', 'mastra', 'openai-agents']
-    expect(ids(guide('zh'))).toEqual(en)
+    expect(ids(join(CONTENT, 'zh', 'agent-runtimes.mdx'))).toEqual(en)
     expect(en.filter((id) => named.includes(id))).toEqual(named)
   })
 

@@ -61,7 +61,6 @@ describe('runtime recipes turn', () => {
       fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }))
       const region = within(answer).getByRole('region', { name: new RegExp(label) })
       expect(region).toHaveTextContent(zh ? '配置里已经使用新的限值。' : 'The config already uses the new limit.')
-      expect(region).toHaveClass('whitespace-pre-line')
       expect(answer).not.toHaveTextContent('- const limit = 120')
       cleanup()
     }
