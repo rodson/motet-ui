@@ -132,7 +132,7 @@ The npm stylesheet also declares, on `.motet`, the Tailwind theme variables its 
 
 ## Accent and copy [#accent-and-copy]
 
-Accent colour and built-in copy are host-side changes; no prop or token is added for them. Components stay monochrome, and their short strings stay English until you override them.
+Accent colour has no prop of its own and no token values change; copy overrides go through `MotetProvider.labels`. Components stay monochrome, and their short strings stay English until you override them.
 
 - **npm package:** write `--mt-accent-solid`, `--mt-accent-solid-hover` and `--mt-accent-solid-fg` on `.motet` in CSS outside any `@layer`, as in the token example above. Pass `MotetProvider labels` for the built-in copy and `aria-label`s of that subtree. `theme` sets `data-mt-theme` here.
 - **Registry install:** the theme is your app's `.dark` class, with the tokens in global CSS. The `MotetProvider` registry item takes `labels` just the same; only its `theme` prop has no effect, because `data-mt-theme` does nothing in a registry copy.
