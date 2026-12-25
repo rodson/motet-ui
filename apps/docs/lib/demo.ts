@@ -52,6 +52,15 @@ export interface SimulatedTurnOptions {
   script?: DemoScript
 }
 
+/**
+ * The one script source for both the turn's frames and the approval card.
+ * `ChatDemoView` reads the same value as `useSimulatedTurn`, so a caller that
+ * omits `script` cannot show approval data from a different script.
+ */
+export function resolveDemoScript(script?: DemoScript): DemoScript {
+  return script ?? DEMO_SCRIPT
+}
+
 interface Frame {
   phase: DemoPhase
   input: string
@@ -244,11 +253,9 @@ export function buildFrames(script: DemoScript): Frame[] {
   return frames
 }
 
-export function useSimulatedTurn({
-  auto = true,
-  script = DEMO_SCRIPT,
-}: SimulatedTurnOptions = {}): SimulatedTurn {
-  const frames = useMemo(() => buildFrames(script), [script])
+export function useSimulatedTurn({ auto = true, script }: SimulatedTurnOptions = {}): SimulatedTurn {
+  const activeScript = resolveDemoScript(script)
+  const frames = useMemo(() => buildFrames(activeScript), [activeScript])
   const last = frames.length - 1
   const [index, setIndex] = useState(0)
   const at = Math.min(index, last)

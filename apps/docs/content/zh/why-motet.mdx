@@ -9,7 +9,7 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 
 ## 它解决什么问题 [#problem]
 
-一次 agent 回合是一次有结构的工作，不是单独一段回复文字。`ChatMessage` 接收七种分段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 分段收着这一轮的各个步骤，由 `ProcessTimeline` 绘制；嵌套的 `agent` 步骤放在 `ProcessStep.children` 上，`waiting` 是一种步骤状态。`interjection` 分段承载转向/干预消息（`steering`），文本分段以 Markdown 呈现回答，围栏代码块交给 `CodeBlock`。[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能把 `useChat` 的消息映射成这些分段。
+一次 agent 回合是一次有结构的工作，不是单独一段回复文字。`ChatMessage` 接收七种分段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 分段收着这一轮的各个步骤，由 `ProcessTimeline` 绘制；嵌套的 `agent` 步骤放在 `ProcessStep.children` 上，`waiting` 是一种步骤状态。`interjection` 分段承载 `steering`（转向/干预）消息，文本分段以 Markdown 呈现回答，围栏代码块交给 `CodeBlock`。[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能把 `useChat` 的消息映射成这些分段。
 
 另一半覆盖 AI 产品同样需要的页面：`UsageQuotaBar`、`MetricCard`、`DataTable`、`ApiKeyInput`、`Modal`、`SlideOverDrawer`。三个[区块](./blocks/chat-page.mdx)展示了用它们搭出的完整页面。
 

@@ -869,13 +869,19 @@ describe('ChatMessage', () => {
       await user.keyboard('{Enter}')
     }
 
-    it('shows no extra action buttons by default', () => {
+    it('shows no extra action buttons by default', async () => {
+      const user = userEvent.setup()
+      const writeText = vi.fn().mockResolvedValue(undefined)
+      vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({ writeText } as unknown as Clipboard)
       const assistant = render(<ChatMessage id="a" role="assistant" content="Answer." />)
       const actions = screen.getByRole('group', { name: 'Message actions' })
       expect(within(actions).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
         'Copy',
       ])
       expectActionButton(within(actions).getByRole('button', { name: 'Copy' }))
+      // The default Copy button is reachable and activatable from the keyboard.
+      await keyboardActivate(user, within(actions).getByRole('button', { name: 'Copy' }))
+      expect(writeText).toHaveBeenCalledWith('Answer.')
       for (const name of [
         'Regenerate', 'Edit', 'Save', 'Cancel', 'Good response', 'Bad response',
         'Previous branch', 'Next branch',
@@ -967,6 +973,10 @@ describe('ChatMessage', () => {
       await keyboardActivate(user, good)
       expect(onFeedback).toHaveBeenLastCalledWith(null)
 
+      // Bad response is keyboard-reachable too, and reports the other value.
+      await keyboardActivate(user, bad)
+      expect(onFeedback).toHaveBeenLastCalledWith('down')
+
       rerender(
         <ChatMessage id="a" role="assistant" content="Answer." feedback="down" onFeedback={onFeedback} />,
       )
@@ -1032,12 +1042,20 @@ describe('ChatMessage', () => {
       expect(screen.getByRole('button', { name: 'Previous branch' })).toBeDisabled()
       expect(screen.getByRole('button', { name: 'Next branch' })).toBeDisabled()
 
-      // Out-of-range indexes and single branches show neither controls nor a wrong count.
-      for (const branch of [{ index: 5, count: 3, onNavigate }, { index: -1, count: 3, onNavigate }, { index: 0, count: 1, onNavigate }]) {
+      // Out-of-range indexes, single branches and counts <= 1 show neither
+      // controls nor a wrong count; the rest of the action bar survives.
+      for (const branch of [
+        { index: 5, count: 3, onNavigate },
+        { index: -1, count: 3, onNavigate },
+        { index: 0, count: 1, onNavigate },
+        { index: 0, count: 0, onNavigate },
+        { index: 0, count: -2, onNavigate },
+      ]) {
         rerender(<ChatMessage id="a" role="assistant" content="Answer." branch={branch} />)
         expect(screen.queryByRole('button', { name: 'Previous branch' })).toBeNull()
         expect(screen.queryByRole('button', { name: 'Next branch' })).toBeNull()
         expect(screen.queryByText(/‹/)).toBeNull()
+        expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
       }
       rerender(
         <ChatMessage id="u" role="user" content="question" branch={{ index: 1, count: 3, onNavigate }} />,

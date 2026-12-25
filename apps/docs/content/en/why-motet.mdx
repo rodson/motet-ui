@@ -9,7 +9,7 @@ This page is about scope and trade-offs, including [when to use which kit](#comp
 
 ## The problem it solves [#problem]
 
-An agent turn is one piece of structured work, not a reply string. `ChatMessage` takes seven part kinds: `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. A `process` part holds the steps of the turn, drawn by `ProcessTimeline`; nested `agent` steps go on `ProcessStep.children` and `waiting` is a step status. `interjection` parts carry steering messages, and text parts render the answer as Markdown with `CodeBlock` for fenced code. The [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages onto those parts in one import.
+An agent turn is one piece of structured work, not a reply string. `ChatMessage` takes seven part kinds: `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. A `process` part holds the steps of the turn, drawn by `ProcessTimeline`; nested `agent` steps go on `ProcessStep.children` and `waiting` is a step status. `interjection` parts carry `steering` messages, and text parts render the answer as Markdown with `CodeBlock` for fenced code. The [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages onto those parts in one import.
 
 The console half covers the other screens an AI product needs: `UsageQuotaBar`, `MetricCard`, `DataTable`, `ApiKeyInput`, `Modal`, `SlideOverDrawer`. Three [blocks](./blocks/chat-page.mdx) show complete pages built from them.
 

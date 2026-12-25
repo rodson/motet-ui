@@ -1,3 +1,4 @@
+import type { ToolApprovalLabels } from 'motet-ui'
 import type { DemoPhase } from './demo'
 import { NPM_INSTALL, shadcnInstall } from './install'
 
@@ -38,6 +39,8 @@ export interface HomeCopy {
     placeholder: string
     caption: string
     decisionNotice: string
+    /** English uses ToolApproval's defaults; Chinese overrides them. */
+    approvalLabels: ToolApprovalLabels | undefined
     status: Record<DemoPhase, string>
     scoreTitle: string
     score: { phase: Exclude<DemoPhase, 'idle'>; components: string; text: string }[]
@@ -86,7 +89,7 @@ const CONSOLE = [
 const en: HomeCopy = {
   eyebrow: 'v0.7 · MIT · React 18 and 19',
   title: 'One agent turn, seven kinds of parts.',
-  lede: 'Draw one turn from seven typed parts: text, process, plan, artifact, interjection, file and sources.',
+  lede: 'One turn is made of seven typed parts: text, process, plan, artifact, interjection, file and sources.',
   detail:
     'The chat and the console, in one voice. One dependency, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
   getStarted: 'Get started',
@@ -104,6 +107,7 @@ const en: HomeCopy = {
     placeholder: 'Ask about streaming, tools or citations…',
     caption: 'Scripted demo. Nothing leaves your browser.',
     decisionNotice: 'Decisions are reported only; the turn continues.',
+    approvalLabels: undefined,
     status: {
       idle: 'Waiting',
       typing: 'Typing',
@@ -179,6 +183,13 @@ const zh: HomeCopy = {
     placeholder: '问问流式输出、工具调用或引用…',
     caption: '脚本演示，数据不会离开你的浏览器。',
     decisionNotice: '决定仅作记录，回合仍会继续。',
+    approvalLabels: {
+      approve: '批准',
+      deny: '拒绝',
+      approved: '已批准',
+      denied: '已拒绝',
+      arguments: '参数',
+    },
     status: {
       idle: '等待中',
       typing: '输入中',

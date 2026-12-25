@@ -1,6 +1,14 @@
 # Motet
 
-> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry. Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer). Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed, user text stays plain, and `renderText` overrides both; no syntax highlighter is bundled. Both halves — 35 monochrome components (16 foundation, 9 AI, 10 console) — share one set of `--mt-*` tokens. `ChatMessage` draws one turn from seven kinds of typed parts — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with `agent` steps nested under `ProcessStep.children`, `waiting` as a step status, and steering as an `interjection`. It also takes optional message actions, editing, feedback, branches and an error state with retry; `Conversation` is a sticky-scroll `role="log"` container for a host-owned message list, and `ToolApproval` draws a host-owned approve/deny card for a `waiting` step through `renderStepDetail`.
+> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+>
+> Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer).
+>
+> Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed; user text stays plain, and `renderText` overrides both. No syntax highlighter is bundled. Both halves — 35 monochrome components (16 foundation, 9 AI, 10 console) — share one set of `--mt-*` tokens.
+>
+> `ChatMessage` draws one turn from seven kinds of typed parts — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with `agent` steps nested under `ProcessStep.children`, `waiting` as a step status, and steering as an `interjection`.
+>
+> Host-owned UI around the turn: `ChatMessage` message actions, editing, feedback, branches and an error state with retry; `Conversation`, a sticky-scroll `role="log"` container for a host-owned message list; `ToolApproval`, an approve/deny card for a `waiting` step through `renderStepDetail`.
 
 Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
 

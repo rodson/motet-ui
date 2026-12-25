@@ -432,6 +432,8 @@ export function ToolApprovalWaitingDemo() {
         role="assistant"
         parts={parts}
         processLabels={processLabelsFor(lang)}
+        // Only the waiting step owns its body; the rest use ProcessTimeline's
+        // plain-text fallback when renderStepDetail returns undefined.
         renderStepDetail={(step) =>
           step.status === 'waiting' ? (
             <ToolApproval
@@ -443,9 +445,7 @@ export function ToolApprovalWaitingDemo() {
               onApprove={() => setStatus('done')}
               onDeny={() => setStatus('error')}
             />
-          ) : (
-            <span className="text-[var(--mt-text-secondary)]">{step.detail}</span>
-          )
+          ) : undefined
         }
       />
       <Typography variant="caption">{t.hint}</Typography>

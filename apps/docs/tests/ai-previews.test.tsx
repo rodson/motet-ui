@@ -61,13 +61,12 @@ describe('ai previews', () => {
         const agent = answer.querySelector('[data-mt-step-kind="agent"]')
         expect(agent).not.toBeNull()
         expect(agent!.querySelector('[data-mt-step-kind="search"]')).not.toBeNull()
-        expect(screen.getByText(nestedLabel)).toBeInTheDocument()
+        expect(within(answer).getByText(nestedLabel)).toBeInTheDocument()
 
         // The four parts render in order: plan, process, sources, text.
         const positions = [planLabel, 'Worked for 1.6s', '2 sources', zh ? '是 production 密钥' : 'The production key']
           .map((text) => (answer.textContent ?? '').indexOf(text))
-        expect(positions.every((at) => at >= 0)).toBe(true)
-        expect(positions).toEqual([...positions].sort((a, b) => a - b))
+        expect(positions.every((at, i) => at >= 0 && (i === 0 || at > positions[i - 1]))).toBe(true)
 
         const trigger = within(answer).getByRole('button', { name: '2 sources' })
         fireEvent.click(trigger)
@@ -603,9 +602,12 @@ describe('ai previews', () => {
       // The preview's local state stands in for the host runtime.
       fireEvent.click(screen.getByRole('button', { name: 'Approve' }))
       expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
-      expect(screen.getByRole('region', { name: /run-command/ })).toHaveTextContent(
-        'Waiting for approval to run pnpm test.',
-      )
+      const region = screen.getByRole('region', { name: /run-command/ })
+      expect(region).toHaveTextContent('Waiting for approval to run pnpm test.')
+      // A non-waiting step returns nothing from renderStepDetail, so the
+      // timeline draws its own plain-text body instead of a preview-owned one.
+      expect(region).toHaveClass('whitespace-pre-line')
+      expect(region.querySelector('span')).toBeNull()
     })
 
     it('draws Chinese approval labels in a waiting step under zh', () => {

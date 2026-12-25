@@ -1,6 +1,7 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatDemo, ChatDemoView } from '@/components/home/chat-demo'
+import { getHomeCopy } from '@/lib/home-copy'
 import {
   DEMO_SCRIPT,
   DEMO_SCRIPT_ZH,
@@ -63,7 +64,8 @@ function renderDemo(script?: DemoScript) {
   function Harness() {
     const turn = useSimulatedTurn({ auto: false, script })
     ref.current = turn
-    return <ChatDemoView turn={turn} lang="en" />
+    // The same script drives the frames and the approval card.
+    return <ChatDemoView turn={turn} lang="en" script={script} />
   }
   const view = render(<Harness />)
   return { ...view, turn: ref }
@@ -366,6 +368,56 @@ describe('useSimulatedTurn', () => {
 })
 
 describe('home page chat demo', () => {
+  it('keeps en/zh copy paired, with library-default English approval labels', () => {
+    const en = getHomeCopy('en')
+    const zh = getHomeCopy('zh')
+    expect(en.demo.approvalLabels).toBeUndefined()
+    expect(zh.demo.approvalLabels).toEqual({
+      approve: '批准',
+      deny: '拒绝',
+      approved: '已批准',
+      denied: '已拒绝',
+      arguments: '参数',
+    })
+    // Both ledes state the same fact; the en one is not an imperative.
+    expect(en.lede).not.toMatch(/^Draw\b/)
+    expect(en.lede).toContain('seven typed parts')
+    expect(zh.lede).toMatch(/[一-龥]/)
+    expect(zh.lede).toContain('interjection')
+  })
+
+  it('falls back to the turn script when no script prop is given', () => {
+    const turn: { current: SimulatedTurn } = { current: undefined as unknown as SimulatedTurn }
+    function Harness() {
+      const value = useSimulatedTurn({ auto: false })
+      turn.current = value
+      // No script prop: the view must use the hook's default script, not the
+      // locale's, so the card and the frames agree even under zh copy.
+      return <ChatDemoView turn={value} lang="zh" />
+    }
+    const { container } = render(<Harness />)
+    stepTo(turn, 'approval')
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+
+    const card = container.querySelector('[data-slot="tool-approval"]')
+    expect(card).toHaveTextContent(DEMO_SCRIPT.approval.title)
+    expect(card).not.toHaveTextContent(DEMO_SCRIPT_ZH.approval.title)
+  })
+
+  it('shows the supplied script approval data in the card', () => {
+    const script: DemoScript = {
+      ...DEMO_SCRIPT,
+      approval: { ...DEMO_SCRIPT.approval, title: 'Approve the frame batch now?' },
+    }
+    const { container, turn } = renderDemo(script)
+    stepTo(turn, 'approval')
+    fireEvent.click(screen.getByRole('button', { name: /Write file: frame-batch.ts/ }))
+
+    const card = container.querySelector('[data-slot="tool-approval"]')
+    expect(card).toHaveTextContent('Approve the frame batch now?')
+    expect(card).not.toHaveTextContent(DEMO_SCRIPT.approval.title)
+  })
+
   it("renders the scripted reply's first sentence once the turn is done", () => {
     const { container, turn } = renderDemo()
     expect(container.textContent).not.toContain(FIRST_SENTENCE)

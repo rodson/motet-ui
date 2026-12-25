@@ -120,18 +120,25 @@ describe('useStickyScroll', () => {
   it('does not steal scroll after the reader scrolls up', () => {
     const { api, el, scrollTo } = setup()
     scrollTo(100)
+    expect(api().isStuck).toBe(false)
     el.scrollHeight = 1200
     api().follow()
     expect(el.scrollTop).toBe(100)
+    // A non-force follow() respects the pin; it does not silently re-stick.
+    expect(api().isStuck).toBe(false)
   })
 
   it('resumes once the reader is near the bottom again', () => {
     const { api, el, scrollTo } = setup()
     scrollTo(100)
+    expect(api().isStuck).toBe(false)
+    // Rolling back within the threshold restores the pin from the scroll event.
     scrollTo(580)
+    expect(api().isStuck).toBe(true)
     el.scrollHeight = 1200
     api().follow()
     expect(el.scrollTop).toBe(1200)
+    expect(api().isStuck).toBe(true)
   })
 
   it('force re-sticks after a new turn', () => {
@@ -247,9 +254,12 @@ describe('useStickyScroll', () => {
     const t = mountThread({ chat: 'a' })
     const first = measure(t.box())
     scroll(first, 100) // the reader scrolled up in the first chat
+    expect(t.api().isStuck).toBe(false)
     t.update({ chat: 'b' })
     const second = measure(t.box())
     expect(second).not.toBe(first)
+    // Binding a replacement container resets the pin to a fresh mount's state.
+    expect(t.api().isStuck).toBe(true)
 
     // The new container starts pinned, like a fresh mount.
     second.scrollHeight = 1200
@@ -264,6 +274,7 @@ describe('useStickyScroll', () => {
 
     // The new one does.
     scroll(second, 100)
+    expect(t.api().isStuck).toBe(false)
     second.scrollHeight = 1600
     t.api().follow()
     expect(second.scrollTop).toBe(100)
@@ -274,9 +285,13 @@ describe('useStickyScroll', () => {
     const { result } = renderHook(() => useStickyScroll<HTMLDivElement>())
     const el = measure(document.createElement('div'))
     result.current.ref.current = el
+    expect(result.current.isStuck).toBe(true)
     result.current.follow()
     expect(el.scrollTop).toBe(1000)
+    // Binding resets the pin; the new container's own scroll event can clear it.
+    expect(result.current.isStuck).toBe(true)
     scroll(el, 100)
+    expect(result.current.isStuck).toBe(false)
     el.scrollHeight = 1200
     result.current.follow()
     expect(el.scrollTop).toBe(100)

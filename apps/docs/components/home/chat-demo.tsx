@@ -12,7 +12,6 @@ import {
   cn,
   type ComposerModes,
   type ProcessStep,
-  type ToolApprovalLabels,
 } from 'motet-ui'
 import { useEffect, useRef, useState } from 'react'
 import { MotetSurface } from '@/components/motet-surface'
@@ -20,7 +19,7 @@ import { useMotetTheme, type MotetTheme } from '@/components/theme'
 import {
   DEMO_PHASES,
   findApprovalChild,
-  getDemoScript,
+  resolveDemoScript,
   useSimulatedTurn,
   type DemoPhase,
   type DemoScript,
@@ -28,19 +27,10 @@ import {
 } from '@/lib/demo'
 import { getHomeCopy } from '@/lib/home-copy'
 
-/** English labels are ToolApproval's defaults; Chinese overrides them. */
-const APPROVAL_LABELS_ZH: ToolApprovalLabels = {
-  approve: '批准',
-  deny: '拒绝',
-  approved: '已批准',
-  denied: '已拒绝',
-  arguments: '参数',
-}
-
 export interface ChatDemoViewProps {
   turn: SimulatedTurn
   lang: string
-  /** The script whose approval data the waiting step shows. Defaults to the locale's script. */
+  /** The script whose approval data the waiting step shows. Defaults to `DEMO_SCRIPT`, as `useSimulatedTurn` does. */
   script?: DemoScript
   /** Plays the turn again. Defaults to `turn.reset`. */
   onReplay?: () => void
@@ -60,7 +50,7 @@ export function ChatDemoView({
   const [draft, setDraft] = useState('')
   const [modes, setModes] = useState<ComposerModes>({ think: true, web: true })
   const [decision, setDecision] = useState<'approved' | 'denied' | null>(null)
-  const activeScript = script ?? getDemoScript(lang)
+  const activeScript = resolveDemoScript(script)
   const approval = activeScript.approval
   // The card is anchored on the approval step's id, so it stays on the
   // timeline after that step has settled.
@@ -88,7 +78,7 @@ export function ChatDemoView({
         status={decision ?? (turn.phase === 'approval' ? 'pending' : 'approved')}
         onApprove={() => setDecision('approved')}
         onDeny={() => setDecision('denied')}
-        labels={lang === 'zh' ? APPROVAL_LABELS_ZH : undefined}
+        labels={copy.approvalLabels}
       />
     ) : undefined
 
