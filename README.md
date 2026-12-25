@@ -2,11 +2,13 @@
 
 # Motet
 
-### The chat and the console, in one voice.
+### One agent turn, seven kinds of parts.
 
 React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 
-Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Motet renders what you give it: no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/). Every rule lives inside `.motet`, with a defined override order.
+A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. `process` parts nest `agent` steps under `children` and use `waiting` as a step status; steering sent while a turn runs arrives as an `interjection` part. Motet renders what you give it: no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+
+**The chat and the console, in one voice.** Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Every rule lives inside `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -64,7 +66,8 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 
 ## Why Motet
 
-- **Two halves, one kit.** Typed message parts — text, and one process block holding the turn's thinking and tool steps — sit beside usage meters, data tables and API key management: one dependency, one token set and one set of keyboard rules.
+- **One agent turn, drawn from parts.** A `ChatMessage` takes typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. Process steps nest `agent` steps in `children` and use `waiting` as a status; an `interjection` part is steering sent while the turn runs. The host decides what a part means; Motet renders it.
+- **Two halves, one kit.** The chat surface and the console around it share one dependency, one token set and one set of keyboard rules: message parts sit beside usage meters, data tables and API key management.
 - **Stays out of your CSS.** Every rule is scoped to `.motet`. Base styles sit below your utilities, so `className` wins; hover and focus styles give way to the same variant on the element `className` reaches. Works with plain CSS or Tailwind v4.
 - **Pick how you own it.** Install the compiled package with one stylesheet (no Tailwind required), or copy the source in with the shadcn CLI and edit it like your own code. Both render the same DOM.
 - **Replies that read like replies.** Assistant text is Markdown with GFM out of the box: fenced code goes to `CodeBlock`, tables, task lists and strikethrough work, and single newlines survive; user text stays plain. `renderText` takes over both roles when you want a renderer of your own. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
@@ -72,10 +75,12 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 
 [Scope, boundaries and when Motet is the wrong choice →](https://rodson.github.io/motet-ui/en/docs/why-motet/)
 
+[Compared with other kits](https://rodson.github.io/motet-ui/en/docs/why-motet/#comparison) covers when to use Motet and when to use AI SDK Elements, assistant-ui, prompt-kit or a general component library instead.
+
 ## Components
 
 <details>
-<summary><strong>All 32 components</strong> — 16 foundation, 6 AI, 10 console</summary>
+<summary><strong>All 33 components</strong> — 16 foundation, 7 AI, 10 console</summary>
 
 ### Foundation
 
@@ -98,12 +103,13 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 
 ### AI
 
-- [`ChatMessage`](https://rodson.github.io/motet-ui/en/docs/components/ai/chat-message/): one turn built from typed parts of two kinds, text and process; assistant text renders as Markdown, and a process part holds the turn's thinking and tool steps.
+- [`ChatMessage`](https://rodson.github.io/motet-ui/en/docs/components/ai/chat-message/): one turn built from typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`; process steps nest `agent` steps and use `waiting` as a status, steering arrives as an `interjection`, and assistant text renders as Markdown.
 - [`PromptComposer`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-composer/): auto-growing chat input that renders two mode chips and an optional model picker from declarative props, plus Send and Stop buttons; `toolbar` remains an escape hatch.
 - [`ProcessTimeline`](https://rodson.github.io/motet-ui/en/docs/components/ai/process-timeline/): a turn's thinking and tool steps in one collapsible block, open while it runs and closed when it finishes, with "Worked for 47s" as its done label.
 - [`CodeBlock`](https://rodson.github.io/motet-ui/en/docs/components/ai/code-block/): code panel with a language header, line numbers, Copy, and an optional Run button with output.
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-starter-grid/): suggested prompts for an empty chat, as cards or pills.
 - [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): pill button opening a portalled listbox of AI models, with rich option rows, an "N available" count and disabled options for ones the host has not enabled.
+- [`FilePreviewPane`](https://rodson.github.io/motet-ui/en/docs/components/ai/file-preview-pane/): right-hand pane for opened files, one tab per file with a PDF, image or text viewer; the host owns the tab list and the active id.
 
 ### Console
 
@@ -125,7 +131,7 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 ## How it is built
 
 - Obsidian (dark) and Paper (light) are the same `--mt-*` tokens with different values.
-- A `ChatMessage` is built from typed parts, `text` and `process`, like the AI SDK's UI messages; the optional `motet-ui/ai-sdk` adapter turns `useChat` messages into them with `toMotetParts`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+- Like the AI SDK's UI messages, a `ChatMessage` is built from typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. Process steps nest `agent` steps in `children` and use `waiting` as a status; steering sent while a turn runs arrives as an `interjection` part. The optional `motet-ui/ai-sdk` adapter emits all of them from `useChat` messages with `toMotetParts`. See [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
 - Assistant text is Markdown (GFM) by default, rendered by a built-in `react-markdown` + `remark-gfm` module; user text stays plain and `renderText` overrides both. Raw HTML is not parsed and images are dropped, so a reply cannot make the browser fetch anything. `CodeBlock` has a small built-in tokenizer and an optional `highlight` slot for the highlighter you already use.
 - Styles are scoped to `.motet`. Base styles sit in a layer below your utilities, so `className` wins; hover, focus and disabled styles sit just above and give way to the same variant on the element `className` reaches.
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.

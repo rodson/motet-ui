@@ -2,11 +2,13 @@
 
 # Motet
 
-### 对话界面与控制台，用同一种声音说话。
+### 一次 agent 回合，七种片段。
 
 面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
 
-两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。Motet 只渲染你传入的数据：库自身不发网络请求（`sources` 分段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。覆盖顺序有明确定义。
+`ChatMessage` 用七种带类型的片段画出一轮消息：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 片段通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待中的步骤状态；回合进行中发出的引导消息以 `interjection` 片段呈现。Motet 只渲染你传入的数据：库自身不发网络请求（`sources` 片段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
+
+**对话界面与控制台，用同一种声音说话。** 两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。所有规则都限定在 `.motet` 内，覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
@@ -64,7 +66,8 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 为什么用 Motet
 
-- **两块界面，一套组件。** 带类型的消息片段（文本，以及一个收着思考与工具步骤的过程块）与用量条、数据表格、API 密钥管理并列：一个依赖、一组令牌、一套键盘规则。
+- **一轮 agent 回合，由片段拼成。** `ChatMessage` 接收七种带类型的片段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。过程步骤通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待状态；回合进行中发出的引导消息对应 `interjection` 片段。片段的含义由宿主决定，Motet 只负责渲染。
+- **两块界面，一套组件。** 对话界面与围绕它的控制台共用一个依赖、一组令牌和一套键盘规则：消息片段与用量条、数据表格、API 密钥管理并列。
 - **不侵入你的 CSS。** 所有样式都限定在 `.motet` 内。基础样式位于工具类之下，`className` 可以覆盖；悬停、聚焦样式在工具类之上，对 `className` 所在元素写同一变体即可替换。纯 CSS 或 Tailwind v4 都能用。
 - **两种拥有方式。** 安装编译好的包，只需引入一个样式表（不要求 Tailwind）；或者用 shadcn CLI 把源码复制进项目，当成自己的代码改。两种方式渲染出的 DOM 完全相同。
 - **回复直接可读。** 助手文本开箱即按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，表格、任务列表和删除线都支持，单个换行也会保留；用户文本保持纯文本。想换渲染器时用 `renderText` 接管两种角色；`CodeBlock` 自带常见语言的轻量分词高亮，另有 `highlight` 插槽接入 Shiki、Prism 等你已有的高亮库。
@@ -72,10 +75,12 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 [边界、取舍与什么时候不该用 Motet →](https://rodson.github.io/motet-ui/zh/docs/why-motet/)
 
+[与同类方案对比](https://rodson.github.io/motet-ui/zh/docs/why-motet/#comparison)写了什么时候该用 Motet，什么时候该改用 AI SDK Elements、assistant-ui、prompt-kit 或通用组件库。
+
 ## 组件
 
 <details>
-<summary><strong>全部 32 个组件</strong> —— 基础 16 个、AI 6 个、控制台 10 个</summary>
+<summary><strong>全部 33 个组件</strong> —— 基础 16 个、AI 7 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -98,12 +103,13 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ### AI
 
-- [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由两类带类型的片段组成的一轮消息，文本与过程；助手文本按 Markdown 渲染，过程片段收着这一轮的思考与工具步骤。
+- [`ChatMessage`](https://rodson.github.io/motet-ui/zh/docs/components/ai/chat-message/)：由七种带类型的片段组成的一轮消息——`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`；过程步骤可嵌套 `agent` 步骤，并以 `waiting` 表示等待状态，引导消息以 `interjection` 呈现，助手文本按 Markdown 渲染。
 - [`PromptComposer`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-composer/)：可自动增高的聊天输入框，用声明式 props 渲染两个模式标签与可选的模型选择器，带发送与停止按钮；`toolbar` 仍保留为逃生口。
 - [`ProcessTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/ai/process-timeline/)：把一轮对话的思考与工具步骤收进一个可折叠的过程块，运行中展开，结束后收起，完成标签形如“Worked for 47s”。
 - [`CodeBlock`](https://rodson.github.io/motet-ui/zh/docs/components/ai/code-block/)：代码面板，带语言标题、行号、Copy 按钮，以及可选的 Run 按钮和输出区。
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
 - [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：胶囊按钮展开 portalled 列表框，选项带图标、说明与标签，有「N available」计数，宿主可用 `disabled` 选项标记未启用的模型。
+- [`FilePreviewPane`](https://rodson.github.io/motet-ui/zh/docs/components/ai/file-preview-pane/)：右侧的文件预览面板，每个打开的文件一个 tab，可用 PDF、图片或文本查看器；tab 列表与当前 id 由宿主持有。
 
 ### 控制台
 
@@ -125,7 +131,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 设计思路
 
 - Obsidian（深色）和 Paper（浅色）是同一组 `--mt-*` 设计令牌的两套取值。
-- `ChatMessage` 由带类型的片段组成，文本与过程两类，和 AI SDK 的 UI 消息一样；可选的 `motet-ui/ai-sdk` 入口用 `toMotetParts` 把 `useChat` 的消息转成这些片段。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
+- 和 AI SDK 的 UI 消息一样，`ChatMessage` 由七种带类型的片段组成——`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。过程步骤通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待状态；回合进行中发出的引导消息对应 `interjection` 片段。可选的 `motet-ui/ai-sdk` 入口用 `toMotetParts` 从 `useChat` 的消息生成全部七种片段。详见 [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 - 助手文本默认按 Markdown（GFM）渲染，由内置的 `react-markdown` + `remark-gfm` 模块完成；用户文本保持纯文本，`renderText` 可覆盖两种角色。原始 HTML 不会被解析，图片会被丢弃，所以回复无法让浏览器发起请求。`CodeBlock` 自带轻量分词高亮，也可用 `highlight` 插槽接入已有的高亮库。
 - 样式限定在 `.motet` 之内。基础样式位于比工具类更低的层，所以 `className` 的覆盖能生效；悬停、聚焦和禁用样式在工具类之上，对 `className` 所在元素写同一变体即可替换。
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。

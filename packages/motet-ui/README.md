@@ -19,7 +19,7 @@ Every module is marked `'use client'`, so a Server Component can render Motet wi
 - [Starter app](https://github.com/rodson/motet-ui/tree/main/examples/starter): a chat and a console in the browser, no API key or server.
 - [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): install, the Motet root, and the shadcn route that copies the source instead.
 - Assistant text is Markdown (GFM) by default: fenced code goes to `CodeBlock`, tables, task lists and single newlines work, user text stays plain, and `renderText` overrides both. Raw HTML is not parsed and images are dropped.
-- [Components](https://rodson.github.io/motet-ui/en/docs/#whats-included): 32 in three groups, 16 Foundation, 6 AI and 10 Console, also importable from `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
+- [Components](https://rodson.github.io/motet-ui/en/docs/#whats-included): 33 in three groups, 16 Foundation, 7 AI and 10 Console, also importable from `motet-ui/foundation`, `motet-ui/ai` and `motet-ui/console`.
 - Documentation in [English](https://rodson.github.io/motet-ui/en/docs/) and [简体中文](https://rodson.github.io/motet-ui/zh/docs/).
 - Source and issues: [github.com/rodson/motet-ui](https://github.com/rodson/motet-ui)
 
