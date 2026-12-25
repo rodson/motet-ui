@@ -11,7 +11,7 @@ How it was captured, so a new one matches:
 1. `pnpm --filter docs build`, then serve `apps/docs/out` under the `/motet-ui` base path on a local port.
 2. Headless Playwright Chromium, a new context with `viewport: { width: 1440, height: 900 }`, `deviceScaleFactor: 2`, `colorScheme: 'dark'`, `reducedMotion: 'no-preference'`.
 3. Open `/motet-ui/en/` with `waitUntil: 'networkidle'`, await `document.fonts.ready`, and check that `<html>` has `data-mt-theme="obsidian"`.
-4. Wait until the live demo's status reads "Calling a tool", plus about 700 ms, so the viewport already shows a user message and a finished reasoning panel.
+4. Wait until the live demo's status reads "Calling a tool", plus about 700 ms, so the viewport already shows a user message and the plan list.
 5. `page.screenshot({ fullPage: false })`. No post-processing.
 
 ## demo.gif

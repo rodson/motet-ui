@@ -16,11 +16,11 @@
 
 [在线文档与演示](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](./examples/starter/) · [更新日志](./CHANGELOG.md)
 
-![Obsidian 主题下的 Motet 文档首页：标题“The chat and the console, in one voice.”、安装命令，以及带过程时间线的实时对话演示](./docs/assets/hero.png)
+![Obsidian 主题下的 Motet 文档首页：标题“One agent turn, seven kinds of parts.”、安装命令，以及带计划列表的实时演示上半部分](./docs/assets/hero.png)
 
-**九秒钟看完一轮对话**：问题被输入，思考与搜索步骤进入同一个过程块，回答以 Markdown 和代码块的形式流式到达——每一块都是一个 Motet 组件。
+**九秒钟看完一轮 agent 回合**：问题被输入，计划落地，步骤与嵌套的 agent 步骤依次流入，出现等待审批、产物文件，最后回答以 Markdown 流式到达——每一块都是一个 Motet 组件。
 
-![文档首页的实时演示播放一轮脚本化对话：输入、过程步骤和代码块](./docs/assets/demo.gif)
+![文档首页的实时演示播放一轮脚本化 agent 回合：计划列表、过程步骤、产物 diff 与流式文本](./docs/assets/demo.gif)
 
 ## 快速开始
 

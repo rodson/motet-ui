@@ -16,11 +16,11 @@ A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `proc
 
 [Live docs & demo](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](./examples/starter/) · [Changelog](./CHANGELOG.md)
 
-![The Motet docs home page in the Obsidian theme: the headline “The chat and the console, in one voice.”, the install command, and a live chat demo with a process timeline](./docs/assets/hero.png)
+![The Motet docs home page in the Obsidian theme: the headline “One agent turn, seven kinds of parts.”, the install command, and the top of a live demo with a plan list](./docs/assets/hero.png)
 
-**See a whole turn in nine seconds:** a question is typed, thought and search steps land in one process block, and the answer streams in as Markdown with code: every piece a Motet component.
+**See a whole agent turn in nine seconds:** a question is typed, a plan lands, steps and a nested agent step stream in, approval is requested, an artifact appears, and the answer streams in as Markdown: every piece a Motet component.
 
-![The live demo on the docs home page playing a scripted chat turn: typing, process steps and a code block](./docs/assets/demo.gif)
+![The live demo on the docs home page playing a scripted agent turn: a plan list, process steps, an artifact diff and streaming text](./docs/assets/demo.gif)
 
 ## Quick start
 
