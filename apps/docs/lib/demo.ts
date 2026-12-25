@@ -15,20 +15,21 @@ export { DEMO_SCRIPT, DEMO_SCRIPT_ZH, getDemoScript, type DemoScript } from './d
  * schedules `advance()` on a timer, using each frame's `hold` as the delay.
  */
 
-export type DemoPhase = 'idle' | 'typing' | 'thinking' | 'tool' | 'answer' | 'done'
+export type DemoPhase = 'idle' | 'typing' | 'thinking' | 'tool' | 'approval' | 'answer' | 'done'
 
 export const DEMO_PHASES: readonly DemoPhase[] = [
   'idle',
   'typing',
   'thinking',
   'tool',
+  'approval',
   'answer',
   'done',
 ]
 
 export interface SimulatedTurn {
   phase: DemoPhase
-  /** `streaming` while the assistant is replying (thinking, tool, answer). */
+  /** `streaming` while the assistant is working (thinking, tool, approval, answer). */
   status: 'ready' | 'streaming'
   /** What the composer shows: the prompt as it is being typed. */
   input: string
@@ -61,7 +62,7 @@ interface Frame {
 }
 
 const EMPTY_PARTS: ChatMessagePart[] = []
-const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'answer'])
+const STREAMING = new Set<DemoPhase>(['thinking', 'tool', 'approval', 'answer'])
 
 /** Typing rhythm: a beat longer after spaces and punctuation, never random. */
 function typingHold(chunk: string): number {
@@ -113,17 +114,30 @@ export function buildFrames(script: DemoScript): Frame[] {
 
   const prompt = script.prompt || null
   const { steps, durationSeconds } = script.process
+  const plan: ChatMessagePart[] = script.planSteps.length
+    ? [{ type: 'plan', steps: script.planSteps }]
+    : []
+  const settled: ChatMessagePart[] = []
+  if (script.artifacts.length) settled.push({ type: 'artifact', artifacts: script.artifacts })
+  if (script.sources.length) settled.push({ type: 'sources', sources: script.sources })
+  // The last step holds the nested `waiting` child, so it lands on the approval frame.
+  const approvalPending = Boolean(script.approval.title) && steps.length > 0
+  const beforeApproval = approvalPending ? steps.length - 1 : steps.length
   // One `process` part holds the whole turn, the way ChatMessage maps an AI
   // SDK turn's reasoning and tool parts (see ProcessTimeline).
   const processDone: ChatMessagePart[] = steps.length
     ? [{ type: 'process', status: 'done', durationSeconds, steps }]
     : []
   const processRunning = (count: number): ChatMessagePart[] => [
+    ...plan,
     { type: 'process', status: 'running', durationSeconds: null, steps: steps.slice(0, count) },
   ]
 
-  // thinking: the thought steps land one at a time.
-  for (let i = 1; i <= Math.min(3, steps.length); i++) {
+  // thinking: the plan part lands first, then the thought steps one at a time.
+  if (plan.length) {
+    frames.push({ phase: 'thinking', input: '', prompt, parts: plan, hold: 760 })
+  }
+  for (let i = 1; i <= Math.min(3, beforeApproval); i++) {
     frames.push({
       phase: 'thinking',
       input: '',
@@ -134,20 +148,33 @@ export function buildFrames(script: DemoScript): Frame[] {
   }
 
   // tool: the search and page steps land in two beats.
-  if (steps.length > 3) {
+  if (beforeApproval > 3) {
     frames.push(
       {
         phase: 'tool',
         input: '',
         prompt,
-        parts: processRunning(Math.min(4, steps.length)),
+        parts: processRunning(Math.min(4, beforeApproval)),
         hold: 1000,
       },
-      { phase: 'tool', input: '', prompt, parts: processRunning(steps.length), hold: 420 },
+      { phase: 'tool', input: '', prompt, parts: processRunning(beforeApproval), hold: 420 },
     )
   }
 
+  // approval: the nested agent step asks before writing, and the files and
+  // citations land. A later frame settles the approval without a click.
+  if (approvalPending) {
+    frames.push({
+      phase: 'approval',
+      input: '',
+      prompt,
+      parts: [...processRunning(steps.length), ...settled],
+      hold: 1200,
+    })
+  }
+
   // answer: the reply streams a chunk at a time under the finished timeline.
+  const tail = [...plan, ...processDone, ...settled]
   const words = splitStreamChunks(script.reply)
   let text = ''
   for (const word of words) {
@@ -156,7 +183,7 @@ export function buildFrames(script: DemoScript): Frame[] {
       phase: 'answer',
       input: '',
       prompt,
-      parts: [...processDone, { type: 'text', text }],
+      parts: [...tail, { type: 'text', text }],
       hold: /\n/.test(word) ? 260 : 38,
     })
   }
@@ -165,7 +192,7 @@ export function buildFrames(script: DemoScript): Frame[] {
   const reply: ChatMessagePart[] = script.reply
     ? [{ type: 'text', text: replyWithCode(script) }]
     : []
-  const parts = [...processDone, ...reply]
+  const parts = [...tail, ...reply]
   frames.push({
     phase: 'done',
     input: '',

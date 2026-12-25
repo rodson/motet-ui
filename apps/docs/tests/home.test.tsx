@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatDemo, ChatDemoView } from '@/components/home/chat-demo'
 import {
   DEMO_SCRIPT,
+  DEMO_SCRIPT_ZH,
+  buildFrames,
   useSimulatedTurn,
   type DemoPhase,
   type DemoScript,
@@ -15,7 +17,11 @@ const FIRST_SENTENCE = 'Render once per frame, not once per token.'
 const EMPTY_SCRIPT: DemoScript = {
   prompt: '',
   modelName: 'DeepSeek V4 Pro',
+  planSteps: [],
   process: { steps: [], durationSeconds: 0 },
+  artifacts: [],
+  sources: [],
+  approval: { title: '', description: '', args: {} },
   reply: '',
 }
 
@@ -64,13 +70,13 @@ function renderDemo(script?: DemoScript) {
 }
 
 describe('useSimulatedTurn', () => {
-  it('walks idle → typing → thinking → tool → answer → done, in that order', () => {
+  it('walks idle → typing → thinking → tool → approval → answer → done, in that order', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     expect(result.current.phase).toBe('idle')
 
     const phases = walk(result)
 
-    expect(collapse(phases)).toEqual(['idle', 'typing', 'thinking', 'tool', 'answer', 'done'])
+    expect(collapse(phases)).toEqual(['idle', 'typing', 'thinking', 'tool', 'approval', 'answer', 'done'])
   })
 
   it('stays on done once it gets there', () => {
@@ -118,17 +124,24 @@ describe('useSimulatedTurn', () => {
     expect([...byPhase.get('typing')!]).toEqual(['ready'])
     expect([...byPhase.get('thinking')!]).toEqual(['streaming'])
     expect([...byPhase.get('tool')!]).toEqual(['streaming'])
+    expect([...byPhase.get('approval')!]).toEqual(['streaming'])
     expect([...byPhase.get('answer')!]).toEqual(['streaming'])
     expect([...byPhase.get('done')!]).toEqual(['ready'])
   })
 
-  it('builds the reply as one process part and one text part, in that order', () => {
+  it('builds the finished turn from five parts, in that order', () => {
     const { result } = renderHook(() => useSimulatedTurn({ auto: false }))
     walk(result)
-    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text'])
-    const [process, text] = result.current.parts
+    expect(result.current.parts.map((p) => p.type)).toEqual([
+      'plan',
+      'process',
+      'artifact',
+      'sources',
+      'text',
+    ])
+    const [, process, , , text] = result.current.parts
     expect(process).toMatchObject({ type: 'process', status: 'done', durationSeconds: 9 })
-    expect(process?.type === 'process' && process.steps).toHaveLength(5)
+    expect(process?.type === 'process' && process.steps).toHaveLength(DEMO_SCRIPT.process.steps.length)
     // The code block is appended to the reply as fenced Markdown, so the answer
     // stays a single text part.
     expect(text?.type === 'text' && text.text.startsWith(DEMO_SCRIPT.reply)).toBe(true)
@@ -154,7 +167,84 @@ describe('useSimulatedTurn', () => {
     )
     expect(collapse(statuses)).toEqual(['running', 'done'])
     expect(counts[0]).toBe(1)
-    expect(Math.max(...counts)).toBe(5)
+    expect(Math.max(...counts)).toBe(DEMO_SCRIPT.process.steps.length)
+  })
+
+  it('lands plan, artifact and sources parts before the answer', () => {
+    const frames = buildFrames(DEMO_SCRIPT)
+    const answerAt = frames.findIndex((f) => f.phase === 'answer')
+    expect(answerAt).toBeGreaterThan(0)
+
+    const before = frames.slice(0, answerAt)
+    expect(before.at(-1)?.phase).toBe('approval')
+    expect(before.at(-1)?.parts.map((p) => p.type)).toEqual([
+      'plan',
+      'process',
+      'artifact',
+      'sources',
+    ])
+    // The plan part lands on its own frame before the process steps start.
+    expect(before.slice(0, -1).some((f) => f.parts.map((p) => p.type).join() === 'plan')).toBe(true)
+    expect(before.some((f) => f.parts.some((p) => p.type === 'text'))).toBe(false)
+
+    const streamingText = frames[answerAt].parts.find((p) => p.type === 'text')
+    expect(streamingText?.type === 'text' && streamingText.text.length).toBeGreaterThan(0)
+    expect(frames.at(-1)?.parts.map((p) => p.type)).toEqual([
+      'plan',
+      'process',
+      'artifact',
+      'sources',
+      'text',
+    ])
+  })
+
+  it('shows the waiting step inside nested agent children', () => {
+    const frames = buildFrames(DEMO_SCRIPT)
+    const processStatus = (frame: (typeof frames)[number]) => {
+      const process = frame.parts.find((p) => p.type === 'process')
+      return process?.type === 'process' ? process.status : undefined
+    }
+    const waitingChild = (step: { children?: { status?: string; detail?: string }[] }) =>
+      step.children?.find((child) => child.status === 'waiting' && child.detail !== undefined)
+    const agentOf = (frame: (typeof frames)[number]) => {
+      const process = frame.parts.find((p) => p.type === 'process')
+      return process?.type === 'process'
+        ? process.steps.find((step) => step.kind === 'agent')
+        : undefined
+    }
+
+    const approval = frames.find((f) => f.phase === 'approval')
+    expect(approval).toBeDefined()
+    expect(processStatus(approval!)).toBe('running')
+    expect(waitingChild(agentOf(approval!) ?? {})).toBeDefined()
+
+    expect(processStatus(frames.at(-1)!)).toBe('done')
+    expect(waitingChild(agentOf(frames.at(-1)!) ?? {})).toBeDefined()
+  })
+
+  it('emits the same part shape in both locales', () => {
+    // The reply streams in different numbers of chunks per locale, so compare
+    // the shapes it settles into, not every streaming frame.
+    const shape = (frames: ReturnType<typeof buildFrames>) => ({
+      phases: collapse(frames.map((f) => f.phase)),
+      parts: collapse(frames.map((f) => f.parts.map((p) => p.type).join('|'))),
+      done: frames.at(-1)?.parts.map((p) => p.type),
+    })
+    expect(shape(buildFrames(DEMO_SCRIPT_ZH))).toEqual(shape(buildFrames(DEMO_SCRIPT)))
+
+    expect(DEMO_SCRIPT_ZH.planSteps.map((s) => s.id)).toEqual(DEMO_SCRIPT.planSteps.map((s) => s.id))
+    expect(DEMO_SCRIPT_ZH.artifacts.map((a) => a.id)).toEqual(DEMO_SCRIPT.artifacts.map((a) => a.id))
+    expect(DEMO_SCRIPT_ZH.sources.map((s) => s.id)).toEqual(DEMO_SCRIPT.sources.map((s) => s.id))
+    expect(DEMO_SCRIPT_ZH.process.steps.map((s) => s.id)).toEqual(
+      DEMO_SCRIPT.process.steps.map((s) => s.id),
+    )
+    expect(DEMO_SCRIPT_ZH.process.steps.map((s) => s.children?.map((c) => c.id))).toEqual(
+      DEMO_SCRIPT.process.steps.map((s) => s.children?.map((c) => c.id)),
+    )
+    expect(DEMO_SCRIPT_ZH.approval.args).toEqual(DEMO_SCRIPT.approval.args)
+    // Prose is translated, while identifiers stay as they are.
+    expect(DEMO_SCRIPT_ZH.approval.description).not.toBe(DEMO_SCRIPT.approval.description)
+    expect(DEMO_SCRIPT_ZH.planSteps[0].label).not.toBe(DEMO_SCRIPT.planSteps[0].label)
   })
 
   it('reset() mid-stream goes back to an empty idle turn', () => {
@@ -174,6 +264,7 @@ describe('useSimulatedTurn', () => {
       'typing',
       'thinking',
       'tool',
+      'approval',
       'answer',
       'done',
     ])
@@ -184,7 +275,13 @@ describe('useSimulatedTurn', () => {
     act(() => result.current.advance())
     act(() => result.current.finish())
     expect(result.current.phase).toBe('done')
-    expect(result.current.parts.map((p) => p.type)).toEqual(['process', 'text'])
+    expect(result.current.parts.map((p) => p.type)).toEqual([
+      'plan',
+      'process',
+      'artifact',
+      'sources',
+      'text',
+    ])
     expect(result.current.parts.at(-1)).toMatchObject({ type: 'text' })
   })
 
@@ -210,7 +307,7 @@ describe('useSimulatedTurn', () => {
         () => vi.advanceTimersToNextTimer(),
         () => seen.push(result.current.phase),
       )
-      expect(collapse(seen)).toEqual(['idle', 'typing', 'thinking', 'tool', 'answer', 'done'])
+      expect(collapse(seen)).toEqual(['idle', 'typing', 'thinking', 'tool', 'approval', 'answer', 'done'])
       expect(vi.getTimerCount()).toBe(0)
     })
 
@@ -257,6 +354,8 @@ describe('home page chat demo', () => {
 
     step('thinking')
     expect(screen.getByText(DEMO_SCRIPT.prompt)).toBeInTheDocument()
+    // The plan part lands on the first thinking frame; one more beat starts the timeline.
+    act(() => turn.current.advance())
     expect(screen.getByRole('button', { name: /Working/ })).toBeInTheDocument()
     expect(screen.getAllByText('DeepSeek V4 Pro').length).toBeGreaterThan(0)
 
@@ -276,7 +375,8 @@ describe('home page chat demo', () => {
     // file, so CodeBlock labels the region by language.
     const code = screen.getByRole('region', { name: `${DEMO_SCRIPT.code!.language} code` })
     expect(code).toHaveTextContent('export function frameBatch')
-    expect(screen.queryByRole('button', { name: /sources/ })).toBeNull()
+    // The script's sources part settles into a citation popover on the done frame.
+    expect(screen.getByRole('button', { name: /sources/ })).toBeInTheDocument()
   })
 
   it('leaves the composer toolbar to the host: mode chips only, no picker or extra chip', () => {
