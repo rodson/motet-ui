@@ -1,0 +1,85 @@
+---
+title: Agent runtimes
+description: Map events from any agent runtime onto ChatMessage parts, write a host-owned mapper and see what stays outside the library.
+---
+
+import { RuntimeRecipesTurn } from '@/components/previews/guides'
+
+`ChatMessage` draws typed parts, not the messages of a particular runtime. A host folds the events its runtime emits into those parts; the only adapter Motet ships is the [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper). This guide fixes the mapping contract, shows a small host-side mapper and states the boundary.
+
+<Preview>
+  <RuntimeRecipesTurn />
+</Preview>
+
+## The mapping contract [#contract]
+
+The seven part kinds and the steps of a `process` part are the whole target shape. Whatever your runtime calls its events, fold them like this:
+
+| Runtime event | Motet data |
+| --- | --- |
+| Text delta | append to the turn's one `text` part |
+| Reasoning or thought | one `thinking` step |
+| Tool starts | one `process` step: pick `kind` from `command` / `edit` / `read` / `search` / `toolCall` / `skill`, set `status: 'running'`, put the tool name in `badge` and a one-line argument preview in `meta` |
+| Tool result | find that step by `id`, set `status: 'done'` or `'error'`, and put input, output or error text in `detail` or `sections` |
+| Subagent event | one `kind: 'agent'` step with its steps under `children`, bounded by `MAX_STEP_DEPTH` |
+| Plan update | one `plan` part carrying the whole snapshot |
+| Artifact or file | one `artifact` part or one `file` part |
+| Citation | one `sources` part, http(s) URLs only |
+| User speaks mid-turn | one `interjection` part with `state: 'queued'` or `'delivered'` |
+| Approval request | `status: 'waiting'`; see the [ToolApproval recipe](./ai-sdk.mdx#approval) |
+
+One process part per turn: append steps in the order events arrive, and keep the other parts in the order you want them drawn. The host's stream state decides the `process` part's `status` and `durationSeconds`, together with `ChatMessage`'s `streaming` flag. Events carry neither a clock nor message state; Motet renders the parts it is given.
+
+## Write your own mapper [#custom-mapper]
+
+`toMotetParts` takes an AI SDK `UIMessage` and nothing else. For other runtimes, write a reducer over your own event shape, using only types from `motet-ui`:
+
+```ts title="lib/append-event.ts"
+import type { ChatMessagePart, ProcessStep } from 'motet-ui'
+
+type Event =
+  | { type: 'text-delta'; text: string }
+  | { type: 'tool-start'; id: string; name: string; args: string }
+  | { type: 'tool-result'; id: string; output: string; error?: string }
+
+export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessagePart[] {
+  if (event.type === 'text-delta') {
+    const last = parts.at(-1)
+    if (last?.type === 'text') return [...parts.slice(0, -1), { ...last, text: last.text + event.text }]
+    return [...parts, { type: 'text', text: event.text }]
+  }
+  const at = parts.findIndex((part) => part.type === 'process')
+  if (at < 0) return parts
+  const process = parts[at] as Extract<ChatMessagePart, { type: 'process' }>
+  const steps: ProcessStep[] = process.steps.map((step) => ({ ...step }))
+  if (event.type === 'tool-start') {
+    steps.push({
+      id: event.id,
+      kind: 'toolCall',
+      label: event.name,
+      badge: event.name,
+      meta: event.args,
+      status: 'running',
+    })
+  } else {
+    const i = steps.findIndex((step) => step.id === event.id)
+    if (i >= 0) {
+      steps[i] = { ...steps[i], status: event.error ? 'error' : 'done', detail: event.error ?? event.output }
+    }
+  }
+  return parts.map((part, index) => (index === at ? { ...process, steps } : part))
+}
+```
+
+- Seed `parts` with `{ type: 'process', status: 'running', durationSeconds: null, steps: [] }` when the turn starts, then call `parts = appendEvent(parts, event)` for every event the stream yields and pass `parts` to `ChatMessage`.
+- Text deltas accumulate into one `text` part. A `tool-result` finds its step by `id`, so a result that arrives late still lands on the right row.
+- Steps with `detail` or `sections` are expandable; if you pass `renderStepDetail`, returning `undefined` keeps the timeline's own body.
+- Motet sends no requests, stores no messages and starts no clock. The reducer, the event loop and the stream are yours.
+
+{/* Insert the named runtime sections and the step-detail recipe here, before Boundaries. */}
+
+## Boundaries [#boundaries]
+
+- The core entries (`index`, `foundation`, `ai`, `console`) contain no adapter, chat runtime, state manager, network layer or AI SDK dependency. `ai` stays an optional peer, and `motet-ui/ai-sdk` is the only adapter entry.
+- `toMotetParts` stays exactly as it is. The mapper above, every recipe and the preview on this page are host code in the docs, not library exports.
+- Nothing here installs another SDK or promises an adapter for a named runtime. Components render the props they are given; streaming, persistence and agent state belong to the host app.

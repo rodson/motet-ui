@@ -1,0 +1,85 @@
+---
+title: 接入 agent 运行时
+description: 把任意 agent 运行时的事件映射成 ChatMessage 分段，自己写一个宿主侧 mapper，并看清哪些事不属于组件库。
+---
+
+import { RuntimeRecipesTurn } from '@/components/previews/guides'
+
+`ChatMessage` 绘制的是有类型的分段，不是某个 runtime 的消息格式。宿主把自己拿到的事件折叠进这些分段；Motet 唯一的适配入口是[可选的 `motet-ui/ai-sdk`](./ai-sdk.mdx#mapper)。本页给出映射契约、一小段宿主侧 mapper，以及边界说明。
+
+<Preview>
+  <RuntimeRecipesTurn />
+</Preview>
+
+## 映射契约 [#contract]
+
+目标形状就是七种分段，加上 `process` 分段里的步骤。无论你的 runtime 把事件叫什么，都按这张表折叠：
+
+| runtime 事件 | Motet 数据 |
+| --- | --- |
+| 文本增量 | 追加到这一轮唯一的 `text` 分段 |
+| 推理、思考 | 一个 `thinking` 步骤 |
+| 工具开始 | 一个 `process` 步骤：`kind` 从 `command` / `edit` / `read` / `search` / `toolCall` / `skill` 里选，`status: 'running'`，工具名放 `badge`，一行参数摘要放 `meta` |
+| 工具结果 | 按 `id` 找到该步骤，改成 `status: 'done'` 或 `'error'`，输入、输出或错误文本放 `detail` 或 `sections` |
+| 子代理事件 | 一个 `kind: 'agent'` 步骤，子步骤放在 `children` 里，层数由 `MAX_STEP_DEPTH` 限制 |
+| 计划更新 | 一个 `plan` 分段，承载整份快照 |
+| 产物或文件 | 一个 `artifact` 分段或一个 `file` 分段 |
+| 引用来源 | 一个 `sources` 分段，只收 http(s) 地址 |
+| 回合中用户插话 | 一个 `interjection` 分段，`state` 为 `'queued'` 或 `'delivered'` |
+| 等待审批 | `status: 'waiting'`；见 [ToolApproval recipe](./ai-sdk.mdx#approval) |
+
+每轮回合只有一个 process 分段：步骤按事件到达顺序追加，其它分段按你希望呈现的顺序排列。`process` 分段的 `status` 与 `durationSeconds` 由宿主的流状态决定，`ChatMessage` 的 `streaming` 也来自这里。事件本身不带计时器和消息状态，Motet 只渲染交给它的分段。
+
+## 自己写 mapper [#custom-mapper]
+
+`toMotetParts` 只接受 AI SDK 的 `UIMessage`。其它 runtime 按上表写一个针对自家事件形状的 reducer，只需要从 `motet-ui` 导入类型：
+
+```ts title="lib/append-event.ts"
+import type { ChatMessagePart, ProcessStep } from 'motet-ui'
+
+type Event =
+  | { type: 'text-delta'; text: string }
+  | { type: 'tool-start'; id: string; name: string; args: string }
+  | { type: 'tool-result'; id: string; output: string; error?: string }
+
+export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessagePart[] {
+  if (event.type === 'text-delta') {
+    const last = parts.at(-1)
+    if (last?.type === 'text') return [...parts.slice(0, -1), { ...last, text: last.text + event.text }]
+    return [...parts, { type: 'text', text: event.text }]
+  }
+  const at = parts.findIndex((part) => part.type === 'process')
+  if (at < 0) return parts
+  const process = parts[at] as Extract<ChatMessagePart, { type: 'process' }>
+  const steps: ProcessStep[] = process.steps.map((step) => ({ ...step }))
+  if (event.type === 'tool-start') {
+    steps.push({
+      id: event.id,
+      kind: 'toolCall',
+      label: event.name,
+      badge: event.name,
+      meta: event.args,
+      status: 'running',
+    })
+  } else {
+    const i = steps.findIndex((step) => step.id === event.id)
+    if (i >= 0) {
+      steps[i] = { ...steps[i], status: event.error ? 'error' : 'done', detail: event.error ?? event.output }
+    }
+  }
+  return parts.map((part, index) => (index === at ? { ...process, steps } : part))
+}
+```
+
+- 回合开始时把 `parts` 初始化成 `{ type: 'process', status: 'running', durationSeconds: null, steps: [] }`；流里每来一个事件就执行 `parts = appendEvent(parts, event)`，再把 `parts` 传给 `ChatMessage`。
+- 文本增量累积进同一个 `text` 分段；`tool-result` 按 `id` 查找步骤，晚到的结果也能回到对应行。
+- 带 `detail` 或 `sections` 的步骤才可展开；传入 `renderStepDetail` 时返回 `undefined`，就保留时间线自带的主体。
+- Motet 不发请求、不保存消息、也不启动计时器。reducer、事件循环与流都由宿主负责。
+
+{/* 在此处插入具名 runtime 章节与步骤主体 recipe，放在「边界」之前。 */}
+
+## 边界 [#boundaries]
+
+- 核心入口（`index`、`foundation`、`ai`、`console`）没有适配包、聊天 runtime、状态管理器、网络层，也不依赖 AI SDK；`ai` 仍是 optional peer，`motet-ui/ai-sdk` 是唯一适配入口。
+- `toMotetParts` 完全不变。上面的 mapper、各段 recipe 和本页预览都是文档里的宿主代码，不是库导出的 API。
+- 这里不要求安装别的 SDK，也不承诺为某个具名 runtime 提供适配器。组件只渲染收到的 props；流式传输、持久化和 agent 状态都属于宿主应用。
