@@ -79,6 +79,36 @@ function quoted(text: string, budget: ArgsBudget): void {
 }
 
 /**
+ * Bounded replacement for `Object.keys`: a hostile Proxy's `ownKeys` trap is
+ * read once, then at most MAX_ENTRIES + 1 keys are inspected for enumerability.
+ * Returns `null` when even the key list cannot be read.
+ */
+function enumerableKeys(obj: object): { keys: string[]; more: boolean } | null {
+  let own: (string | symbol)[]
+  try {
+    own = Reflect.ownKeys(obj)
+  } catch {
+    return null
+  }
+  const limit = MAX_ENTRIES + 1
+  const scanned = Math.min(own.length, limit)
+  const keys: string[] = []
+  for (let i = 0; i < scanned; i++) {
+    const key = own[i]
+    if (typeof key !== 'string') continue
+    try {
+      if (Object.prototype.propertyIsEnumerable.call(obj, key)) keys.push(key)
+    } catch {
+      // A throwing descriptor trap hides just this key.
+    }
+  }
+  return {
+    keys: keys.slice(0, MAX_ENTRIES),
+    more: own.length > limit || keys.length > MAX_ENTRIES,
+  }
+}
+
+/**
  * Bounded, JSON-like plain text for unknown host values. Depth, entry count,
  * value length and the shared character budget are capped; once the budget is
  * exhausted no further entries or getters are read. Cycles, throwing getters,
@@ -113,6 +143,7 @@ function describeValue(value: unknown, depth: number, seen: Set<object>, budget:
       const count = Math.min(obj.length, MAX_ENTRIES)
       for (let i = 0; i < count && budget.remaining > 0; i++) {
         if (i > 0) write(', ', budget)
+        if (budget.remaining <= 0) break
         let item: unknown
         try {
           item = obj[i]
@@ -135,14 +166,17 @@ function describeValue(value: unknown, depth: number, seen: Set<object>, budget:
         return write('[Invalid Date]', budget)
       }
     }
-    const keys = Object.keys(obj)
-    const count = Math.min(keys.length, MAX_ENTRIES)
+    const described = enumerableKeys(obj)
+    if (described === null) return write('[Unavailable]', budget)
+    const { keys, more } = described
     write('{', budget)
-    for (let i = 0; i < count && budget.remaining > 0; i++) {
+    for (let i = 0; i < keys.length && budget.remaining > 0; i++) {
       const key = keys[i]
       if (i > 0) write(', ', budget)
       quoted(key, budget)
       write(': ', budget)
+      // The separator/key/colon writes may have used the last of the budget.
+      if (budget.remaining <= 0) break
       let child: unknown
       try {
         child = (obj as Record<string, unknown>)[key]
@@ -152,7 +186,7 @@ function describeValue(value: unknown, depth: number, seen: Set<object>, budget:
       }
       describeValue(child, depth + 1, seen, budget)
     }
-    if (keys.length > MAX_ENTRIES) write(', …', budget)
+    if (more) write(', …', budget)
     write('}', budget)
   } catch {
     write('[Unavailable]', budget)
@@ -250,16 +284,16 @@ export function ToolApproval({
           </span>
         )}
       </div>
-      {description && (
+      {description != null && description !== false && description !== '' && (
         <div className="mt-1 text-[12px] leading-relaxed text-[var(--mt-text-secondary)]">
           {description}
         </div>
       )}
       {args !== undefined && (
         <div className="mt-2 border-t border-[var(--mt-border-subtle)] pt-2">
-          <p className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--mt-text-tertiary)]">
+          <div className="m-0 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--mt-text-tertiary)]">
             {label('arguments')}
-          </p>
+          </div>
           <pre
             data-slot="tool-approval-args"
             className="m-0 max-h-[min(50vh,320px)] overflow-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-[var(--mt-text-secondary)]"

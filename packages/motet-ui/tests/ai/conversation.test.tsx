@@ -39,6 +39,42 @@ describe('Conversation', () => {
     expect(screen.getByText('Hello')).toBeInTheDocument()
   })
 
+  it('preserves a host data-slot', () => {
+    const { container } = render(
+      <Conversation data-slot="host-thread" aria-label="Messages"><p>Hello</p></Conversation>,
+    )
+    const log = screen.getByRole('log', { name: 'Messages' })
+    expect(log).toHaveAttribute('data-slot', 'host-thread')
+    expect(container.querySelector('[data-slot="conversation"]')).toBeNull()
+  })
+
+  it('sticky button is outside the log live region', async () => {
+    const { container } = render(
+      <Conversation aria-label="Messages"><p>Hello</p></Conversation>,
+    )
+    const log = screen.getByRole('log')
+    const el = measure(log)
+    // A stable row opts out of live announcements: showing/hiding the button
+    // never reads as a new log entry.
+    const quiet = log.querySelector('[aria-live="off"]')
+    expect(quiet).not.toBeNull()
+    expect(quiet).toHaveClass('pointer-events-none')
+    expect(screen.queryByRole('button', BUTTON)).toBeNull()
+
+    scroll(el, 100)
+    const button = screen.getByRole('button', BUTTON)
+    expect(quiet).toContainElement(button)
+    expect(button.closest('[aria-live]')).toBe(quiet)
+    expect(button).toHaveAttribute('type', 'button')
+    expect(button.className).toContain('focus-visible:ring-2')
+    expect(await axe(container)).toHaveNoViolations()
+
+    // The row itself is never inserted or removed, only the button inside it.
+    scroll(el, 590)
+    expect(log.querySelector('[aria-live="off"]')).toBe(quiet)
+    expect(screen.queryByRole('button', BUTTON)).toBeNull()
+  })
+
   it('shows Scroll to bottom only when not stuck', () => {
     render(<Conversation><p>Hello</p></Conversation>)
     const el = measure(screen.getByRole('log'))

@@ -81,6 +81,20 @@ describe('ToolApproval', () => {
     expect(onDeny).not.toHaveBeenCalled()
   })
 
+  it('renders a zero description', () => {
+    const { container, rerender } = render(<ToolApproval title="Fetch" description={0} />)
+    const description = container.querySelector('div.mt-1')
+    expect(description).toHaveTextContent('0')
+    expect(description?.className).toContain('text-[12px]')
+    expect(screen.getByText('0')).toBe(description)
+
+    // Truly empty descriptions still add no wrapper.
+    rerender(<ToolApproval title="Fetch" description="" />)
+    expect(container.querySelector('div.mt-1')).toBeNull()
+    rerender(<ToolApproval title="Fetch" />)
+    expect(container.querySelector('div.mt-1')).toBeNull()
+  })
+
   it('renders unknown args safely including URLs and cyclic values', () => {
     const cyclic: Record<string, unknown> = {
       url: 'https://example.com/a.png',
@@ -168,6 +182,67 @@ describe('ToolApproval', () => {
     expect(container.querySelector('img, [src], [href]')).toBeNull()
   })
 
+  it('bounds ownKeys enumeration', () => {
+    const descriptors: string[] = []
+    const reads: string[] = []
+    const keys = Array.from({ length: 10_000 }, (_, index) => `key${index}`)
+    const hostile = new Proxy({} as Record<string, unknown>, {
+      ownKeys: () => keys,
+      getOwnPropertyDescriptor: (_target, key) => {
+        descriptors.push(String(key))
+        return { configurable: true, enumerable: true, value: `v-${String(key)}` }
+      },
+      get: (_target, key) => {
+        reads.push(String(key))
+        return 'x'.repeat(241)
+      },
+    })
+    const { container, rerender } = render(<ToolApproval title="Fetch" args={hostile} />)
+    const pre = container.querySelector(ARGS_SLOT) as HTMLElement
+    // Only MAX_ENTRIES + 1 own keys are inspected; Object.keys reads all 10k.
+    expect(descriptors.length).toBeLessThanOrEqual(21)
+    expect(reads.length).toBeLessThanOrEqual(20)
+    expect(pre.tagName).toBe('PRE')
+    expect(pre.children).toHaveLength(0)
+    const text = pre.textContent ?? ''
+    expect(text.length).toBeLessThanOrEqual(2001)
+    expect(text).toContain('key0')
+    expect(text).toContain('…')
+    expect(container.querySelector('img, a, script, iframe, link, [src], [href]')).toBeNull()
+
+    // A throwing ownKeys trap is tolerated without crashing the render.
+    const throwing = new Proxy({}, { ownKeys() { throw new Error('nope') } })
+    rerender(<ToolApproval title="Fetch" args={throwing} />)
+    expect(container.querySelector(ARGS_SLOT)?.textContent).toContain('[Unavailable]')
+    expect(container.querySelector(ARGS_SLOT)?.children).toHaveLength(0)
+    expect(container.querySelector('img, [src], [href]')).toBeNull()
+  })
+
+  it('stops reading getters once the budget is exhausted', () => {
+    const reads: string[] = []
+    const args: Record<string, unknown> = {}
+    // Seven long values leave just enough room for `, `, the next key and `: `.
+    for (let i = 0; i < 7; i++) args[`k${i}`] = 'x'.repeat(241)
+    const longKey = `trap-${'z'.repeat(250)}`
+    Object.defineProperty(args, longKey, {
+      enumerable: true,
+      get: () => {
+        reads.push(longKey)
+        return 'never read'
+      },
+    })
+
+    const { container } = render(<ToolApproval title="Fetch" args={args} />)
+    const pre = container.querySelector(ARGS_SLOT) as HTMLElement
+    expect(reads).toEqual([])
+    const text = pre.textContent ?? ''
+    expect(text.length).toBeLessThanOrEqual(2001)
+    expect(text).toContain('k0')
+    expect(text).toContain('…')
+    expect(pre.children).toHaveLength(0)
+    expect(container.querySelector('img, [src], [href]')).toBeNull()
+  })
+
   it('localizes labels', () => {
     const labels: ExportedToolApprovalLabels = {
       approve: '批准',
@@ -176,7 +251,7 @@ describe('ToolApproval', () => {
       denied: '已拒绝',
       arguments: '参数',
     }
-    const { rerender } = render(
+    const { container, rerender } = render(
       <ToolApproval
         title="删除文件"
         args={{ path: '/tmp/a' }}
@@ -207,6 +282,17 @@ describe('ToolApproval', () => {
     )
     expect(screen.getByRole('button', { name: 'Approve' })).toHaveTextContent('允许')
     expect(screen.getByText('Arguments')).toBeInTheDocument()
+
+    // A ReactNode arguments label stays visible without invalid <p> nesting.
+    rerender(
+      <ToolApproval
+        title="删除文件"
+        args={{ path: '/tmp/a' }}
+        labels={{ arguments: <p>参数详情</p> }}
+      />,
+    )
+    expect(screen.getByText('参数详情')).toBeInTheDocument()
+    expect(container.querySelector('p p')).toBeNull()
   })
 
   it('keeps pending buttons visible but disabled without callbacks', async () => {

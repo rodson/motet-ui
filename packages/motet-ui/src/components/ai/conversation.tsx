@@ -35,16 +35,20 @@ export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(functi
   return (
     <div
       ref={setRefs}
+      data-slot="conversation"
       {...props}
       role="log"
-      data-slot="conversation"
       className={cn('relative h-full min-h-0 overflow-y-auto overscroll-contain', className)}
     >
       {children}
-      {!isStuck && (
-        // A zero-height sticky row keeps the button over the scrollport without
-        // adding to scrollHeight, so the hook's bottom math stays unchanged.
-        <div className="sticky bottom-3 z-10 flex h-0 justify-center pointer-events-none">
+      {/* A stable row outside the log's live announcements: showing or hiding
+          the button is never read as a new message. The zero-height sticky row
+          adds nothing to scrollHeight, so the hook's bottom math is unchanged. */}
+      <div
+        aria-live="off"
+        className="sticky bottom-3 z-10 flex h-0 justify-center pointer-events-none"
+      >
+        {!isStuck && (
           <button
             type="button"
             aria-label="Scroll to bottom"
@@ -58,8 +62,8 @@ export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(functi
           >
             <ArrowDown className="h-4 w-4" aria-hidden="true" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 })
