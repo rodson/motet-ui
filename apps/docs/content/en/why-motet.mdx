@@ -5,11 +5,11 @@ description: The problem Motet solves, its boundaries and trade-offs, and when i
 
 Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet gives **both** halves one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — `motet-ui/ai-sdk` is an optional adapter entry, and all CSS is scoped to `.motet`.
 
-This page is about scope and trade-offs. For the parts, props and live previews, see the [component groups](./index.mdx#whats-included) and the [AI SDK guide](./ai-sdk.mdx).
+This page is about scope and trade-offs, including [when to use which kit](#comparison). For the parts, props and live previews, see the [component groups](./index.mdx#whats-included) and the [AI SDK guide](./ai-sdk.mdx).
 
 ## The problem it solves [#problem]
 
-A chat turn is not a string anymore. It is an answer plus the work behind it: reasoning, a tool call and its result. Motet models that directly — `ChatMessage` takes `parts`, where a `process` part holds the steps of the turn and a `ProcessTimeline` draws them, and text parts carry the answer as Markdown with `CodeBlock` for fenced code. The [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages onto those parts in one import.
+An agent turn is one piece of structured work, not a reply string. `ChatMessage` takes seven part kinds: `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. A `process` part holds the steps of the turn, drawn by `ProcessTimeline`; nested `agent` steps go on `ProcessStep.children` and `waiting` is a step status. `interjection` parts carry steering messages, and text parts render the answer as Markdown with `CodeBlock` for fenced code. The [optional `motet-ui/ai-sdk` adapter](./ai-sdk.mdx#mapper) maps `useChat` messages onto those parts in one import.
 
 The console half covers the other screens an AI product needs: `UsageQuotaBar`, `MetricCard`, `DataTable`, `ApiKeyInput`, `Modal`, `SlideOverDrawer`. Three [blocks](./blocks/chat-page.mdx) show complete pages built from them.
 
@@ -33,6 +33,17 @@ The claim is not "more components" or "better primitives". It is that both halve
 - **Reader-ready replies, one safe default.** Assistant text is Markdown with GFM (tables, task lists, strikethrough) out of the box, fenced code goes to `CodeBlock`, and single newlines survive. Raw HTML is not parsed, images are dropped so a reply cannot make the browser fetch anything, and links open in the same tab. `renderText` takes over when you want another renderer; `CodeBlock` has a small built-in tokenizer for common languages and a `highlight` slot for Shiki, Prism or whatever you already use.
 - **Both install routes render the same DOM.** Copy the source if you want to own it; install the package if you want one stylesheet and no build setup.
 - **Server-rendered and keyboard-ready.** No `window` access while rendering, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
+
+## Compared with other kits [#comparison]
+
+Each kit covers a different slice of an AI app. These lines say when to use which.
+
+- **[Vercel AI Elements](https://ui.shadcn.com/docs/ai-elements)** (now shadcn/ui's AI Elements patterns). Use it when your app is on shadcn/ui and the AI SDK, and you want its patterns for agentic interfaces. Use Motet when the chat surface and the console should come from one package on one token set.
+- **[assistant-ui](https://www.assistant-ui.com/docs).** Use it when you want the chat UI and a runtime that connects its components to your AI backend. Use Motet when your runtime already exists and you need a view layer for chat and console.
+- **[prompt-kit](https://www.prompt-kit.com/).** Use it when you assemble chat components on a shadcn/ui setup through the shadcn CLI. Use Motet when you want the npm route, a compiled stylesheet scoped to `.motet`, or registry copies that render the same DOM.
+- **General component libraries** such as [shadcn/ui](https://ui.shadcn.com/docs). Use them when you need broad primitives and will draw the chat-specific parts yourself. Use Motet when the chat and console parts should come from one kit.
+
+For where this scope stops, see [When Motet is the wrong choice](#when-not).
 
 ## When Motet is the wrong choice [#when-not]
 
