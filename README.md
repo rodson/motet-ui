@@ -80,7 +80,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 33 components</strong> — 16 foundation, 7 AI, 10 console</summary>
+<summary><strong>All 35 components</strong> — 16 foundation, 9 AI, 10 console</summary>
 
 ### Foundation
 
@@ -110,6 +110,8 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/en/docs/components/ai/prompt-starter-grid/): suggested prompts for an empty chat, as cards or pills.
 - [`ModelSelector`](https://rodson.github.io/motet-ui/en/docs/components/ai/model-selector/): pill button opening a portalled listbox of AI models, with rich option rows, an "N available" count and disabled options for ones the host has not enabled.
 - [`FilePreviewPane`](https://rodson.github.io/motet-ui/en/docs/components/ai/file-preview-pane/): right-hand pane for opened files, one tab per file with a PDF, image or text viewer; the host owns the tab list and the active id.
+- [`Conversation`](https://rodson.github.io/motet-ui/en/docs/components/ai/conversation/): scrollable `role="log"` container for a host-owned message list; follows new content near the bottom and shows a "Scroll to bottom" button when it does not.
+- [`ToolApproval`](https://rodson.github.io/motet-ui/en/docs/components/ai/tool-approval/): decision card for a waiting tool step, with bounded plain-text arguments and optional Approve / Deny callbacks; the host owns the answer.
 
 ### Console
 

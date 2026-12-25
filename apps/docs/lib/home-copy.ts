@@ -66,6 +66,8 @@ const AI = [
   'ProcessTimeline',
   'CodeBlock',
   'FilePreviewPane',
+  'Conversation',
+  'ToolApproval',
 ]
 const CONSOLE = [
   'DataTable',

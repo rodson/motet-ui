@@ -80,7 +80,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 33 个组件</strong> —— 基础 16 个、AI 7 个、控制台 10 个</summary>
+<summary><strong>全部 35 个组件</strong> —— 基础 16 个、AI 9 个、控制台 10 个</summary>
 
 ### 基础
 
@@ -110,6 +110,8 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`PromptStarterGrid`](https://rodson.github.io/motet-ui/zh/docs/components/ai/prompt-starter-grid/)：空白聊天中的建议提示词，可用卡片或胶囊形式。
 - [`ModelSelector`](https://rodson.github.io/motet-ui/zh/docs/components/ai/model-selector/)：胶囊按钮展开 portalled 列表框，选项带图标、说明与标签，有「N available」计数，宿主可用 `disabled` 选项标记未启用的模型。
 - [`FilePreviewPane`](https://rodson.github.io/motet-ui/zh/docs/components/ai/file-preview-pane/)：右侧的文件预览面板，每个打开的文件一个 tab，可用 PDF、图片或文本查看器；tab 列表与当前 id 由宿主持有。
+- [`Conversation`](https://rodson.github.io/motet-ui/zh/docs/components/ai/conversation/)：消息列表的可滚动 `role="log"` 容器，消息由宿主持有；靠近底部时跟随新内容，未贴底时显示「Scroll to bottom」按钮。
+- [`ToolApproval`](https://rodson.github.io/motet-ui/zh/docs/components/ai/tool-approval/)：等待确认的工具步骤所用的决定卡片，参数以有界纯文本显示，Approve / Deny 为可选回调；决定由宿主做出。
 
 ### 控制台
 
