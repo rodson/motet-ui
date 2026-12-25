@@ -147,6 +147,10 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset。安全问题请按 [SECURITY.md](./SECURITY.md) 私下报告。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
 
+## 用 Motet 做的东西
+
+这里列出用 Motet 做的应用和网站，目前还是空的。
+
 用 Motet 做了东西？开个 issue 贴个链接，我们会收进展示区。
 
 ## 许可证

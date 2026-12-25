@@ -147,6 +147,10 @@ The docs site, in English and Chinese, has a live preview, the props and the ins
 
 Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets. Security issues can be reported privately as described in [SECURITY.md](./SECURITY.md). This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
+## Showcase
+
+Apps and sites built with Motet. The list is currently empty.
+
 Built something with Motet? Open an issue with a link and we'll add it to a showcase.
 
 ## License
