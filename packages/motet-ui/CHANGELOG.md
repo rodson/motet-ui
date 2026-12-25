@@ -1,5 +1,39 @@
 # motet-ui
 
+## 0.8.0
+
+### Minor Changes
+
+- [`835a882`](https://github.com/rodson/motet-ui/commit/835a8826553043f8c33348e9557e2f947949d95b) Thanks [@rodson](https://github.com/rodson)! - Add the four P0 presentation capabilities for agent turns: message actions, a message error state, a conversation container and tool approval. Two new AI components, `Conversation` and `ToolApproval`, are exported from `motet-ui/ai` (and the root entry).
+  
+  - `ChatMessage` gains `onRegenerate` (assistant), `onEdit` (user, with a local Save / Cancel editor), controlled `feedback` / `onFeedback` (assistant), `branch` / `MessageBranch` navigation, custom `actions`, `actionLabels`, `error` / `MessageError` with an optional Retry callback, and `errorLabels`. While `error` is set, that message's own action bar is hidden; the default labels and existing DOM stay unchanged when the new props are absent.
+  - `Conversation` is a scrollable `role="log"` container for a host-owned message list, built on `useStickyScroll`. It follows new content only while the reader is near the bottom (`stickThreshold`, `deps`) and shows an `aria-label="Scroll to bottom"` button when it is not stuck. `useStickyScroll` now also reports `isStuck`.
+  - `ToolApproval` draws one decision for a `waiting` tool step: title, description, bounded plain-text `args`, `status` (`pending` / `approved` / `denied`), optional `onApprove` / `onDeny` and `labels`. The host owns the answer, writes it back to its own state and can return the card from `renderStepDetail`; `args` is never parsed or turned into a resource.
+  - All four capabilities are presentation-only: props in, callbacks out. No runtime, network layer, adapter change or AI SDK dependency is added to the core entries.
+
+- [`33c94bd`](https://github.com/rodson/motet-ui/commit/33c94bd6505f56d3b23dd6fafb8c3ebe4300f2b1) Thanks [@rodson](https://github.com/rodson)! - Add four foundation primitives to `motet-ui/foundation` (and the root entry): `Checkbox`, `DropdownMenu`, `Skeleton` and `Avatar`, bringing the library to 39.
+  
+  - `Checkbox` is a `<button role="checkbox">` for checked or mixed choices with an optional label and description; the host owns the state.
+  - `DropdownMenu` renders a portalled `role="menu"` of host-supplied actions and owns opening, positioning, focus and keyboard behaviour.
+  - `Skeleton` is a decorative loading placeholder for text rows, rectangles and circles, with no timers or network code.
+  - `Avatar` shows initials derived from `name` or a host-supplied `icon` in a monochrome circle; it has no URL prop and never renders an `<img>`.
+  - All four are presentation-only on the existing `--mt-*` tokens: no runtime, state manager, network layer, AI SDK dependency or adapter change is added to the core entries.
+
+- [`a3ee9fd`](https://github.com/rodson/motet-ui/commit/a3ee9fd395f199021eb0c98a18e7e2de81c484f3) Thanks [@rodson](https://github.com/rodson)! - Add `MotetProvider.labels` for overriding the short built-in copy and `aria-label`s of a subtree. Label priority is per-component override prop > provider labels > English default: existing label props such as `actionLabels`, `labels` and `aria-label` still win for their own component, and a plain `<div className="motet">` root keeps the English defaults.
+  
+  - `MotetProvider` accepts an optional `labels` map of React nodes, with `MotetLabels` exported from `motet-ui/foundation` (and the root entry). No public labels provider or hook is added.
+  - Built-in copy and aria labels across chat, console and foundation components read the provider labels behind their own override props; unchanged output when no labels are supplied.
+  - Presentation-only: props in, callbacks out. No runtime, state manager, network layer, AI SDK dependency or adapter change is added to the core entries.
+
+### Patch Changes
+
+- [`cb2b0c1`](https://github.com/rodson/motet-ui/commit/cb2b0c1e72501ee4552363eb86cdbfd4d30740ec) Thanks [@rodson](https://github.com/rodson)! - Fix presentation behavior without adding or changing public props, components or exports.
+  
+  - `ChatMessage`: keep an in-progress edit draft when `parts` are recomputed, match the draft to a message with several text parts, hide the editor while `streaming`, and do not revive a stale draft when `error` clears.
+  - `ToolApproval`: bound the work used to render `args`, including hostile objects and Proxies (`ownKeys` traps, throwing getters), cap entries, depth, value length and the shared character budget, and keep the output plain text.
+  - `Conversation`: let a host-supplied `data-slot` win, and keep the "Scroll to bottom" control in a stable `aria-live="off"` row so showing or hiding it is not announced as a new message. Sticky-scroll semantics are unchanged.
+  - Docs home demo: approval frames settle by step id, the done frame no longer leaves a `Waiting` step, and Replay clears the previous decision. Bilingual copy, previews, the recorded GIF and the agent-facing guides were updated to match.
+
 ## 0.7.0
 
 ### Minor Changes
