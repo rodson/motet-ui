@@ -3,10 +3,8 @@
 import { forwardRef, type CSSProperties, type HTMLAttributes } from 'react'
 import { cn } from '../../lib/utils'
 
-type SkeletonVariant = 'text' | 'rect' | 'circle'
-
 export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: SkeletonVariant
+  variant?: 'text' | 'rect' | 'circle'
   /** Number of text rows; only the `text` variant draws more than one. */
   lines?: number
   width?: number | string
@@ -14,7 +12,7 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const box = 'bg-[var(--mt-bg-elevated)] motet-animate-fade-in'
-const shape: Record<SkeletonVariant, string> = {
+const shape: Record<'text' | 'rect' | 'circle', string> = {
   text: 'h-3 w-full rounded-[3px]',
   rect: 'h-16 w-full rounded-lg',
   circle: 'h-10 w-10 rounded-full',

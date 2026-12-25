@@ -96,7 +96,7 @@ describe('DropdownMenu', () => {
     expect(onSelect).toHaveBeenCalledWith('delete')
   })
 
-  it('closes on Escape and outside click and restores trigger focus', async () => {
+  it('closes on Escape with focus restored and on outside click', async () => {
     const user = userEvent.setup()
     render(
       <div>
@@ -116,7 +116,26 @@ describe('DropdownMenu', () => {
     await screen.findByRole('menu')
     fireEvent.mouseDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(trigger).toHaveFocus()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('names a custom trigger from its content, an aria-label, or the default text', () => {
+    const custom = render(<DropdownMenu items={items} trigger={<span>更多操作</span>} defaultOpen />)
+    const trigger = screen.getByRole('button', { name: '更多操作' })
+    expect(trigger).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('menu', { name: 'Menu' })).toBeInTheDocument()
+    custom.unmount()
+
+    const labelled = render(<DropdownMenu items={items} aria-label="More actions" />)
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveAttribute(
+      'aria-label',
+      'More actions',
+    )
+    expect(labelled.container.firstChild).not.toHaveAttribute('aria-label')
+    labelled.unmount()
+
+    render(<DropdownMenu items={items} />)
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
   })
 
   it('closes and restores focus after onSelect', async () => {

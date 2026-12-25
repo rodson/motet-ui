@@ -46,7 +46,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultChecked', type: 'boolean', default: 'false', description: 'Initial state when uncontrolled.' },
     { name: 'onCheckedChange', type: '(checked: boolean) => void', description: 'Called with the new state after a click.' },
     { name: 'indeterminate', type: 'boolean', default: 'false', description: 'Host-owned mixed state: sets `aria-checked="mixed"` and stays mixed until the host stops passing it.' },
-    { name: 'size', type: 'CheckboxSize', default: "'md'", description: 'Mark size. `CheckboxSize` is sm or md.' },
+    { name: 'size', type: "'sm' | 'md'", default: "'md'", description: 'Mark size; sm is smaller than md.' },
     { name: 'label', type: 'string', description: 'Visible label; it is the checkbox’s accessible name.' },
     { name: 'description', type: 'string', description: 'Secondary text under the label, linked through `aria-describedby`.' },
   ],
@@ -84,7 +84,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'size', type: "'xs' | 'sm' | 'md'", default: "'sm'", description: 'Padding and text size.' },
   ],
   Skeleton: [
-    { name: 'variant', type: 'SkeletonVariant', default: "'text'", description: 'Shape. `SkeletonVariant` is text, rect or circle.' },
+    { name: 'variant', type: "'text' | 'rect' | 'circle'", default: "'text'", description: 'Shape: text, rect or circle.' },
     { name: 'lines', type: 'number', default: '1', description: 'Number of text rows. Only the `text` variant draws more than one.' },
     { name: 'width', type: 'number | string', description: 'Root width. A number becomes px, a string is used as written.' },
     { name: 'height', type: 'number | string', description: 'Box height. A number becomes px, a string is used as written.' },

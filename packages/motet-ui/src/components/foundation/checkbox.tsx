@@ -5,8 +5,6 @@ import { forwardRef, useId, type ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
-type CheckboxSize = 'sm' | 'md'
-
 export interface CheckboxProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'role' | 'defaultChecked'> {
   checked?: boolean
@@ -14,16 +12,16 @@ export interface CheckboxProps
   onCheckedChange?: (checked: boolean) => void
   /** Host-owned mixed state. Stays mixed until the host stops passing it. */
   indeterminate?: boolean
-  size?: CheckboxSize
+  size?: 'sm' | 'md'
   label?: string
   description?: string
 }
 
-const boxSize: Record<CheckboxSize, string> = {
+const boxSize: Record<'sm' | 'md', string> = {
   sm: 'h-3.5 w-3.5',
   md: 'h-4 w-4',
 }
-const markSize: Record<CheckboxSize, string> = {
+const markSize: Record<'sm' | 'md', string> = {
   sm: 'h-2.5 w-2.5',
   md: 'h-3 w-3',
 }

@@ -46,7 +46,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'defaultChecked', type: 'boolean', default: 'false', description: '非受控模式下的初始状态。' },
     { name: 'onCheckedChange', type: '(checked: boolean) => void', description: '点击后以新状态调用。' },
     { name: 'indeterminate', type: 'boolean', default: 'false', description: '宿主持有的混合状态：设置 `aria-checked="mixed"`，宿主不再传入该属性前会一直保持混合。' },
-    { name: 'size', type: 'CheckboxSize', default: "'md'", description: '勾选标记尺寸。`CheckboxSize` 取 sm 或 md。' },
+    { name: 'size', type: "'sm' | 'md'", default: "'md'", description: '勾选标记尺寸；sm 比 md 更小。' },
     { name: 'label', type: 'string', description: '可见标签，也是复选框的无障碍名称。' },
     { name: 'description', type: 'string', description: '标签下方的补充说明，通过 `aria-describedby` 关联。' },
   ],
@@ -84,7 +84,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'size', type: "'xs' | 'sm' | 'md'", default: "'sm'", description: '内边距与文字大小。' },
   ],
   Skeleton: [
-    { name: 'variant', type: 'SkeletonVariant', default: "'text'", description: '形状。`SkeletonVariant` 取 text、rect 或 circle。' },
+    { name: 'variant', type: "'text' | 'rect' | 'circle'", default: "'text'", description: '形状：text、rect 或 circle。' },
     { name: 'lines', type: 'number', default: '1', description: '文本行数。只有 `text` 变体会绘制多于一行。' },
     { name: 'width', type: 'number | string', description: '根元素宽度。数字会转成 px，字符串按原样使用。' },
     { name: 'height', type: 'number | string', description: '占位块高度。数字会转成 px，字符串按原样使用。' },

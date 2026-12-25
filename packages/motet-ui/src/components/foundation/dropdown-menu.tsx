@@ -60,7 +60,8 @@ function stepEnabled(items: DropdownMenuItem[], current: number, direction: 1 | 
   return enabled[(position + direction + enabled.length) % enabled.length]
 }
 
-/** `className` and rest props go to the root wrapper; the trigger is a button. */
+/** `className` and rest props go to the root wrapper, except `aria-label`;
+ * that names the trigger. The trigger is a button. */
 export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(function DropdownMenu(
   {
     items = [],
@@ -72,6 +73,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
     defaultOpen = false,
     onOpenChange,
     className,
+    'aria-label': ariaLabel,
     ...props
   },
   ref,
@@ -130,7 +132,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
 
   useEscape(open, () => closeMenu())
   const zIndex = usePaintLayer(open)
-  useOutsideClick([triggerRef, menuRef], () => closeMenu(), open)
+  useOutsideClick([triggerRef, menuRef], () => closeMenu(false), open)
   useEffect(() => {
     if (open && active >= 0) scrollOptionIntoView(itemId(active))
   }, [open, active, itemId])
@@ -186,7 +188,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={label ? undefined : 'Menu'}
+        aria-label={label ? undefined : ariaLabel}
         aria-labelledby={label ? labelId : undefined}
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleTriggerKeyDown}
