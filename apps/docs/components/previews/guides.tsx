@@ -2,7 +2,7 @@
 
 /**
  * Live examples for the guide pages (Introduction, Getting started, Theming,
- * AI SDK). Each sits inside a `<Preview>` on its page. They live in one client
+ * AI SDK, Agent runtimes). Each sits inside a `<Preview>` on its page. They live in one client
  * module because several take callbacks or state, which an MDX page (a server
  * component) cannot pass to a client component.
  *
@@ -15,12 +15,14 @@ import {
   Badge,
   Button,
   ChatMessage,
+  CodeBlock,
   Switch,
   UsageQuotaBar,
   type ChatMessagePart,
+  type ProcessStep,
 } from 'motet-ui'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, JSX } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
 
 /* ------------------------------------------------------------------------ */
@@ -303,6 +305,105 @@ export function AiSdkMessage() {
     <div className="flex w-full max-w-xl flex-col gap-5">
       <ChatMessage id="sdk-question" role="user" content={turn.question} />
       <ChatMessage id="sdk-answer" role="assistant" parts={toMotetParts(turn.message)} />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Agent runtimes                                                             */
+/* ------------------------------------------------------------------------ */
+
+/** Local sample code: the same in both locales, since paths and commands stay as written. */
+const RATES_DIFF = [
+  '--- a/src/lib/rates.ts',
+  '+++ b/src/lib/rates.ts',
+  '@@ -1,3 +1,3 @@',
+  ' export const windowSeconds = 60',
+  '- const limit = 120',
+  '+ const limit = 200',
+].join('\n')
+
+const TEST_OUTPUT = ['$ pnpm test --filter rates', '> vitest run rates', '12 passed'].join('\n')
+
+interface RuntimeTurnCopy {
+  steps: ProcessStep[]
+  diff: string
+  output: string
+  diffTitle: string
+  outputTitle: string
+}
+
+const RUNTIME_TURN: Record<DocsLang, RuntimeTurnCopy> = {
+  en: {
+    steps: [
+      { id: 'edit-1', kind: 'edit', label: 'Update the rate limiter', detail: RATES_DIFF },
+      { id: 'command-1', kind: 'command', label: 'Run the test suite', detail: TEST_OUTPUT },
+      {
+        id: 'thinking-1',
+        kind: 'thinking',
+        label: 'Check the config',
+        detail: 'The config already uses the new limit.',
+      },
+    ],
+    diff: RATES_DIFF,
+    output: TEST_OUTPUT,
+    diffTitle: 'Changed file',
+    outputTitle: 'Terminal output',
+  },
+  zh: {
+    steps: [
+      { id: 'edit-1', kind: 'edit', label: '更新限流器', detail: RATES_DIFF },
+      { id: 'command-1', kind: 'command', label: '运行测试', detail: TEST_OUTPUT },
+      { id: 'thinking-1', kind: 'thinking', label: '检查配置', detail: '配置里已经使用新的限值。' },
+    ],
+    diff: RATES_DIFF,
+    output: TEST_OUTPUT,
+    diffTitle: '改动文件',
+    outputTitle: '终端输出',
+  },
+}
+
+/** Host-owned step body: an edit step's file diff, drawn with CodeBlock. */
+function DiffBody({ title, code }: { title: string; code: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 py-1">
+      <div className="text-[10px] uppercase tracking-wider text-[var(--mt-text-tertiary)]">{title}</div>
+      <CodeBlock code={code} language="diff" filename="src/lib/rates.ts" />
+    </div>
+  )
+}
+
+/** Host-owned step body: a command step's terminal output, drawn with CodeBlock. */
+function TerminalBody({ title, code }: { title: string; code: string }) {
+  return (
+    <div className="flex flex-col gap-1.5 py-1">
+      <div className="text-[10px] uppercase tracking-wider text-[var(--mt-text-tertiary)]">{title}</div>
+      <CodeBlock code={code} language="bash" />
+    </div>
+  )
+}
+
+/**
+ * A finished turn whose `edit` and `command` steps own their bodies through
+ * `renderStepDetail`; every other kind keeps the timeline's plain-text body.
+ */
+export function RuntimeRecipesTurn(): JSX.Element {
+  const t = RUNTIME_TURN[useDocsLang()]
+  const parts: ChatMessagePart[] = [
+    { type: 'process', status: 'done', durationSeconds: 2.4, steps: t.steps },
+  ]
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-4">
+      <ChatMessage
+        id="runtime-answer"
+        role="assistant"
+        parts={parts}
+        renderStepDetail={(step) => {
+          if (step.kind === 'edit') return <DiffBody title={t.diffTitle} code={t.diff} />
+          if (step.kind === 'command') return <TerminalBody title={t.outputTitle} code={t.output} />
+          return undefined
+        }}
+      />
     </div>
   )
 }
