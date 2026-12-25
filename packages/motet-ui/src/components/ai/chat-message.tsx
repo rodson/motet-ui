@@ -1,6 +1,16 @@
 'use client'
 
-import { Check, ChevronDown, Copy } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  PenLine,
+  RefreshCw,
+  ThumbsDown,
+  ThumbsUp,
+} from 'lucide-react'
 import {
   Fragment,
   forwardRef,
@@ -57,6 +67,27 @@ export type ChatMessagePart =
 type TextPart = Extract<ChatMessagePart, { type: 'text' }>
 type FilePart = Extract<ChatMessagePart, { type: 'file' }>
 
+/** Optional overrides for the short action-bar labels. Omitted keys keep English. */
+export interface MessageActionLabels {
+  copy?: ReactNode
+  copied?: ReactNode
+  regenerate?: ReactNode
+  edit?: ReactNode
+  save?: ReactNode
+  cancel?: ReactNode
+  goodResponse?: ReactNode
+  badResponse?: ReactNode
+  previousBranch?: ReactNode
+  nextBranch?: ReactNode
+}
+
+/** A controlled branch indicator. The host supplies the current index and handles navigation. */
+export interface MessageBranch {
+  index: number
+  count: number
+  onNavigate?: (direction: 'previous' | 'next') => void
+}
+
 export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, 'id' | 'content'> {
   id: string
   role: 'user' | 'assistant'
@@ -94,6 +125,40 @@ export interface ChatMessageProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   onCopyStepError?: (error: unknown) => void
   /** Forwarded to every process part's timeline, to render step bodies. */
   renderStepDetail?: (step: ProcessStep) => ReactNode
+  /** Assistant only: asks the host to generate this reply again. */
+  onRegenerate?: () => void
+  /** User only: opens a local editor and reports the saved text. `parts` stays untouched. */
+  onEdit?: (text: string) => void
+  /** Assistant only: the current feedback value. The host owns this state. */
+  feedback?: 'up' | 'down' | null
+  /** Assistant only: reports a new feedback value, or `null` when the current one is cleared. */
+  onFeedback?: (value: 'up' | 'down' | null) => void
+  /** Assistant only: a `‹ index + 1/count ›` indicator with boundary-disabled buttons. */
+  branch?: MessageBranch
+  /** Host-supplied controls appended after the default buttons. Rendered for both roles. */
+  actions?: ReactNode
+  /** Overrides action labels. Omitted keys keep the English defaults. */
+  actionLabels?: MessageActionLabels
+}
+
+const defaultActionLabels = {
+  copy: 'Copy',
+  copied: 'Copied',
+  regenerate: 'Regenerate',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  goodResponse: 'Good response',
+  badResponse: 'Bad response',
+  previousBranch: 'Previous branch',
+  nextBranch: 'Next branch',
+}
+
+type ActionLabelKey = keyof typeof defaultActionLabels
+
+/** `aria-label` and `title` need a string; non-text overrides keep the English name. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
 const defaultRenderText = (part: TextPart) => (
@@ -121,12 +186,22 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     onCopyStep,
     onCopyStepError,
     renderStepDetail,
+    onRegenerate,
+    onEdit,
+    feedback,
+    onFeedback,
+    branch,
+    actions,
+    actionLabels,
     className,
     ...props
   },
   ref,
 ) {
   const [copied, setCopied] = useState(false)
+  // Local UI state only, like `copied`: the editor never rewrites `parts`.
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState('')
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(true)
   useEffect(() => {
@@ -146,6 +221,19 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     .filter((p): p is TextPart => p.type === 'text')
     .map((p) => p.text)
     .join('\n\n')
+
+  const label = (key: ActionLabelKey): ReactNode => actionLabels?.[key] ?? defaultActionLabels[key]
+  const ariaLabel = (key: ActionLabelKey): string =>
+    labelText(actionLabels?.[key], defaultActionLabels[key])
+  const branchInfo =
+    branch &&
+    Number.isInteger(branch.index) &&
+    Number.isInteger(branch.count) &&
+    branch.count > 1 &&
+    branch.index >= 0 &&
+    branch.index < branch.count
+      ? branch
+      : undefined
 
   const handleCopy = () => {
     const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard
@@ -171,6 +259,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     const files = parts.filter((p): p is FilePart => p.type === 'file')
     const previews = files.filter(isImagePreview)
     const documents = files.filter((part) => !isImagePreview(part))
+    const showActions = !streaming && !editing && (Boolean(onEdit) || actions != null)
     return (
       <div
         ref={ref}
@@ -178,32 +267,86 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         className={cn('flex flex-col items-end gap-2 motet-animate-fade-in', className)}
         {...props}
       >
-        <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
-          {previews.length > 0 && (
-            <div data-slot="file-previews" className="mb-2 flex flex-wrap justify-start gap-2">
-              {previews.map((part, i) => (
-                <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
-              ))}
+        {editing ? (
+          <div data-slot="message-editor" className="flex w-full max-w-[82%] flex-col items-end gap-2">
+            <textarea
+              aria-label={ariaLabel('edit')}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              rows={3}
+              className="w-full resize-y rounded-[22px] rounded-br-md border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+            />
+            <div role="group" aria-label="Message actions" className="flex items-center gap-1 text-[var(--mt-text-tertiary)]">
+              <button
+                type="button"
+                aria-label={ariaLabel('save')}
+                title={ariaLabel('save')}
+                onClick={() => {
+                  onEdit?.(draft)
+                  setEditing(false)
+                }}
+                className="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+              >
+                {label('save')}
+              </button>
+              <button
+                type="button"
+                aria-label={ariaLabel('cancel')}
+                title={ariaLabel('cancel')}
+                onClick={() => setEditing(false)}
+                className="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
+              >
+                {label('cancel')}
+              </button>
             </div>
-          )}
-          {documents.length > 0 && (
-            <span data-slot="file-references" className="inline">
-              {documents.map((part, i) => (
-                <Fragment key={i}>
-                  <FileReference
-                    name={part.filename ?? part.mediaType}
-                    mediaType={part.mediaType}
-                    onOpen={onOpenFile ? () => onOpenFile(part) : undefined}
-                  />
-                  {' '}
-                </Fragment>
-              ))}
-            </span>
-          )}
-          {texts.map((part, i) => (
-            <Fragment key={i}>{renderPartText(part)}{' '}</Fragment>
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
+            {previews.length > 0 && (
+              <div data-slot="file-previews" className="mb-2 flex flex-wrap justify-start gap-2">
+                {previews.map((part, i) => (
+                  <AttachmentThumbnail key={i} name={part.filename ?? part.mediaType} url={part.url} />
+                ))}
+              </div>
+            )}
+            {documents.length > 0 && (
+              <span data-slot="file-references" className="inline">
+                {documents.map((part, i) => (
+                  <Fragment key={i}>
+                    <FileReference
+                      name={part.filename ?? part.mediaType}
+                      mediaType={part.mediaType}
+                      onOpen={onOpenFile ? () => onOpenFile(part) : undefined}
+                    />
+                    {' '}
+                  </Fragment>
+                ))}
+              </span>
+            )}
+            {texts.map((part, i) => (
+              <Fragment key={i}>{renderPartText(part)}{' '}</Fragment>
+            ))}
+          </div>
+        )}
+        {showActions && (
+          <div
+            role="group"
+            aria-label="Message actions"
+            className="-mr-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
+          >
+            {onEdit && (
+              <ActionButton
+                onClick={() => {
+                  setDraft(copyText)
+                  setEditing(true)
+                }}
+                ariaLabel={ariaLabel('edit')}
+                icon={<PenLine className="h-3.5 w-3.5" />}
+              />
+            )}
+            {actions}
+          </div>
+        )}
       </div>
     )
   }
@@ -313,25 +456,87 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 
         {parts.map(renderPart)}
 
-        {!streaming && copyText && (
-          <div
-            role="group"
-            aria-label="Message actions"
-            className="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
-          >
-            <ActionButton
-              onClick={handleCopy}
-              label={copied ? 'Copied' : 'Copy'}
-              icon={
-                copied ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )
-              }
-            />
-          </div>
-        )}
+        {!streaming &&
+          (copyText || onRegenerate || onFeedback || branchInfo || actions != null) && (
+            <div
+              role="group"
+              aria-label="Message actions"
+              className="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
+            >
+              {copyText && (
+                <ActionButton
+                  onClick={handleCopy}
+                  ariaLabel={ariaLabel(copied ? 'copied' : 'copy')}
+                  icon={
+                    copied ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )
+                  }
+                />
+              )}
+              {onRegenerate && (
+                <ActionButton
+                  onClick={onRegenerate}
+                  ariaLabel={ariaLabel('regenerate')}
+                  icon={<RefreshCw className="h-3.5 w-3.5" />}
+                />
+              )}
+              {onFeedback && (
+                <>
+                  <ActionButton
+                    onClick={() => onFeedback(feedback === 'up' ? null : 'up')}
+                    ariaLabel={ariaLabel('goodResponse')}
+                    icon={
+                      <ThumbsUp
+                        className={cn(
+                          'h-3.5 w-3.5',
+                          feedback === 'up' && 'text-[var(--mt-status-success)]',
+                        )}
+                      />
+                    }
+                    pressed={feedback === 'up'}
+                  />
+                  <ActionButton
+                    onClick={() => onFeedback(feedback === 'down' ? null : 'down')}
+                    ariaLabel={ariaLabel('badResponse')}
+                    icon={
+                      <ThumbsDown
+                        className={cn(
+                          'h-3.5 w-3.5',
+                          feedback === 'down' && 'text-[var(--mt-status-danger)]',
+                        )}
+                      />
+                    }
+                    pressed={feedback === 'down'}
+                  />
+                </>
+              )}
+              {branchInfo && (
+                <span className="inline-flex items-center gap-0.5">
+                  <ActionButton
+                    onClick={() => branchInfo.onNavigate?.('previous')}
+                    disabled={!branchInfo.onNavigate || branchInfo.index === 0}
+                    ariaLabel={ariaLabel('previousBranch')}
+                    icon={<ChevronLeft className="h-3.5 w-3.5" />}
+                  />
+                  <span className="px-0.5 font-mono text-[11px]">
+                    {`‹ ${branchInfo.index + 1}/${branchInfo.count} ›`}
+                  </span>
+                  <ActionButton
+                    onClick={() => branchInfo.onNavigate?.('next')}
+                    disabled={
+                      !branchInfo.onNavigate || branchInfo.index === branchInfo.count - 1
+                    }
+                    ariaLabel={ariaLabel('nextBranch')}
+                    icon={<ChevronRight className="h-3.5 w-3.5" />}
+                  />
+                </span>
+              )}
+              {actions}
+            </div>
+          )}
       </div>
     </div>
   )
@@ -490,14 +695,28 @@ function SourcePopover({ sources }: { sources: CitationSource[] }) {
   )
 }
 
-function ActionButton({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+function ActionButton({
+  icon,
+  ariaLabel,
+  onClick,
+  disabled,
+  pressed,
+}: {
+  icon: ReactNode
+  ariaLabel: string
+  onClick: () => void
+  disabled?: boolean
+  pressed?: boolean
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      title={label}
-      aria-label={label}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]"
+      disabled={disabled}
+      title={ariaLabel}
+      aria-label={ariaLabel}
+      aria-pressed={pressed}
+      className="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"
     >
       <span aria-hidden="true" className="inline-flex">
         {icon}

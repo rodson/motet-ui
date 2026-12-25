@@ -853,6 +853,297 @@ describe('ChatMessage', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  describe('message actions', () => {
+    const expectActionButton = (button: HTMLElement) => {
+      expect(button).toHaveAttribute('aria-label')
+      expect(button.className).toContain('focus-visible:ring-2')
+    }
+    const keyboardActivate = async (
+      user: ReturnType<typeof userEvent.setup>,
+      button: HTMLElement,
+    ) => {
+      expectActionButton(button)
+      expect(button.tabIndex).toBeGreaterThanOrEqual(0)
+      button.focus()
+      expect(button).toHaveFocus()
+      await user.keyboard('{Enter}')
+    }
+
+    it('shows no extra action buttons by default', () => {
+      const assistant = render(<ChatMessage id="a" role="assistant" content="Answer." />)
+      const actions = screen.getByRole('group', { name: 'Message actions' })
+      expect(within(actions).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Copy',
+      ])
+      expectActionButton(within(actions).getByRole('button', { name: 'Copy' }))
+      for (const name of [
+        'Regenerate', 'Edit', 'Save', 'Cancel', 'Good response', 'Bad response',
+        'Previous branch', 'Next branch',
+      ]) {
+        expect(screen.queryByRole('button', { name })).toBeNull()
+      }
+      expect(assistant.container.querySelector('textarea')).toBeNull()
+      assistant.unmount()
+
+      // The default user message keeps exactly the DOM it had before the action bar existed.
+      const userMessage = render(<ChatMessage id="u" role="user" content="question" />)
+      expect(userMessage.container.innerHTML).toBe(
+        '<div data-message-id="u" class="flex flex-col items-end gap-2 motet-animate-fade-in"><div class="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"><span class="whitespace-pre-line">question</span> </div></div>',
+      )
+    })
+
+    it('calls onRegenerate on assistant only', async () => {
+      const user = userEvent.setup()
+      const onRegenerate = vi.fn()
+      const assistant = render(
+        <ChatMessage id="a" role="assistant" content="Answer." onRegenerate={onRegenerate} />,
+      )
+      const actions = screen.getByRole('group', { name: 'Message actions' })
+      expect(within(actions).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Copy', 'Regenerate',
+      ])
+      await keyboardActivate(user, within(actions).getByRole('button', { name: 'Regenerate' }))
+      expect(onRegenerate).toHaveBeenCalledTimes(1)
+
+      assistant.rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." streaming onRegenerate={onRegenerate} />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      assistant.unmount()
+
+      render(<ChatMessage id="u" role="user" content="question" onRegenerate={onRegenerate} />)
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Regenerate' })).toBeNull()
+      expect(onRegenerate).toHaveBeenCalledTimes(1)
+    })
+
+    it('edits a user message and reports the saved text', async () => {
+      const user = userEvent.setup()
+      const onEdit = vi.fn()
+      render(<ChatMessage id="u" role="user" content="question" onEdit={onEdit} />)
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Edit' }))
+
+      const textarea = screen.getByRole('textbox', { name: 'Edit' })
+      expect(textarea.tagName).toBe('TEXTAREA')
+      expect(textarea).toHaveValue('question')
+      const save = screen.getByRole('button', { name: 'Save' })
+      const cancel = screen.getByRole('button', { name: 'Cancel' })
+      expectActionButton(save)
+      expectActionButton(cancel)
+      await user.clear(textarea)
+      await user.type(textarea, 'edited question')
+      await keyboardActivate(user, save)
+      expect(onEdit).toHaveBeenCalledWith('edited question')
+      expect(screen.queryByRole('textbox', { name: 'Edit' })).toBeNull()
+      // The component reports the text; it never rewrites its own parts.
+      expect(screen.getByText('question')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      await user.clear(screen.getByRole('textbox', { name: 'Edit' }))
+      await user.type(screen.getByRole('textbox', { name: 'Edit' }), 'discarded')
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Cancel' }))
+      expect(onEdit).toHaveBeenCalledTimes(1)
+      expect(screen.getByText('question')).toBeInTheDocument()
+      expect(screen.queryByText('discarded')).toBeNull()
+    })
+
+    it('toggles controlled feedback back to null', async () => {
+      const user = userEvent.setup()
+      const onFeedback = vi.fn()
+      const { rerender } = render(
+        <ChatMessage id="a" role="assistant" content="Answer." feedback={null} onFeedback={onFeedback} />,
+      )
+      const good = screen.getByRole('button', { name: 'Good response' })
+      const bad = screen.getByRole('button', { name: 'Bad response' })
+      expect(good).toHaveAttribute('aria-pressed', 'false')
+      expect(bad).toHaveAttribute('aria-pressed', 'false')
+      await keyboardActivate(user, good)
+      expect(onFeedback).toHaveBeenLastCalledWith('up')
+
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." feedback="up" onFeedback={onFeedback} />,
+      )
+      expect(good).toHaveAttribute('aria-pressed', 'true')
+      await keyboardActivate(user, good)
+      expect(onFeedback).toHaveBeenLastCalledWith(null)
+
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." feedback="down" onFeedback={onFeedback} />,
+      )
+      expect(good).toHaveAttribute('aria-pressed', 'false')
+      expect(bad).toHaveAttribute('aria-pressed', 'true')
+      await keyboardActivate(user, good)
+      expect(onFeedback).toHaveBeenLastCalledWith('up')
+
+      // Controlled feedback without a callback must not look clickable.
+      rerender(<ChatMessage id="a" role="assistant" content="Answer." feedback="up" />)
+      expect(screen.queryByRole('button', { name: 'Good response' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Bad response' })).toBeNull()
+      // Feedback is assistant-only, even when both props are supplied.
+      rerender(
+        <ChatMessage id="u" role="user" content="question" feedback="up" onFeedback={onFeedback} />,
+      )
+      expect(screen.queryByRole('button', { name: 'Good response' })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+    })
+
+    it('disables branch buttons at both ends and calls onNavigate', async () => {
+      const user = userEvent.setup()
+      const onNavigate = vi.fn()
+      const { rerender } = render(
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          branch={{ index: 1, count: 3, onNavigate }}
+        />,
+      )
+      const actions = screen.getByRole('group', { name: 'Message actions' })
+      expect(within(actions).getByText('‹ 2/3 ›')).toBeInTheDocument()
+      const previous = within(actions).getByRole('button', { name: 'Previous branch' })
+      const next = within(actions).getByRole('button', { name: 'Next branch' })
+      expectActionButton(previous)
+      expectActionButton(next)
+      await keyboardActivate(user, next)
+      expect(onNavigate).toHaveBeenLastCalledWith('next')
+      await keyboardActivate(user, previous)
+      expect(onNavigate).toHaveBeenLastCalledWith('previous')
+
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." branch={{ index: 0, count: 3, onNavigate }} />,
+      )
+      expect(screen.getByText('‹ 1/3 ›')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Previous branch' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Next branch' })).not.toBeDisabled()
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Next branch' }))
+      expect(onNavigate).toHaveBeenLastCalledWith('next')
+
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." branch={{ index: 2, count: 3, onNavigate }} />,
+      )
+      expect(screen.getByText('‹ 3/3 ›')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Next branch' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Previous branch' })).not.toBeDisabled()
+
+      // A branch without a navigation callback has no clickable controls.
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." branch={{ index: 1, count: 3 }} />,
+      )
+      expect(screen.getByRole('button', { name: 'Previous branch' })).toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Next branch' })).toBeDisabled()
+
+      // Out-of-range indexes and single branches show neither controls nor a wrong count.
+      for (const branch of [{ index: 5, count: 3, onNavigate }, { index: -1, count: 3, onNavigate }, { index: 0, count: 1, onNavigate }]) {
+        rerender(<ChatMessage id="a" role="assistant" content="Answer." branch={branch} />)
+        expect(screen.queryByRole('button', { name: 'Previous branch' })).toBeNull()
+        expect(screen.queryByRole('button', { name: 'Next branch' })).toBeNull()
+        expect(screen.queryByText(/‹/)).toBeNull()
+      }
+      rerender(
+        <ChatMessage id="u" role="user" content="question" branch={{ index: 1, count: 3, onNavigate }} />,
+      )
+      expect(screen.queryByRole('button', { name: 'Previous branch' })).toBeNull()
+      expect(screen.queryByText(/‹/)).toBeNull()
+    })
+
+    it('appends custom actions', async () => {
+      const user = userEvent.setup()
+      const onShare = vi.fn()
+      const custom = (
+        <button
+          type="button"
+          aria-label="Share"
+          onClick={onShare}
+          className="focus-visible:ring-2"
+        >
+          Share
+        </button>
+      )
+      const { rerender } = render(
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          actions={custom}
+          onRegenerate={() => {}}
+        />,
+      )
+      const buttons = within(screen.getByRole('group', { name: 'Message actions' })).getAllByRole('button')
+      expect(buttons.map((b) => b.getAttribute('aria-label'))).toEqual(['Copy', 'Regenerate', 'Share'])
+      await keyboardActivate(user, buttons[2])
+      expect(onShare).toHaveBeenCalledTimes(1)
+
+      rerender(
+        <ChatMessage id="a" role="assistant" content="Answer." streaming actions={custom} />,
+      )
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
+
+      // Both roles support custom actions, appended after the default buttons.
+      rerender(<ChatMessage id="u" role="user" content="question" actions={custom} />)
+      const userActions = screen.getByRole('group', { name: 'Message actions' })
+      expect(within(userActions).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+        'Share',
+      ])
+      expect(screen.getByText('question')).toBeInTheDocument()
+      await keyboardActivate(user, within(userActions).getByRole('button', { name: 'Share' }))
+      expect(onShare).toHaveBeenCalledTimes(2)
+    })
+
+    it('localizes action labels with actionLabels', async () => {
+      const user = userEvent.setup()
+      vi.spyOn(navigator, 'clipboard', 'get').mockReturnValue({
+        writeText: vi.fn().mockResolvedValue(undefined),
+      } as unknown as Clipboard)
+      const onFeedback = vi.fn()
+      const labels = {
+        copy: '复制',
+        copied: '已复制',
+        regenerate: '重新生成',
+        goodResponse: '赞',
+        badResponse: '踩',
+        previousBranch: '上一个分支',
+        nextBranch: '下一个分支',
+      }
+      const assistant = render(
+        <ChatMessage
+          id="a"
+          role="assistant"
+          content="Answer."
+          actionLabels={labels}
+          onRegenerate={() => {}}
+          feedback={null}
+          onFeedback={onFeedback}
+          branch={{ index: 1, count: 3, onNavigate: () => {} }}
+        />,
+      )
+      for (const name of ['复制', '重新生成', '赞', '踩', '上一个分支', '下一个分支']) {
+        expectActionButton(screen.getByRole('button', { name }))
+      }
+      expect(screen.getByRole('button', { name: '复制' })).toHaveAttribute('title', '复制')
+      await keyboardActivate(user, screen.getByRole('button', { name: '赞' }))
+      expect(onFeedback).toHaveBeenCalledWith('up')
+      await user.click(screen.getByRole('button', { name: '复制' }))
+      expect(await screen.findByRole('button', { name: '已复制' })).toBeInTheDocument()
+      expect(await axe(assistant.container)).toHaveNoViolations()
+      assistant.unmount()
+
+      render(
+        <ChatMessage
+          id="u"
+          role="user"
+          content="question"
+          onEdit={() => {}}
+          actionLabels={{ edit: '编辑', save: '保存', cancel: '取消' }}
+        />,
+      )
+      await keyboardActivate(user, screen.getByRole('button', { name: '编辑' }))
+      expect(screen.getByRole('textbox', { name: '编辑' })).toHaveValue('question')
+      expectActionButton(screen.getByRole('button', { name: '保存' }))
+      expectActionButton(screen.getByRole('button', { name: '取消' }))
+    })
+  })
+
   describe('interjection parts', () => {
     const delivered: ChatMessagePart = {
       type: 'interjection',

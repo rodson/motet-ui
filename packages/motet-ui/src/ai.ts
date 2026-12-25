@@ -4,7 +4,7 @@ export type { ProcessTimelineProps, ProcessStep, ProcessStepKind, ProcessStepSta
 export { CodeBlock } from './components/ai/code-block'
 export type { CodeBlockProps } from './components/ai/code-block'
 export { ChatMessage } from './components/ai/chat-message'
-export type { ChatMessageProps, ChatMessagePart, CitationSource, PlanStep, ArtifactFile } from './components/ai/chat-message'
+export type { ChatMessageProps, ChatMessagePart, CitationSource, PlanStep, ArtifactFile, MessageActionLabels, MessageBranch } from './components/ai/chat-message'
 export { PromptComposer } from './components/ai/prompt-composer'
 export type { PromptComposerProps, ComposerModes, ComposerAttachment, ComposerModeChip } from './components/ai/prompt-composer'
 export { PromptStarterGrid, DEFAULT_STARTERS } from './components/ai/prompt-starter-grid'
