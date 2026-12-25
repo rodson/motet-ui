@@ -3,7 +3,7 @@ title: MotetProvider
 description: 作用域根元素，为其内部的一切应用 Motet 的样式与主题。
 ---
 
-import { MotetProviderDemo } from '@/components/previews/foundation'
+import { MotetProviderDemo, MotetProviderLabelsDemo } from '@/components/previews/foundation'
 import { PROPS } from '../props/foundation'
 
 Motet 的样式与令牌只在带有 `motet` 类的元素内生效。`MotetProvider` 就是这样一个元素：它是一个 `<div>`，会添加该类并设置 `data-mt-theme`。在组件树顶部使用一次，或包裹任何需要使用其他主题的局部区域即可。它等同于自己写 `<div className="motet" data-mt-theme="paper">`。
@@ -12,6 +12,10 @@ Motet 的样式与令牌只在带有 `motet` 类的元素内生效。`MotetProvi
 
 <Preview title="切换作用域的主题">
   <MotetProviderDemo />
+</Preview>
+
+<Preview title="由 Provider 提供内置文案">
+  <MotetProviderLabelsDemo />
 </Preview>
 
 ## 用法 [#usage]
@@ -30,6 +34,16 @@ export function App() {
 ```
 
 根元素可以嵌套，且各自选择自己的主题。没有设置 `theme` 的嵌套根元素是 Obsidian，而不是父级的主题。主题与令牌的完整说明请见[主题](../../theming.mdx)。
+
+`labels` 为整个子树提供组件自带的简短文案与 `aria-label`。只传需要修改的键即可；导出的 `MotetLabels` 类型就是契约，未提供的键保留英文默认值。
+
+```tsx
+<MotetProvider labels={{ copy: '复制', approve: '批准', deny: '拒绝' }}>
+  <Chat />
+</MotetProvider>
+```
+
+优先级是逐组件覆盖 prop > `MotetProvider labels` > 英文默认：`actionLabels`、`labels`、`aria-label` 等既有属性在各自组件上仍然优先。纯 `<div className="motet">` 根没有 labels provider，因此只能逐组件覆盖标签属性，或把子树包进 `MotetProvider`；没有公开的 labels provider 或 hook。
 
 ## 安装 [#install]
 

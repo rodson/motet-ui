@@ -3,7 +3,7 @@ title: MotetProvider
 description: The scope root that applies Motet's styles and a theme to everything inside it.
 ---
 
-import { MotetProviderDemo } from '@/components/previews/foundation'
+import { MotetProviderDemo, MotetProviderLabelsDemo } from '@/components/previews/foundation'
 import { PROPS } from '../props/foundation'
 
 Motet's styles and tokens only apply inside an element with the `motet` class. `MotetProvider` is that element: a `<div>` that adds the class and sets `data-mt-theme`. Use it once near the top of your tree, or around any island that should use another theme. It is the same as writing `<div className="motet" data-mt-theme="paper">` yourself.
@@ -12,6 +12,10 @@ Motet's styles and tokens only apply inside an element with the `motet` class. `
 
 <Preview title="Switching the theme of a scope">
   <MotetProviderDemo />
+</Preview>
+
+<Preview title="Built-in copy from the provider">
+  <MotetProviderLabelsDemo />
 </Preview>
 
 ## Usage [#usage]
@@ -30,6 +34,16 @@ export function App() {
 ```
 
 Roots nest, and each one chooses its own theme. A nested root without a `theme` is Obsidian, not its parent's theme. For the full picture of themes and tokens, see [Theming](../../theming.mdx).
+
+`labels` supplies the short built-in copy and `aria-label`s for the whole subtree. Pass only the keys you need; the exported `MotetLabels` type is the contract, and keys you leave out keep their English defaults.
+
+```tsx
+<MotetProvider labels={{ copy: 'Copy text', approve: 'Allow', deny: 'Block' }}>
+  <Chat />
+</MotetProvider>
+```
+
+The priority is a per-component override prop first, then `MotetProvider labels`, then the English default: `actionLabels`, `labels`, `aria-label` and the other existing props still win for their own component. A plain `<div className="motet">` root has no labels provider, so override each component's label props there, or wrap the subtree in `MotetProvider`. There is no public labels provider or hook.
 
 ## Install [#install]
 

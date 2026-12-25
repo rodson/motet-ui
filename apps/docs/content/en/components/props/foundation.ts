@@ -75,6 +75,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ],
   MotetProvider: [
     { name: 'theme', type: "'obsidian' | 'paper'", default: "'obsidian'", description: 'Sets `data-mt-theme` on the root: Obsidian is dark, Paper is light.' },
+    { name: 'labels', type: 'MotetLabels', description: 'Optional key-value overrides for the short built-in copy and `aria-label`s of components in this subtree. Keys you omit keep their English defaults; each component’s own label prop still wins.' },
   ],
   SegmentedControl: [
     { name: 'options', type: 'SegmentedOption<T>[]', required: true, description: 'The segments, each `{ value, label, icon? }`. `value` must be unique.' },

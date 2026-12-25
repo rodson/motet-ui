@@ -130,6 +130,15 @@ npm 包的样式表还会在 `.motet` 上声明它自己的工具类要读取的
 }
 ```
 
+## 强调色与文案 [#accent-and-copy]
+
+强调色与内置文案都由宿主侧修改，没有为此新增 prop 或令牌。组件保持单色，简短文案在覆盖之前保持英文。
+
+- **npm 包：** 在不属于任何 `@layer` 的 CSS 中于 `.motet` 上重写 `--mt-accent-solid`、`--mt-accent-solid-hover` 与 `--mt-accent-solid-fg`，见上文的令牌覆盖示例；通过 `MotetProvider labels` 为该子树提供内置文案与 `aria-label`。这里的主题由 `theme` 写出 `data-mt-theme`。
+- **registry 安装：** 主题跟随应用的 `.dark` 类名，令牌写在全局 CSS 里。registry 中的 `MotetProvider` 同样可以接收 `labels`；只有它的 `theme` 属性无效，因为 `data-mt-theme` 在 registry 副本中不起作用。
+
+纯 `<div className="motet">` 根没有 labels provider，需要逐组件覆盖标签属性。有 labels 时，优先级为组件自身的覆盖 prop > `MotetProvider labels` > 英文默认。两种主题切换方式仍然互斥：`data-mt-theme` 用于 npm 包，`.dark` 用于 registry 安装；放到另一种方式里都不起作用。
+
 ## 不要这样做 [#dont]
 
 - **不要把覆盖写在 `@layer base` 里。** 它会输给 Motet 自己的声明，而且没有任何提示（见上表）。

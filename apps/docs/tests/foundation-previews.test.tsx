@@ -17,6 +17,14 @@ describe('foundation previews', () => {
     expect(screen.getByText('Recent requests.')).toBeInTheDocument()
   })
 
+  it('MotetProviderLabelsDemo keeps the English defaults on the en preview', () => {
+    render(<previews.MotetProviderLabelsDemo />)
+    expect(screen.getByRole('button', { name: 'Approve' })).toHaveTextContent('Approve')
+    expect(screen.getByRole('button', { name: 'Deny' })).toHaveTextContent('Deny')
+    expect(screen.getByText('Arguments')).toBeInTheDocument()
+    expect(screen.getByText('English defaults: no labels passed')).toBeInTheDocument()
+  })
+
   it('Switch toggles', () => {
     render(<previews.SwitchDemo />)
     const sw = screen.getByRole('switch')

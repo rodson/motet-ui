@@ -75,6 +75,7 @@ export const PROPS: Record<string, PropDoc[]> = {
   ],
   MotetProvider: [
     { name: 'theme', type: "'obsidian' | 'paper'", default: "'obsidian'", description: '在根元素上设置 `data-mt-theme`：Obsidian 为深色，Paper 为浅色。' },
+    { name: 'labels', type: 'MotetLabels', description: '可选的键值覆盖，用于子树内组件自带的简短文案与 `aria-label`。未提供的键保留英文默认值；组件自身的标签属性仍然优先。' },
   ],
   SegmentedControl: [
     { name: 'options', type: 'SegmentedOption<T>[]', required: true, description: '各个分段，每项为 `{ value, label, icon? }`。`value` 不可重复。' },

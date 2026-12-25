@@ -29,6 +29,7 @@ import {
   Switch,
   Tabs,
   Toast,
+  ToolApproval,
   Tooltip,
   Typography,
   type DropdownMenuItem,
@@ -461,6 +462,24 @@ export function MotetProviderDemo() {
           <Button size="sm">{t.next}</Button>
         </div>
       </MotetProvider>
+    </div>
+  )
+}
+
+export function MotetProviderLabelsDemo() {
+  const lang = useDocsLang()
+  const t = useText({
+    en: { title: 'Deploy to staging', caption: 'English defaults: no labels passed' },
+    zh: { title: '部署到预发布环境', caption: '中文文案由 MotetProvider 的 labels 提供' },
+  })
+  // English keeps the built-in strings; Chinese supplies a few keys at the root.
+  const labels = lang === 'zh' ? { approve: '批准', deny: '拒绝', arguments: '参数' } : undefined
+  return (
+    <div className={col}>
+      <MotetProvider labels={labels}>
+        <ToolApproval title={t.title} args={{ region: 'us-east-1' }} />
+      </MotetProvider>
+      <Typography variant="caption">{t.caption}</Typography>
     </div>
   )
 }
