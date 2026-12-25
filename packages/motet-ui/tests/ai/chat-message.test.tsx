@@ -1142,6 +1142,120 @@ describe('ChatMessage', () => {
       expectActionButton(screen.getByRole('button', { name: '保存' }))
       expectActionButton(screen.getByRole('button', { name: '取消' }))
     })
+
+    it('hides the editor while streaming', async () => {
+      const user = userEvent.setup()
+      const onEdit = vi.fn()
+      const { rerender } = render(
+        <ChatMessage id="u" role="user" content="question" onEdit={onEdit} />,
+      )
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      const textarea = screen.getByRole('textbox', { name: 'Edit' })
+      await user.clear(textarea)
+      await user.type(textarea, 'in progress')
+      expect(textarea).toHaveValue('in progress')
+
+      rerender(<ChatMessage id="u" role="user" content="question" onEdit={onEdit} streaming />)
+      expect(screen.queryByRole('textbox', { name: 'Edit' })).toBeNull()
+      expect(screen.queryByRole('group', { name: 'Message actions' })).toBeNull()
+      expect(screen.getByText('question')).toBeInTheDocument()
+
+      // The gate only hides the editor; the local draft survives a streaming period.
+      rerender(<ChatMessage id="u" role="user" content="question" onEdit={onEdit} />)
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toHaveValue('in progress')
+    })
+
+    it('clears a stale draft when error clears', async () => {
+      const user = userEvent.setup()
+      const onEdit = vi.fn()
+      const { rerender } = render(
+        <ChatMessage id="u" role="user" content="question" onEdit={onEdit} />,
+      )
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      await user.clear(screen.getByRole('textbox', { name: 'Edit' }))
+      await user.type(screen.getByRole('textbox', { name: 'Edit' }), 'stale draft')
+
+      rerender(
+        <ChatMessage
+          id="u"
+          role="user"
+          content="question"
+          onEdit={onEdit}
+          error={{ message: 'Send failed' }}
+        />,
+      )
+      expect(screen.getByText('Send failed')).toBeInTheDocument()
+      expect(screen.queryByRole('textbox', { name: 'Edit' })).toBeNull()
+
+      // An error period ends the edit: no stale textarea or draft comes back.
+      rerender(<ChatMessage id="u" role="user" content="question" onEdit={onEdit} />)
+      expect(screen.queryByRole('textbox', { name: 'Edit' })).toBeNull()
+      expect(screen.queryByText('stale draft')).toBeNull()
+      expect(screen.getByText('question')).toBeInTheDocument()
+      expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toHaveValue('question')
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Save' }))
+      expect(onEdit).toHaveBeenCalledWith('question')
+    })
+
+    it('edits the exact text shown for multiple text parts', async () => {
+      const user = userEvent.setup()
+      const onEdit = vi.fn()
+      const parts: ChatMessagePart[] = [
+        { type: 'text', text: 'One' },
+        { type: 'text', text: 'Two' },
+      ]
+      const { container } = render(<ChatMessage id="u" role="user" parts={parts} onEdit={onEdit} />)
+      const bubble = container.querySelector('.bg-\\[var\\(--mt-bg-user-bubble\\)\\]')
+      expect(bubble?.textContent?.trim()).toBe('One Two')
+
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toHaveValue('One Two')
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Save' }))
+      expect(onEdit).toHaveBeenCalledWith('One Two')
+    })
+
+    it('default DOM stays unchanged', async () => {
+      const user = userEvent.setup()
+      const dom: Record<string, string> = {}
+
+      const plainUser = render(<ChatMessage id="u" role="user" content="question" />)
+      dom.defaultUser = plainUser.container.innerHTML
+      plainUser.unmount()
+
+      const plainAssistant = render(<ChatMessage id="a" role="assistant" content="Answer." />)
+      dom.defaultAssistant = plainAssistant.container.innerHTML
+      plainAssistant.unmount()
+
+      const editing = render(<ChatMessage id="u" role="user" content="question" onEdit={() => {}} />)
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      dom.openEditor = editing.container.innerHTML
+      editing.unmount()
+
+      const userError = render(
+        <ChatMessage id="u" role="user" content="question" error={{ message: 'Send failed' }} />,
+      )
+      dom.userError = userError.container.innerHTML
+      userError.unmount()
+
+      const assistantError = render(
+        <ChatMessage id="a" role="assistant" content="Answer." error={{ message: 'Generation failed' }} />,
+      )
+      dom.assistantError = assistantError.container.innerHTML
+      assistantError.unmount()
+
+      expect(dom).toMatchInlineSnapshot(`
+        {
+          "assistantError": "<div data-message-id="a" class="flex items-start gap-3.5 motet-animate-fade-in"><div class="flex-1 min-w-0 flex flex-col gap-3"><div class="text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]"><div class="motet-markdown"><p>Answer.</p></div></div><div data-slot="message-error" role="alert" class="flex w-fit max-w-full items-center gap-2 text-xs text-[var(--mt-status-danger)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert h-3.5 w-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><span class="shrink-0 font-medium">Error</span><span class="min-w-0 text-[var(--mt-text-secondary)]">Generation failed</span></div></div></div>",
+          "defaultAssistant": "<div data-message-id="a" class="flex items-start gap-3.5 motet-animate-fade-in"><div class="flex-1 min-w-0 flex flex-col gap-3"><div class="text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]"><div class="motet-markdown"><p>Answer.</p></div></div><div role="group" aria-label="Message actions" class="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"><button type="button" title="Copy" aria-label="Copy" class="inline-flex h-7 w-7 items-center justify-center rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent"><span aria-hidden="true" class="inline-flex"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy h-3.5 w-3.5" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg></span></button></div></div></div>",
+          "defaultUser": "<div data-message-id="u" class="flex flex-col items-end gap-2 motet-animate-fade-in"><div class="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"><span class="whitespace-pre-line">question</span> </div></div>",
+          "openEditor": "<div data-message-id="u" class="flex flex-col items-end gap-2 motet-animate-fade-in"><div class="flex w-full max-w-[82%] flex-col items-end gap-2" data-slot="message-editor"><textarea aria-label="Edit" rows="3" class="w-full resize-y rounded-[22px] rounded-br-md border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]">question</textarea><div role="group" aria-label="Message actions" class="flex items-center gap-1 text-[var(--mt-text-tertiary)]"><button type="button" aria-label="Save" title="Save" class="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]">Save</button><button type="button" aria-label="Cancel" title="Cancel" class="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]">Cancel</button></div></div></div>",
+          "userError": "<div data-message-id="u" class="flex flex-col items-end gap-2 motet-animate-fade-in"><div class="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"><span class="whitespace-pre-line">question</span> </div><div data-slot="message-error" role="alert" class="flex w-fit max-w-full items-center gap-2 text-xs text-[var(--mt-status-danger)]"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-exclamation-point lucide-alert-circle lucide-circle-alert h-3.5 w-3.5 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg><span class="shrink-0 font-medium">Error</span><span class="min-w-0 text-[var(--mt-text-secondary)]">Send failed</span></div></div>",
+        }
+      `)
+    })
   })
 
   describe('message error state', () => {

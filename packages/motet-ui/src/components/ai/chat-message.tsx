@@ -167,6 +167,10 @@ const defaultActionLabels = {
 
 type ActionLabelKey = keyof typeof defaultActionLabels
 
+/** Shared by the editor's Save and Cancel buttons. */
+const textButtonClass =
+  'inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
+
 /** `aria-label` and `title` need a string; non-text overrides keep the English name. */
 function labelText(label: ReactNode, fallback: string): string {
   return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
@@ -225,6 +229,14 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     }
   }, [])
 
+  // A changed error state, a new message or a replay starts with fresh local
+  // editor state. Only one effect hosts every transition that can end an edit.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEditing(false)
+    setDraft('')
+  }, [error, id, content, partsProp])
+
   const renderPartText =
     renderText ??
     (role === 'assistant' ? (part: TextPart) => <Markdown text={part.text} /> : defaultRenderText)
@@ -269,13 +281,30 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     )
   }
 
+  const errorRow = error && (
+    <MessageErrorRow error={error} retryLabel={retryLabel} retryAriaLabel={retryAriaLabel} />
+  )
+
   if (role === 'user') {
     const texts = parts.filter((p): p is TextPart => p.type === 'text')
     const files = parts.filter((p): p is FilePart => p.type === 'file')
     const previews = files.filter(isImagePreview)
     const documents = files.filter((part) => !isImagePreview(part))
-    const showEditor = editing && !error
+    // The bubble separates text parts with a space; the draft starts from that same text.
+    const bubbleText = texts.map((part) => part.text).join(' ')
+    const showEditor = editing && !error && !streaming
     const showActions = !streaming && !editing && !error && (Boolean(onEdit) || actions != null)
+    const editorButton = (key: 'save' | 'cancel', onClick: () => void) => (
+      <button
+        type="button"
+        aria-label={ariaLabel(key)}
+        title={ariaLabel(key)}
+        onClick={onClick}
+        className={textButtonClass}
+      >
+        {label(key)}
+      </button>
+    )
     return (
       <div
         ref={ref}
@@ -292,29 +321,13 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
               rows={3}
               className="w-full resize-y rounded-[22px] rounded-br-md border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
             />
-            <div role="group" aria-label="Message actions" className="flex items-center gap-1 text-[var(--mt-text-tertiary)]">
-              <button
-                type="button"
-                aria-label={ariaLabel('save')}
-                title={ariaLabel('save')}
-                onClick={() => {
-                  onEdit?.(draft)
-                  setEditing(false)
-                }}
-                className="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
-              >
-                {label('save')}
-              </button>
-              <button
-                type="button"
-                aria-label={ariaLabel('cancel')}
-                title={ariaLabel('cancel')}
-                onClick={() => setEditing(false)}
-                className="inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
-              >
-                {label('cancel')}
-              </button>
-            </div>
+            <MessageActionsGroup className="flex items-center gap-1 text-[var(--mt-text-tertiary)]">
+              {editorButton('save', () => {
+                onEdit?.(draft)
+                setEditing(false)
+              })}
+              {editorButton('cancel', () => setEditing(false))}
+            </MessageActionsGroup>
           </div>
         ) : (
           <div className="max-w-[82%] rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]">
@@ -345,15 +358,11 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
           </div>
         )}
         {showActions && (
-          <div
-            role="group"
-            aria-label="Message actions"
-            className="-mr-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
-          >
+          <MessageActionsGroup className="-mr-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]">
             {onEdit && (
               <ActionButton
                 onClick={() => {
-                  setDraft(copyText)
+                  setDraft(bubbleText)
                   setEditing(true)
                 }}
                 ariaLabel={ariaLabel('edit')}
@@ -361,11 +370,9 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
               />
             )}
             {actions}
-          </div>
+          </MessageActionsGroup>
         )}
-        {error && (
-          <MessageErrorRow error={error} retryLabel={retryLabel} retryAriaLabel={retryAriaLabel} />
-        )}
+        {errorRow}
       </div>
     )
   }
@@ -478,11 +485,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         {!streaming &&
           !error &&
           (copyText || onRegenerate || onFeedback || branchInfo || actions != null) && (
-            <div
-              role="group"
-              aria-label="Message actions"
-              className="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]"
-            >
+            <MessageActionsGroup className="-ml-1.5 flex items-center gap-0.5 pt-0.5 text-[var(--mt-text-tertiary)]">
               {copyText && (
                 <ActionButton
                   onClick={handleCopy}
@@ -555,15 +558,22 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
                 </span>
               )}
               {actions}
-            </div>
+            </MessageActionsGroup>
           )}
-        {error && (
-          <MessageErrorRow error={error} retryLabel={retryLabel} retryAriaLabel={retryAriaLabel} />
-        )}
+        {errorRow}
       </div>
     </div>
   )
 })
+
+/** The same group label for the action bars and the local editor's buttons. */
+function MessageActionsGroup({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label="Message actions" className={className}>
+      {children}
+    </div>
+  )
+}
 
 /** A readable error line. The status has text, so it never relies on colour alone. */
 function MessageErrorRow({
