@@ -229,13 +229,14 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
     }
   }, [])
 
-  // A changed error state, a new message or a replay starts with fresh local
-  // editor state. Only one effect hosts every transition that can end an edit.
+  // An error transition, or a new id/content shorthand for this message, ends
+  // the local edit. Parts identity is deliberately not a dependency: hosts may
+  // compute `parts` during every render, and equal parts are the same message.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEditing(false)
     setDraft('')
-  }, [error, id, content, partsProp])
+  }, [error, id, content])
 
   const renderPartText =
     renderText ??

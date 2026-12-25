@@ -1217,6 +1217,32 @@ describe('ChatMessage', () => {
       expect(onEdit).toHaveBeenCalledWith('One Two')
     })
 
+    it('keeps the draft when a fresh equal-content parts array arrives', async () => {
+      const user = userEvent.setup()
+      const onEdit = vi.fn()
+      const freshParts = (): ChatMessagePart[] => [
+        { type: 'text', text: 'One' },
+        { type: 'text', text: 'Two' },
+      ]
+      const { rerender } = render(
+        <ChatMessage id="u" role="user" parts={freshParts()} onEdit={onEdit} />,
+      )
+      await user.click(screen.getByRole('button', { name: 'Edit' }))
+      const textarea = screen.getByRole('textbox', { name: 'Edit' })
+      await user.clear(textarea)
+      await user.type(textarea, 'half-written')
+
+      // A host may compute parts on every render (composer typing, timers): a
+      // new array with the same content must not end the local edit.
+      rerender(<ChatMessage id="u" role="user" parts={freshParts()} onEdit={onEdit} />)
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toHaveValue('half-written')
+      rerender(<ChatMessage id="u" role="user" parts={freshParts()} onEdit={onEdit} />)
+      expect(screen.getByRole('textbox', { name: 'Edit' })).toHaveValue('half-written')
+
+      await keyboardActivate(user, screen.getByRole('button', { name: 'Save' }))
+      expect(onEdit).toHaveBeenCalledWith('half-written')
+    })
+
     it('default DOM stays unchanged', async () => {
       const user = userEvent.setup()
       const dom: Record<string, string> = {}
