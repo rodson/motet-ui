@@ -1,0 +1,165 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
+import { axe } from 'vitest-axe'
+import { describe, expect, it, vi } from 'vitest'
+import { DropdownMenu, type DropdownMenuItem } from '@/components/foundation/dropdown-menu'
+
+const items: DropdownMenuItem[] = [
+  { id: 'rename', label: 'Rename', shortcut: '⌘R' },
+  { id: 'duplicate', label: 'Duplicate', shortcut: '⌘D' },
+  { id: 'archive', label: 'Archive' },
+  { id: 'delete', label: 'Delete', tone: 'danger', shortcut: '⌫' },
+]
+
+describe('DropdownMenu', () => {
+  it('opens a portalled menu and reports onSelect', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    const onOpenChange = vi.fn()
+    const { container, unmount } = render(
+      <div className="motet" data-mt-theme="light">
+        <DropdownMenu
+          items={items}
+          label="Actions"
+          onSelect={onSelect}
+          onOpenChange={onOpenChange}
+        />
+      </div>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Actions' })
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    await user.click(trigger)
+    const menu = await screen.findByRole('menu')
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(trigger).toHaveAttribute('aria-controls', menu.id)
+    expect(menu).toHaveAttribute('tabindex', '-1')
+    await waitFor(() => expect(menu).toHaveFocus())
+    const rows = screen.getAllByRole('menuitem')
+    expect(rows).toHaveLength(4)
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[0]!.id)
+    expect(container.contains(menu)).toBe(false)
+    const portal = menu.closest('[data-motet-portal]')
+    expect(portal).toHaveClass('motet')
+    expect(portal).toHaveAttribute('data-mt-theme', 'light')
+
+    await user.click(rows[2]!)
+    expect(onSelect).toHaveBeenCalledWith('archive')
+    expect(onOpenChange).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByRole('menu')).toBeNull()
+    unmount()
+
+    // defaultOpen opens without a click; a controlled open stays with the host.
+    const defaultOpen = render(<DropdownMenu items={items} label="Actions" defaultOpen />)
+    expect(await screen.findByRole('menu')).toBeInTheDocument()
+    defaultOpen.unmount()
+    const controlled = render(<DropdownMenu items={items} label="Actions" open={false} onOpenChange={onOpenChange} />)
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    expect(onOpenChange).toHaveBeenLastCalledWith(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+    controlled.unmount()
+  })
+
+  it('skips disabled items with Arrow Home End', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    const gated: DropdownMenuItem[] = [
+      { ...items[0]!, disabled: true },
+      items[1]!,
+      { ...items[2]!, disabled: true },
+      items[3]!,
+    ]
+    render(<DropdownMenu items={gated} label="Actions" onSelect={onSelect} />)
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    const menu = await screen.findByRole('menu')
+    const rows = screen.getAllByRole('menuitem')
+    expect(rows[0]).toHaveAttribute('aria-disabled', 'true')
+    expect(rows[2]).toHaveAttribute('aria-disabled', 'true')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[1]!.id)
+
+    await user.click(rows[0]!)
+    expect(onSelect).not.toHaveBeenCalled()
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    await user.keyboard('{Home}')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[1]!.id)
+    await user.keyboard('{ArrowUp}')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[3]!.id)
+    await user.keyboard('{ArrowDown}')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[1]!.id)
+    await user.keyboard('{ArrowUp}{End}')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[3]!.id)
+    expect(menu).not.toHaveAttribute('aria-activedescendant', rows[0]!.id)
+    await user.keyboard('{Enter}')
+    expect(onSelect).toHaveBeenCalledWith('delete')
+  })
+
+  it('closes on Escape and outside click and restores trigger focus', async () => {
+    const user = userEvent.setup()
+    render(
+      <div>
+        <DropdownMenu items={items} label="Actions" />
+        <button type="button">elsewhere</button>
+      </div>,
+    )
+    const trigger = screen.getByRole('button', { name: 'Actions' })
+    await user.click(trigger)
+    await screen.findByRole('menu')
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(trigger).toHaveFocus()
+
+    await user.click(trigger)
+    await screen.findByRole('menu')
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes and restores focus after onSelect', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    render(<DropdownMenu items={items} label="Actions" onSelect={onSelect} />)
+    const trigger = screen.getByRole('button', { name: 'Actions' })
+    await user.click(trigger)
+    await screen.findByRole('menu')
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(onSelect).toHaveBeenCalledWith('duplicate')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('renders shortcut hints with axe clean', async () => {
+    const user = userEvent.setup()
+    const { container, baseElement } = render(
+      <DropdownMenu items={items} label="Actions" />,
+    )
+    expect(await axe(container)).toHaveNoViolations()
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    await screen.findByRole('menu')
+    expect(screen.getByText('⌘R').tagName).toBe('KBD')
+    expect(screen.getByText('⌫').tagName).toBe('KBD')
+    const danger = screen.getByRole('menuitem', { name: /Delete/ })
+    expect(danger.className).toContain('var(--mt-status-danger)')
+    expect(danger.querySelector('kbd')).toHaveTextContent('⌫')
+    expect(await axe(baseElement, { rules: { region: { enabled: false } } })).toHaveNoViolations()
+  })
+
+  it('renders on the server without window', () => {
+    const spy = vi.spyOn(document, 'querySelector')
+    vi.stubGlobal('window', undefined)
+    try {
+      const html = renderToString(<DropdownMenu items={items} label="Actions" defaultOpen />)
+      expect(html).toContain('aria-haspopup="menu"')
+      expect(html).toContain('aria-expanded')
+      expect(html).not.toContain('role="menu"')
+      expect(spy).not.toHaveBeenCalled()
+    } finally {
+      vi.unstubAllGlobals()
+      spy.mockRestore()
+    }
+  })
+})
