@@ -1,0 +1,79 @@
+'use client'
+
+import { createContext, useContext, type ReactNode } from 'react'
+
+/** Host-supplied labels for the short built-in copy and `aria-label`s. */
+export interface MotetLabels {
+  // Message actions
+  copy?: ReactNode
+  copied?: ReactNode
+  regenerate?: ReactNode
+  edit?: ReactNode
+  save?: ReactNode
+  cancel?: ReactNode
+  goodResponse?: ReactNode
+  badResponse?: ReactNode
+  previousBranch?: ReactNode
+  nextBranch?: ReactNode
+  // Error and sources
+  error?: ReactNode
+  retry?: ReactNode
+  sources?: ReactNode
+  // Process timeline
+  copyStep?: ReactNode
+  copiedStep?: ReactNode
+  // Tool approval
+  approve?: ReactNode
+  deny?: ReactNode
+  approved?: ReactNode
+  denied?: ReactNode
+  arguments?: ReactNode
+  // Other aria labels
+  scrollToBottom?: ReactNode
+  menu?: ReactNode
+  copyApiKey?: ReactNode
+  clearSearch?: ReactNode
+  previousPage?: ReactNode
+  nextPage?: ReactNode
+  // Empty state
+  noMatchingRecords?: ReactNode
+}
+
+/** English defaults, identical to the strings the components render today. */
+export const DEFAULT_MOTET_LABELS = {
+  copy: 'Copy',
+  copied: 'Copied',
+  regenerate: 'Regenerate',
+  edit: 'Edit',
+  save: 'Save',
+  cancel: 'Cancel',
+  goodResponse: 'Good response',
+  badResponse: 'Bad response',
+  previousBranch: 'Previous branch',
+  nextBranch: 'Next branch',
+  error: 'Error',
+  retry: 'Retry',
+  sources: 'Sources',
+  copyStep: 'Copy step',
+  copiedStep: 'Copied',
+  approve: 'Approve',
+  deny: 'Deny',
+  approved: 'Approved',
+  denied: 'Denied',
+  arguments: 'Arguments',
+  scrollToBottom: 'Scroll to bottom',
+  menu: 'Menu',
+  copyApiKey: 'Copy API key',
+  clearSearch: 'Clear search',
+  previousPage: 'Previous page',
+  nextPage: 'Next page',
+  noMatchingRecords: 'No matching records',
+} satisfies Required<MotetLabels>
+
+/** Internal context. Components read it as their default, behind their own label props. */
+export const MotetLabelsContext = createContext<MotetLabels>(DEFAULT_MOTET_LABELS)
+
+/** Internal hook for components; not part of the public API. */
+export function useMotetLabels(): MotetLabels {
+  return useContext(MotetLabelsContext)
+}
