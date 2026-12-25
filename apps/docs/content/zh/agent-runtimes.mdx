@@ -104,10 +104,10 @@ for await (const chunk of output.fullStream) {
 
 ## OpenAI Agents SDK（TypeScript）[#openai-agents]
 
-`run(agent, { stream: true })` 得到可用 `for await` 遍历的 `StreamedRunResult`，流结束后可读 `newItems` 与 `finalOutput`。`RunStreamEvent` 的 `run_item_stream_event` 带 `name`（`message_output_created`、`tool_called`、`tool_output`、`tool_approval_requested`）与 `item`；`RunItem` 是按 `type` 判别的联合，其中 `RunToolCallItem.rawItem` 有 `callId` / `name` / `arguments`，`RunToolCallOutputItem.rawItem` 有 `callId` / `output`。见[流式指南](https://openai.github.io/openai-agents-js/guides/streaming/)。
+`run(agent, input, { stream: true })` 得到可用 `for await` 遍历的 `StreamedRunResult`，流结束后可读 `newItems` 与 `finalOutput`。`RunStreamEvent` 的 `run_item_stream_event` 带 `name`（`message_output_created`、`tool_called`、`tool_output`、`tool_approval_requested`）与 `item`；`RunItem` 是按 `type` 判别的联合，其中 `RunToolCallItem.rawItem` 有 `callId` / `name` / `arguments`，`RunToolCallOutputItem.rawItem` 有 `callId` / `output`。见[流式指南](https://openai.github.io/openai-agents-js/guides/streaming/)。
 
 ```ts
-const result = await run(agent, { stream: true })
+const result = await run(agent, input, { stream: true })
 for await (const event of result) {
   if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
 }

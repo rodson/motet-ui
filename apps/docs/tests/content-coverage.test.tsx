@@ -355,6 +355,7 @@ describe('Agent runtimes guide', () => {
       'toAISdkStream',
       'run_item_stream_event',
       'RunItem',
+      'run(agent, input, { stream: true })',
       'https://docs.langchain.com/oss/javascript/langgraph/streaming',
       'https://mastra.ai/docs/agents/streaming',
       'https://openai.github.io/openai-agents-js/guides/streaming/',
@@ -370,6 +371,7 @@ describe('Agent runtimes guide', () => {
     expect(page).not.toContain('pnpm add @langchain')
     expect(page).not.toContain('pnpm add @mastra')
     expect(page).not.toContain('pnpm add @openai/agents')
+    expect(page).not.toContain('run(agent, { stream: true })')
   })
 
   it('en and zh have the same heading id sequence', () => {

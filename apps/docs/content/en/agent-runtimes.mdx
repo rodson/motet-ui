@@ -104,10 +104,10 @@ Accumulate `text-delta` into the single `text` part, and pair `tool-call` / `too
 
 ## OpenAI Agents SDK for TypeScript [#openai-agents]
 
-`run(agent, { stream: true })` gives a `StreamedRunResult` you can `for await` over, with `newItems` and `finalOutput` after the stream. A `RunStreamEvent` of `run_item_stream_event` carries `name` (`message_output_created`, `tool_called`, `tool_output`, `tool_approval_requested`) and `item`; `RunItem` is a union discriminated by `type`, where `RunToolCallItem.rawItem` has `callId` / `name` / `arguments` and `RunToolCallOutputItem.rawItem` has `callId` / `output`. See the [Streaming guide](https://openai.github.io/openai-agents-js/guides/streaming/).
+`run(agent, input, { stream: true })` gives a `StreamedRunResult` you can `for await` over, with `newItems` and `finalOutput` after the stream. A `RunStreamEvent` of `run_item_stream_event` carries `name` (`message_output_created`, `tool_called`, `tool_output`, `tool_approval_requested`) and `item`; `RunItem` is a union discriminated by `type`, where `RunToolCallItem.rawItem` has `callId` / `name` / `arguments` and `RunToolCallOutputItem.rawItem` has `callId` / `output`. See the [Streaming guide](https://openai.github.io/openai-agents-js/guides/streaming/).
 
 ```ts
-const result = await run(agent, { stream: true })
+const result = await run(agent, input, { stream: true })
 for await (const event of result) {
   if (event.type === 'run_item_stream_event') foldRunItem(parts, event.name, event.item)
 }
