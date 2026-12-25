@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { scrollOptionIntoView } from '../../lib/scroll-into-view'
@@ -44,6 +45,11 @@ export interface DropdownMenuProps extends Omit<HTMLAttributes<HTMLDivElement>, 
   open?: boolean
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
+}
+
+/** `aria-label` needs a string; non-text provider labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
 /** Indices the reader can actually choose, in list order. */
@@ -83,6 +89,8 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
     defaultValue: defaultOpen,
     onChange: onOpenChange,
   })
+  const providerLabels = useMotetLabels()
+  const menuLabel: ReactNode = providerLabels.menu ?? DEFAULT_MOTET_LABELS.menu
   const [activeIndex, setActiveIndex] = useState(-1)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -199,7 +207,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
             : 'bg-[var(--mt-bg-surface)] border-[var(--mt-border-default)] hover:border-[var(--mt-border-strong)]',
         )}
       >
-        {trigger ?? <span className="truncate">{label ?? 'Menu'}</span>}
+        {trigger ?? <span className="truncate">{label ?? menuLabel}</span>}
         <ChevronDown
           className={cn(
             'h-3.5 w-3.5 shrink-0 text-[var(--mt-text-tertiary)] transition-transform duration-150',
@@ -221,7 +229,7 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
               id={menuId}
               role="menu"
               tabIndex={-1}
-              aria-label={label ?? 'Menu'}
+              aria-label={label ?? labelText(menuLabel, DEFAULT_MOTET_LABELS.menu)}
               aria-activedescendant={active >= 0 ? itemId(active) : undefined}
               onKeyDown={handleMenuKeyDown}
               className="flex flex-col gap-0.5 max-h-[min(70vh,420px)] overflow-y-auto focus-visible:outline-none"

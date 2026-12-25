@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { Button } from '../foundation/button'
 import { EmptyState } from './empty-state'
@@ -60,6 +61,11 @@ export interface DataTableProps<T extends { id: string }>
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
 
+/** `aria-label` and the empty-state title need strings; non-text labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}
+
 function DataTableInner<T extends { id: string }>(
   {
     rows,
@@ -89,6 +95,7 @@ function DataTableInner<T extends { id: string }>(
   ref: React.ForwardedRef<HTMLDivElement>,
 ) {
   const [query, setQuery] = useState('')
+  const providerLabels = useMotetLabels()
   const [sortKey, setSortKey] = useState<string | null>(null)
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selectedIds, setSelectedIds] = useControllableState<string[]>({
@@ -201,7 +208,7 @@ function DataTableInner<T extends { id: string }>(
                     'text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-primary)] cursor-pointer',
                     focusRing,
                   )}
-                  aria-label="Clear search"
+                  aria-label={labelText(providerLabels.clearSearch, DEFAULT_MOTET_LABELS.clearSearch)}
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                 </button>
@@ -274,7 +281,10 @@ function DataTableInner<T extends { id: string }>(
         (emptyState ?? (
           <EmptyState
             icon={<Database className="h-5 w-5" />}
-            title="No matching records"
+            title={labelText(
+              providerLabels.noMatchingRecords,
+              DEFAULT_MOTET_LABELS.noMatchingRecords,
+            )}
             description="Try adjusting your search query or clearing active status filters."
             action={
               (query || (activeFilter && activeFilter !== 'all')) && (

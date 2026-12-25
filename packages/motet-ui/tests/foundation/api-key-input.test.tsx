@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { axe } from 'vitest-axe'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiKeyInput } from '@/components/foundation/api-key-input'
+import { MotetProvider } from '@/components/foundation/provider'
+import type { MotetLabels } from '@/lib/motet-labels'
 
 const KEY = 'sk-test-1234567890abcdefWXYZ'
 
@@ -49,6 +51,40 @@ describe('ApiKeyInput', () => {
     await user.click(screen.getByRole('button', { name: 'Copy API key' }))
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
     expect(await screen.findByRole('button', { name: 'Copy API key' })).toBeInTheDocument()
+  })
+
+  it('uses provider labels for the copy button', async () => {
+    const user = userEvent.setup()
+    const labels: MotetLabels = { copyApiKey: '复制密钥', copied: '已复制' }
+    const first = render(
+      <MotetProvider labels={labels}>
+        <ApiKeyInput value={KEY} copiedResetMs={50} />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: '复制密钥' }))
+    expect(await screen.findByRole('button', { name: '已复制' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: '复制密钥' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reveal API key' })).toBeInTheDocument()
+    first.unmount()
+
+    // Non-string provider labels keep the English aria-label.
+    const nonString = render(
+      <MotetProvider labels={{ copyApiKey: <strong>复制密钥</strong>, copied: <strong>已复制</strong> }}>
+        <ApiKeyInput value={KEY} />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: 'Copy API key' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
+    nonString.unmount()
+
+    // A partial labels object leaves the omitted key English.
+    render(
+      <MotetProvider labels={{ copyApiKey: '复制密钥' }}>
+        <ApiKeyInput value={KEY} />
+      </MotetProvider>,
+    )
+    await user.click(screen.getByRole('button', { name: '复制密钥' }))
+    expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument()
   })
 
   it('reports clipboard failures through onCopyError and does not fire onCopy', async () => {

@@ -3,6 +3,7 @@
 import { ArrowDown } from 'lucide-react'
 import { forwardRef, useCallback, type HTMLAttributes, type ReactNode } from 'react'
 import { useStickyScroll } from '../../lib/use-sticky-scroll'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { cn } from '../../lib/utils'
 
 export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
@@ -14,6 +15,11 @@ export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
   deps?: readonly unknown[]
 }
 
+/** `aria-label` needs a string; non-text provider labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}
+
 /** A scrollable log for a host-owned message list, with a follow affordance. */
 export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(function Conversation(
   { children, stickThreshold = 48, deps, className, ...props },
@@ -23,6 +29,7 @@ export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(functi
     threshold: stickThreshold,
     deps,
   })
+  const providerLabels = useMotetLabels()
   const setRefs = useCallback(
     (node: HTMLDivElement | null) => {
       scrollRef.current = node
@@ -51,7 +58,10 @@ export const Conversation = forwardRef<HTMLDivElement, ConversationProps>(functi
         {!isStuck && (
           <button
             type="button"
-            aria-label="Scroll to bottom"
+            aria-label={labelText(
+              providerLabels.scrollToBottom,
+              DEFAULT_MOTET_LABELS.scrollToBottom,
+            )}
             onClick={() => follow(true)}
             className={cn(
               '-translate-y-full inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full',

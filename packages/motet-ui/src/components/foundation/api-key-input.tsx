@@ -1,7 +1,8 @@
 'use client'
 
 import { Check, Copy, Eye, EyeOff } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 import { Input, type InputProps } from './input'
 
 export interface ApiKeyInputProps
@@ -20,6 +21,11 @@ export interface ApiKeyInputProps
 const iconButton =
   'p-1.5 rounded-lg text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-primary)] hover:bg-[var(--mt-bg-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
 
+/** `aria-label` needs a string; non-text provider labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}
+
 export function ApiKeyInput({
   label = 'API key',
   value = '',
@@ -31,6 +37,7 @@ export function ApiKeyInput({
 }: ApiKeyInputProps) {
   const [revealed, setRevealed] = useState(false)
   const [copied, setCopied] = useState(false)
+  const providerLabels = useMotetLabels()
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const mounted = useRef(true)
 
@@ -92,7 +99,11 @@ export function ApiKeyInput({
             type="button"
             onClick={handleCopy}
             className={iconButton}
-            aria-label={copied ? 'Copied' : 'Copy API key'}
+            aria-label={
+              copied
+                ? labelText(providerLabels.copied, DEFAULT_MOTET_LABELS.copied)
+                : labelText(providerLabels.copyApiKey, DEFAULT_MOTET_LABELS.copyApiKey)
+            }
           >
             {copied ? (
               <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" aria-hidden="true" />

@@ -1,6 +1,9 @@
+'use client'
+
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { forwardRef, type HTMLAttributes } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
+import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
 
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
   page: number
@@ -13,10 +16,16 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onCh
 const edgeButton =
   'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] text-[var(--mt-text-secondary)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] disabled:opacity-40 disabled:pointer-events-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
 
+/** `aria-label` needs a string; non-text provider labels keep English. */
+function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}
+
 export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagination(
   { page, pageCount, onPageChange, totalItems, pageSize, className, ...props },
   ref,
 ) {
+  const providerLabels = useMotetLabels()
   const showRange = typeof totalItems === 'number' && typeof pageSize === 'number'
   const start = showRange ? (totalItems === 0 ? 0 : (page - 1) * pageSize + 1) : 0
   const end = showRange ? Math.min(page * pageSize, totalItems) : 0
@@ -48,7 +57,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           className={edgeButton}
-          aria-label="Previous page"
+          aria-label={labelText(providerLabels.previousPage, DEFAULT_MOTET_LABELS.previousPage)}
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -78,7 +87,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
           disabled={page >= pageCount}
           onClick={() => onPageChange(page + 1)}
           className={edgeButton}
-          aria-label="Next page"
+          aria-label={labelText(providerLabels.nextPage, DEFAULT_MOTET_LABELS.nextPage)}
         >
           <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

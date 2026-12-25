@@ -4,6 +4,7 @@ import { renderToString } from 'react-dom/server'
 import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
 import { Conversation } from '@/components/ai/conversation'
+import { MotetProvider } from '@/components/foundation/provider'
 
 type Box = HTMLDivElement & { scrollHeight: number; clientHeight: number; scrollTop: number }
 
@@ -86,6 +87,36 @@ describe('Conversation', () => {
     expect(button.className).toContain('focus-visible:ring-2')
     scroll(el, 590) // 10px from the bottom: within the default 48px threshold
     expect(screen.queryByRole('button', BUTTON)).toBeNull()
+  })
+
+  it('uses provider labels for the follow button', () => {
+    const first = render(
+      <MotetProvider labels={{ scrollToBottom: '回到底部' }}>
+        <Conversation><p>Hello</p></Conversation>
+      </MotetProvider>,
+    )
+    scroll(measure(screen.getByRole('log')), 100)
+    expect(screen.getByRole('button', { name: '回到底部' })).toBeInTheDocument()
+    first.unmount()
+
+    // A non-string provider label keeps the English aria-label.
+    const nonString = render(
+      <MotetProvider labels={{ scrollToBottom: <strong>回到底部</strong> }}>
+        <Conversation><p>Hello</p></Conversation>
+      </MotetProvider>,
+    )
+    scroll(measure(screen.getByRole('log')), 100)
+    expect(screen.getByRole('button', BUTTON)).toBeInTheDocument()
+    nonString.unmount()
+
+    // A partial labels object leaves the English default intact.
+    render(
+      <MotetProvider labels={{ menu: '操作菜单' }}>
+        <Conversation><p>Hello</p></Conversation>
+      </MotetProvider>,
+    )
+    scroll(measure(screen.getByRole('log')), 100)
+    expect(screen.getByRole('button', BUTTON)).toBeInTheDocument()
   })
 
   it('follows on click', async () => {

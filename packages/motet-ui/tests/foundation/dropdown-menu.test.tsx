@@ -4,6 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { axe } from 'vitest-axe'
 import { describe, expect, it, vi } from 'vitest'
 import { DropdownMenu, type DropdownMenuItem } from '@/components/foundation/dropdown-menu'
+import { MotetProvider } from '@/components/foundation/provider'
+import type { MotetLabels } from '@/lib/motet-labels'
 
 const items: DropdownMenuItem[] = [
   { id: 'rename', label: 'Rename', shortcut: '⌘R' },
@@ -136,6 +138,69 @@ describe('DropdownMenu', () => {
 
     render(<DropdownMenu items={items} />)
     expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
+  })
+
+  it('uses provider labels for the default trigger and the menu container', () => {
+    const labels: MotetLabels = { menu: '操作菜单' }
+    const first = render(
+      <MotetProvider labels={labels}>
+        <DropdownMenu items={items} defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '操作菜单' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: '操作菜单' })).toBeInTheDocument()
+    first.unmount()
+
+    // `label`, a host `aria-label` and a custom trigger still win.
+    const withLabel = render(
+      <MotetProvider labels={labels}>
+        <DropdownMenu items={items} label="Actions" defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Actions' })).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('menu', { name: 'Actions' })).toBeInTheDocument()
+    withLabel.unmount()
+
+    const withAria = render(
+      <MotetProvider labels={labels}>
+        <DropdownMenu items={items} aria-label="More actions" defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'More actions' })).toHaveAttribute(
+      'aria-label',
+      'More actions',
+    )
+    expect(withAria.container.firstChild).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('menu', { name: '操作菜单' })).toBeInTheDocument()
+    withAria.unmount()
+
+    const custom = render(
+      <MotetProvider labels={labels}>
+        <DropdownMenu items={items} trigger={<span>更多操作</span>} defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '更多操作' })).not.toHaveAttribute('aria-label')
+    expect(screen.getByRole('menu', { name: '操作菜单' })).toBeInTheDocument()
+    custom.unmount()
+
+    // A non-string provider label renders in the trigger but names the menu in English.
+    const nonString = render(
+      <MotetProvider labels={{ menu: <strong>操作菜单</strong> }}>
+        <DropdownMenu items={items} defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '操作菜单' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Menu' })).toBeInTheDocument()
+    nonString.unmount()
+
+    // No labels leaves the English default in both places.
+    render(
+      <MotetProvider>
+        <DropdownMenu items={items} defaultOpen />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: 'Menu' })).toBeInTheDocument()
   })
 
   it('closes and restores focus after onSelect', async () => {
