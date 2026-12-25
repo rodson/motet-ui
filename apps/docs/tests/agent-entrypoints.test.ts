@@ -24,6 +24,11 @@ function read(...segments: string[]): string {
 }
 
 const ENTRYPOINTS = ['AGENTS.md', 'skills/motet/SKILL.md', 'apps/docs/public/llms.txt'] as const
+const RUNTIME_GUIDES = [
+  'https://rodson.github.io/motet-ui/en/docs/agent-runtimes/',
+  'https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/',
+] as const
+const RUNTIME_PACKAGES = ['@langchain/langgraph', '@mastra/core', '@openai/agents'] as const
 
 describe.each(ENTRYPOINTS)('%s', (file) => {
   it('states the @motet namespace, the registry index and the no-runtime boundary', () => {
@@ -34,6 +39,12 @@ describe.each(ENTRYPOINTS)('%s', (file) => {
     expect(text).toMatch(/no chat runtime/i)
     expect(text).toMatch(/no adapter in the core/i)
     expect(text).toContain('motet-ui/ai-sdk')
+  })
+
+  it('points at the runtime guide in both locales', () => {
+    for (const url of RUNTIME_GUIDES) {
+      expect(read(file), `${file} is missing ${url}`).toContain(url)
+    }
   })
 })
 
@@ -110,6 +121,12 @@ describe('apps/docs/public/llms.txt', () => {
     expect(llms()).toContain(REGISTRY_INDEX)
   })
 
+  it('llms.txt links both locales of the runtime guide', () => {
+    for (const url of RUNTIME_GUIDES) {
+      expect(llms(), url).toContain(url)
+    }
+  })
+
   it('invents no docs URL: every linked guide has an MDX page in that locale', () => {
     const links = [...llms().matchAll(/https:\/\/rodson\.github\.io\/motet-ui\/(en|zh)\/docs\/([\w/-]*)/g)]
     expect(links.length).toBeGreaterThan(0)
@@ -132,6 +149,27 @@ describe('apps/docs/public/llms.txt', () => {
     expect(llms()).toMatch(/no adapter in the core/i)
     expect(llms()).toContain('motet-ui/ai-sdk')
   })
+})
+
+it('no third-party runtime dependency or install command', () => {
+  const pkg = JSON.parse(read('apps/docs/package.json')) as {
+    dependencies?: Record<string, string>
+    devDependencies?: Record<string, string>
+  }
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+  for (const name of RUNTIME_PACKAGES) {
+    expect(deps, `apps/docs depends on ${name}`).not.toHaveProperty(name)
+  }
+
+  const files = [...ENTRYPOINTS, 'apps/docs/package.json']
+  for (const file of files) {
+    for (const name of RUNTIME_PACKAGES) {
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      expect(read(file), `${file} installs ${name}`).not.toMatch(
+        new RegExp(`(?:pnpm|npm|yarn|bun|npx)\\s+(?:add|install|i|create)[^\\n]*${escaped}`),
+      )
+    }
+  }
 })
 
 describe.each(['en', 'zh'])('content/%s/getting-started.mdx', (lang) => {

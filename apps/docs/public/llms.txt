@@ -11,6 +11,8 @@
 > Host-owned UI around the turn: `ChatMessage` message actions, editing, feedback, branches and an error state with retry; `Conversation`, a sticky-scroll `role="log"` container for a host-owned message list; `ToolApproval`, an approve/deny card for a `waiting` step through `renderStepDetail`. The foundation group adds `Checkbox` (checked or mixed choice), `DropdownMenu` (portalled menu of host-owned actions), `Skeleton` (decorative loading placeholder) and `Avatar` (monochrome initials or host icon, no image loading), exported from `motet-ui/foundation` (and the root entry).
 >
 > `MotetProvider.labels` supplies short built-in copy and `aria-label`s for a subtree, with priority per-component override prop > provider labels > English default.
+>
+> Hosts can write their own mapper to fold events from any agent runtime into `ChatMessage` parts; the mapping contract and runtime recipes are documentation only, not another adapter.
 
 Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json` (shadcn registry route, requires Tailwind CSS v4). To use a namespace, add `"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"` to `registries` in `components.json`, then run `npx shadcn@latest add @motet/chat-message`; absolute URLs keep working. The two theme mechanisms are mutually exclusive: `data-mt-theme` / `<MotetProvider theme>` switch themes only in the npm package, while registry copies follow the app's `.dark` class. If an app uses Tailwind at all, it must be Tailwind CSS v4 on either route.
 
@@ -20,6 +22,7 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 - [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/): npm package setup, registry setup, the `@motet` registry namespace, SSR and sub-path imports.
 - [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/): scope, boundaries, trade-offs and when Motet is the wrong choice.
 - [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage`'s seven part kinds — text, process, plan, artifact, interjection, file and sources — with tool, skill and nested `agent` steps in one `ProcessTimeline`.
+- [Agent runtimes](https://rodson.github.io/motet-ui/en/docs/agent-runtimes/): the contract for folding events from any runtime into the seven part kinds, a host-owned mapper, named runtime entry points, file diff and terminal step bodies, and what stays outside the library.
 - [Theming](https://rodson.github.io/motet-ui/en/docs/theming/): Obsidian and Paper, the `--mt-*` tokens, and cascade-safe overrides.
 
 ## 中文文档
@@ -28,6 +31,7 @@ Install with `pnpm add motet-ui` (npm route, no Tailwind CSS needed) or `npx sha
 - [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/): npm 包与 registry 配置、`@motet` 注册表命名空间、服务端渲染和子路径导入。
 - [为什么选择 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/): 定位、边界与取舍，以及不适用场景。
 - [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的七种片段——文本、过程、计划、产物、插话、文件与来源，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
+- [接入 agent 运行时](https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/): 把任意 runtime 事件折叠成七种分段的映射契约、宿主自写 mapper、具名运行时的事件入口、文件 diff 与终端输出的步骤主体，以及不进组件库的边界。
 - [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
 
 ## Registry and packages
