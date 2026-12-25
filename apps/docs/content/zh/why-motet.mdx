@@ -9,7 +9,7 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 
 ## 它解决什么问题 [#problem]
 
-一次 agent 回合是一次有结构的工作，不是单独一段回复文字。`ChatMessage` 接收七种分段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 分段收着这一轮的各个步骤，由 `ProcessTimeline` 绘制；嵌套的 `agent` 步骤放在 `ProcessStep.children` 上，`waiting` 是一种步骤状态。`interjection` 分段承载中途插话，文本分段以 Markdown 呈现回答，围栏代码块交给 `CodeBlock`。[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能把 `useChat` 的消息映射成这些分段。
+一次 agent 回合是一次有结构的工作，不是单独一段回复文字。`ChatMessage` 接收七种分段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 分段收着这一轮的各个步骤，由 `ProcessTimeline` 绘制；嵌套的 `agent` 步骤放在 `ProcessStep.children` 上，`waiting` 是一种步骤状态。`interjection` 分段承载转向/干预消息（`steering`），文本分段以 Markdown 呈现回答，围栏代码块交给 `CodeBlock`。[可选的 `motet-ui/ai-sdk` 适配入口](./ai-sdk.mdx#mapper)一个导入就能把 `useChat` 的消息映射成这些分段。
 
 另一半覆盖 AI 产品同样需要的页面：`UsageQuotaBar`、`MetricCard`、`DataTable`、`ApiKeyInput`、`Modal`、`SlideOverDrawer`。三个[区块](./blocks/chat-page.mdx)展示了用它们搭出的完整页面。
 
@@ -38,7 +38,8 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 
 每个方案覆盖 AI 应用的不同部分。下面各行按场景说明该用哪个。
 
-- **[Vercel AI Elements](https://ui.shadcn.com/docs/ai-elements)**（现为 shadcn/ui 的 AI Elements 模式）。适合应用已经用上 shadcn/ui 和 AI SDK，并需要这些面向 agent 界面的模式时；Motet 适合聊天界面与控制台希望来自同一个包、共用一组令牌时。
+- **[AI SDK Elements](https://elements.ai-sdk.dev/overview)（Vercel）。** 适合应用已经用上它的 registry 组件和 AI SDK 时；Motet 适合聊天界面与控制台希望来自同一个包、共用一组令牌时。
+- **[shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements)。** 适合应用已经用上 shadcn/ui、并需要这些面向 agent 界面的模式时；Motet 适合聊天组和控制台组希望来自同一个依赖时。
 - **[assistant-ui](https://www.assistant-ui.com/docs)。** 适合希望聊天界面连同把组件接到 AI 后端的运行时一起拿到时；Motet 适合运行时已经存在、只需要聊天与控制台的视图层时。
 - **[prompt-kit](https://www.prompt-kit.com/)。** 适合在已有 shadcn/ui 配置上通过 shadcn CLI 拼装聊天组件时；Motet 适合想走 npm 方式、用限定在 `.motet` 内的编译样式表，或想用渲染相同 DOM 的 registry 源码副本时。
 - **通用组件库**，例如 [shadcn/ui](https://ui.shadcn.com/docs)。适合需要广泛的基础组件、聊天专用部分自己实现时；Motet 适合聊天与控制台这些部分希望来自同一套组件库时。

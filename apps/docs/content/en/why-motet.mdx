@@ -38,7 +38,8 @@ The claim is not "more components" or "better primitives". It is that both halve
 
 Each kit covers a different slice of an AI app. These lines say when to use which.
 
-- **[Vercel AI Elements](https://ui.shadcn.com/docs/ai-elements)** (now shadcn/ui's AI Elements patterns). Use it when your app is on shadcn/ui and the AI SDK, and you want its patterns for agentic interfaces. Use Motet when the chat surface and the console should come from one package on one token set.
+- **[AI SDK Elements](https://elements.ai-sdk.dev/overview) (Vercel).** Use it when your app already uses its registry components with the AI SDK. Use Motet when the chat surface and the console should come from one package on one token set.
+- **[shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements).** Use it when your app is on shadcn/ui and you want its patterns for agentic interfaces. Use Motet when you want the chat and console groups from one dependency.
 - **[assistant-ui](https://www.assistant-ui.com/docs).** Use it when you want the chat UI and a runtime that connects its components to your AI backend. Use Motet when your runtime already exists and you need a view layer for chat and console.
 - **[prompt-kit](https://www.prompt-kit.com/).** Use it when you assemble chat components on a shadcn/ui setup through the shadcn CLI. Use Motet when you want the npm route, a compiled stylesheet scoped to `.motet`, or registry copies that render the same DOM.
 - **General component libraries** such as [shadcn/ui](https://ui.shadcn.com/docs). Use them when you need broad primitives and will draw the chat-specific parts yourself. Use Motet when the chat and console parts should come from one kit.
