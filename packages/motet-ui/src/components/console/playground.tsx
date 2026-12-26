@@ -108,7 +108,6 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
       ref={ref}
       role="region"
       aria-labelledby={titleId}
-      aria-busy={status === 'running' || undefined}
       className={cn(
         'flex flex-col overflow-hidden rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] w-full',
         className,
@@ -124,7 +123,8 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
           )}
         </div>
         <span
-          role="img"
+          role="status"
+          aria-live="polite"
           aria-label={`${statusLabel}: ${statusWord}`}
           className={cn(
             'inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0',
@@ -143,6 +143,7 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
       <div
         role="region"
         aria-label={text(labels, 'outputLabel')}
+        aria-busy={status === 'running' || undefined}
         className="min-h-24 flex-1 px-4 py-3 text-[13px] text-[var(--mt-text-primary)]"
       >
         {output ?? (

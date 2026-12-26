@@ -170,21 +170,41 @@ describe('RequestLog', () => {
     expect(pre).not.toBeNull()
     expect(pre!.textContent).toContain('<img src=x onerror="alert(1)">')
     expect(pre!.textContent).toContain('<script>window.bad = true</script>')
+    expect(pre!.textContent).toBe(entries[1].detail)
+    expect(pre!.textContent).not.toContain('…')
     expect(pre!.querySelector('img')).toBeNull()
     expect(pre!.querySelector('script')).toBeNull()
     expect(container.querySelector('img')).toBeNull()
     expect(pre!.innerHTML).toContain('&lt;img')
   })
 
-  it('clips an overly long detail', () => {
+  it('leaves detail at the clipping limit byte-for-byte unchanged', () => {
+    const detail = 'y'.repeat(2000)
+    const { container } = render(
+      <RequestLog
+        entries={[
+          { id: 'edge', timestamp: '12:00:01', method: 'GET', status: 'success', latencyMs: 1, detail },
+        ]}
+        selectedId="edge"
+      />,
+    )
+
+    expect(container.querySelector('pre')!.textContent).toBe(detail)
+  })
+
+  it('clips an overly long detail and marks the clip without showing the removed tail', () => {
+    const tail = 'TAIL'.repeat(20)
     const long: RequestLogEntry[] = [
-      { id: 'long', timestamp: '12:00:01', method: 'GET', status: 'success', latencyMs: 1, detail: 'x'.repeat(5000) },
+      { id: 'long', timestamp: '12:00:01', method: 'GET', status: 'success', latencyMs: 1, detail: 'x'.repeat(2000) + tail },
     ]
     const { container } = render(<RequestLog entries={long} selectedId="long" />)
 
     const pre = container.querySelector('pre')
     expect(pre).not.toBeNull()
-    expect(pre!.textContent!.length).toBeLessThanOrEqual(2000)
+    expect(pre!.textContent!.slice(0, 2000)).toBe('x'.repeat(2000))
+    expect(pre!.textContent).toContain('…')
+    expect(pre!.textContent).not.toContain(tail)
+    expect(pre!.textContent!.length).toBeLessThanOrEqual(2002)
     expect(pre!.textContent!.length).toBeGreaterThan(0)
   })
 

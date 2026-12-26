@@ -40,7 +40,7 @@ A `RequestLogEntry` is `{ id, timestamp, method, path?, status, latencyMs, token
 
 The filter row is a full row above the table, not a control inside a card. The pills set `aria-pressed`, and the component filters `entries` itself; `statusFilter` / `onStatusFilterChange` let you keep the value in your state. Each status chip is an icon plus a visible word: the status token paints only the chip and icon, while the word uses `--mt-text-*`, so status is never colour-only.
 
-Selecting a row exposes its `detail` in a `<pre>` as plain text, cut to 2000 characters. At most 50 rows are drawn, with a visible "N / M requests shown" note under the table when the filter leaves more. It does not parse HTML and does not render `detail` as markup.
+Selecting a row exposes its `detail` in a `<pre>` as plain text, cut to 2000 characters. When the detail is longer, a neutral `…` marker on its own line inside the `<pre>` shows that the tail was clipped; short detail is unchanged. At most 50 rows are drawn, with a visible "N / M requests shown" note under the table when the filter leaves more. It does not parse HTML and does not render `detail` as markup.
 
 ## Install [#install]
 
@@ -60,7 +60,7 @@ The registry item also installs `motet-theme` and the `use-controllable-state` l
 - The log is a native `<table>` with `<th scope="col">` headers from `labels`. It has no accessible name of its own, because `aria-label` and other spread props land on the wrapper `<div>`: name the surrounding region yourself.
 - Rows are `tabindex="0"` with `aria-selected`. Clicking a row, or pressing Enter or Space on the focused row, selects it. Rows are not `role="button"`, so describe what a selection reveals in your own UI.
 - The status chip is `role="img"` with an `aria-label` made from the status column heading and the status word; its icon is `aria-hidden`. The word stays visible in `--mt-text-*`.
-- The detail row is text in a `<pre>`, not a live region. Nothing announces a new selection; do that in `onSelect` if it matters.
+- The detail row is text in a `<pre>`, not a live region; the `…` marker is plain text there too, shown only when the detail was clipped. Nothing announces a new selection; do that in `onSelect` if it matters.
 
 ## Notes [#notes]
 

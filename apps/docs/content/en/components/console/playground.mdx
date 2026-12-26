@@ -41,7 +41,7 @@ const [output, setOutput] = useState<string>()
 />
 ```
 
-`controls` and `output` are host-owned `ReactNode` slots: the shell renders them as given and never inspects or changes them. `status` only selects the status icon and word (`idle`, `running`, `done`, `error`) and sets `aria-busy` while running. `onRun` and `onReset` report clicks; the two buttons do not disable themselves or start any work. Without `output`, the region shows the `emptyOutput` note.
+`controls` and `output` are host-owned `ReactNode` slots: the shell renders them as given and never inspects or changes them. `status` only selects the status icon and word (`idle`, `running`, `done`, `error`) and sets `aria-busy` on the output region while running. `onRun` and `onReset` report clicks; the two buttons do not disable themselves or start any work. Without `output`, the region shows the `emptyOutput` note.
 
 `PlaygroundLabels` has nine keys: `run`, `reset`, `statusLabel`, `statusIdle`, `statusRunning`, `statusDone`, `statusError`, `outputLabel` and `emptyOutput`. Pass `labels` to override any of them for one component; the rest fall back to the short English defaults. No provider label keys are added.
 
@@ -60,8 +60,8 @@ The registry item also installs `motet-theme` and the cross-group `button` item 
 ## Accessibility [#accessibility]
 
 - The outer shell is a `role="region"` named by the `title` heading through `aria-labelledby`. The output area is another `role="region"` named by `outputLabel`. Name the surrounding section yourself if the panel sits among several regions.
-- The status chip is `role="img"` with an `aria-label` made from `statusLabel` and the status word. Its icon is `aria-hidden`, and the word stays visible next to it in `--mt-text-*`: status is never colour-only.
-- `running` sets `aria-busy` on the shell. The output region is not a live region, so announce a finished run yourself if that matters.
+- The status chip is `role="status"` with `aria-live="polite"` and an `aria-label` made from `statusLabel` and the status word, so status changes are announced politely. Its icon is `aria-hidden`, and the word stays visible next to it in `--mt-text-*`: status is never colour-only.
+- `running` sets `aria-busy` on the output region, not on the outer shell. The output region is not a live region, so announce a finished run yourself if that matters.
 - Run and Reset are real `Button` elements with visible names from `labels`; Enter and Space activate them. The shell does not move focus when the status changes.
 
 ## Notes [#notes]

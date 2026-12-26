@@ -60,6 +60,8 @@ export interface RequestLogProps
 
 const MAX_VISIBLE_ROWS = 50
 const MAX_DETAIL_LENGTH = 2000
+// A neutral ellipsis, appended only when detail really exceeded the bound.
+const DETAIL_CLIPPED_MARKER = '\n…'
 
 const DEFAULT_LABELS: Required<RequestLogLabels> = {
   filterAll: 'All',
@@ -235,6 +237,8 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
               <tbody className="divide-y divide-[var(--mt-border-subtle)]">
                 {visible.map((entry) => {
                   const selected = entry.id === selectedId
+                  const detailText = entry.detail?.slice(0, MAX_DETAIL_LENGTH)
+                  const detailClipped = (entry.detail?.length ?? 0) > MAX_DETAIL_LENGTH
                   const { Icon, bg, icon, key } = STATUS[entry.status]
                   const statusText = text(labels, key)
                   return (
@@ -308,7 +312,9 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                               {text(labels, 'detailLabel')}
                             </div>
                             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-[var(--mt-text-primary)]">
-                              {entry.detail.slice(0, MAX_DETAIL_LENGTH)}
+                              {detailClipped
+                                ? `${detailText}${DETAIL_CLIPPED_MARKER}`
+                                : detailText}
                             </pre>
                           </td>
                         </tr>

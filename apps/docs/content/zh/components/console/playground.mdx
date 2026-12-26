@@ -41,7 +41,7 @@ const [output, setOutput] = useState<string>()
 />
 ```
 
-`controls` 与 `output` 是宿主自有的 `ReactNode` 插槽：外壳原样渲染，不检查也不改动内容。`status` 只决定状态图标与文字（`idle`、`running`、`done`、`error`），并在运行中加上 `aria-busy`。`onRun`、`onReset` 只上报点击，两个按钮不会自行禁用，也不会启动任何工作。没有 `output` 时，区域显示 `emptyOutput` 提示。
+`controls` 与 `output` 是宿主自有的 `ReactNode` 插槽：外壳原样渲染，不检查也不改动内容。`status` 只决定状态图标与文字（`idle`、`running`、`done`、`error`），并在运行中为输出区加上 `aria-busy`。`onRun`、`onReset` 只上报点击，两个按钮不会自行禁用，也不会启动任何工作。没有 `output` 时，区域显示 `emptyOutput` 提示。
 
 `PlaygroundLabels` 有 9 个键：`run`、`reset`、`statusLabel`、`statusIdle`、`statusRunning`、`statusDone`、`statusError`、`outputLabel` 和 `emptyOutput`。传入 `labels` 可覆盖其中一个组件的部分文案，其余回落到简短的英文默认值；不新增 Provider 的 labels 键。
 
@@ -60,8 +60,8 @@ const [output, setOutput] = useState<string>()
 ## 无障碍 [#accessibility]
 
 - 外层外壳是 `role="region"`，通过 `aria-labelledby` 由 `title` 标题命名；输出区是另一个 `role="region"`，名称来自 `outputLabel`。若同一处有多个区域，请自行给外层区块命名。
-- 状态 chip 为 `role="img"`，`aria-label` 由 `statusLabel` 与状态词组成。图标是 `aria-hidden`，状态词始终可见，并使用 `--mt-text-*`：状态不只靠颜色区分。
-- `running` 会给外壳设置 `aria-busy`。输出区不是 live region，若需要播报运行结束，请自行处理。
+- 状态 chip 为 `role="status"`，带 `aria-live="polite"`，`aria-label` 由 `statusLabel` 与状态词组成，状态变化会以 polite 方式播报。图标是 `aria-hidden`，状态词始终可见，并使用 `--mt-text-*`：状态不只靠颜色区分。
+- `running` 会给输出区（而非外层外壳）设置 `aria-busy`。输出区本身不是 live region，若需要播报运行结束，请自行处理。
 - Run 与 Reset 是真正的 `Button`，名称来自 `labels` 且可见，Enter 和 Space 都能触发。状态变化时外壳不会移动焦点。
 
 ## 说明 [#notes]

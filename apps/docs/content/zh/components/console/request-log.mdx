@@ -40,7 +40,7 @@ const [filter, setFilter] = useState<RequestLogFilter>('all')
 
 筛选行位于表格上方、单独占一整行，不是卡片内部的控件。标签带 `aria-pressed`，组件自行筛选 `entries`；`statusFilter` / `onStatusFilterChange` 让你把值留在自己的状态里。每个状态 chip 都由图标加可见文字组成：status 令牌只给 chip 与图标上色，文字使用 `--mt-text-*`，状态不会只靠颜色区分。
 
-选中某行后，它的 `detail` 会在 `<pre>` 中以纯文本展开，并裁剪到 2000 字符。表格最多绘制 50 行；筛选后剩余更多行时，表格下方会显示“N / M requests shown”提示。它不解析 HTML，也不会把 `detail` 当作标记渲染。
+选中某行后，它的 `detail` 会在 `<pre>` 中以纯文本展开，并裁剪到 2000 字符。更长时，`<pre>` 内会另起一行追加中性的 `…` 标记，表示后半段已被裁剪；短详情保持不变。表格最多绘制 50 行；筛选后剩余更多行时，表格下方会显示“N / M requests shown”提示。它不解析 HTML，也不会把 `detail` 当作标记渲染。
 
 ## 安装 [#install]
 
@@ -60,7 +60,7 @@ const [filter, setFilter] = useState<RequestLogFilter>('all')
 - 日志是原生 `<table>`，表头为 `<th scope="col">`，名称来自 `labels`。表格本身没有无障碍名称，因为 `aria-label` 等展开属性落在外层 `<div>` 上：请自行为周围区域命名。
 - 每行都有 `tabindex="0"` 与 `aria-selected`。点击行，或在聚焦的行上按 Enter、Space，即可选中。行不是 `role="button"`，所以请在自己的界面里说明选中后会显示什么。
 - 状态 chip 为 `role="img"`，`aria-label` 由状态列标题与状态词组成；图标是 `aria-hidden`。状态词始终可见，并使用 `--mt-text-*`。
-- 详情行是 `<pre>` 中的文本，不是 live region。选中变化不会自动播报，如有需要请在 `onSelect` 中处理。
+- 详情行是 `<pre>` 中的文本，不是 live region；`…` 标记同样是纯文本，且只在详情被裁剪时出现。选中变化不会自动播报，如有需要请在 `onSelect` 中处理。
 
 ## 说明 [#notes]
 

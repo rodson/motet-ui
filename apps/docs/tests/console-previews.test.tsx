@@ -648,6 +648,9 @@ describe('console previews', () => {
       expect(screen.getByTestId('playground-controls')).toHaveTextContent('atlas-m')
       expect(screen.getByTestId('playground-output')).toHaveTextContent('200 OK')
       const chip = statusChip('Status: Idle')
+      expect(chip).toHaveAttribute('role', 'status')
+      expect(chip).toHaveAttribute('aria-live', 'polite')
+      expect(screen.getByRole('status', { name: 'Status: Idle' })).toBe(chip)
       expect(within(chip).getByText('Idle').className).toContain('--mt-text-')
       expect(chip.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
     })
@@ -666,7 +669,10 @@ describe('console previews', () => {
         expect(screen.getByTestId('playground-output')).toHaveTextContent('200 OK')
       }
       fireEvent.click(within(group).getByRole('button', { name: 'Running' }))
-      expect(shell()).toHaveAttribute('aria-busy', 'true')
+      expect(screen.getByRole('region', { name: 'Output' })).toHaveAttribute('aria-busy', 'true')
+      expect(shell()).not.toHaveAttribute('aria-busy')
+      expect(statusChip('Status: Running')).toHaveAttribute('role', 'status')
+      expect(statusChip('Status: Running')).toHaveAttribute('aria-live', 'polite')
     })
 
     it('reports Run and Reset clicks without any work of its own', () => {

@@ -18,7 +18,7 @@ describe('Playground', () => {
     vi.restoreAllMocks()
   })
 
-  it('keeps the region role, title labelling and busy state ahead of host div attributes', () => {
+  it('keeps the region role, title labelling and output busy state ahead of host div attributes', () => {
     const { rerender } = render(<Playground title="Prompt lab" role="group" aria-busy={false} />)
 
     const panel = screen.getByRole('region', { name: 'Prompt lab' })
@@ -28,21 +28,27 @@ describe('Playground', () => {
       'id',
       panel.getAttribute('aria-labelledby'),
     )
+    expect(screen.getByRole('region', { name: 'Output' })).not.toHaveAttribute('aria-busy')
 
     rerender(<Playground title="Prompt lab" role="group" aria-busy={false} status="running" />)
     const running = screen.getByRole('region', { name: 'Prompt lab' })
     expect(running).toHaveAttribute('role', 'region')
     expect(running).toHaveAttribute('aria-labelledby')
-    expect(running).toHaveAttribute('aria-busy', 'true')
+    // The conflicting host attribute stays on the shell; the component-owned busy state lives on the output region.
+    expect(running).toHaveAttribute('aria-busy', 'false')
+    expect(screen.getByRole('region', { name: 'Output' })).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('names the panel with the title and shows an icon plus visible status text', () => {
+  it('names the panel with the title and announces an icon plus visible status text', () => {
     render(<Playground title="Prompt lab" description="Try a request" status="running" />)
 
     const panel = screen.getByRole('region', { name: 'Prompt lab' })
     expect(within(panel).getByText('Prompt lab')).toBeInTheDocument()
     expect(within(panel).getByText('Try a request')).toBeInTheDocument()
     const chip = within(panel).getByLabelText('Status: Running')
+    expect(chip).toHaveAttribute('role', 'status')
+    expect(chip).toHaveAttribute('aria-live', 'polite')
+    expect(screen.getByRole('status', { name: 'Status: Running' })).toBe(chip)
     expect(chip).toHaveAttribute('aria-label', 'Status: Running')
     expect(within(chip).getByText('Running')).toBeInTheDocument()
     expect(within(chip).getByText('Running').className).toContain('--mt-text-')
@@ -50,13 +56,16 @@ describe('Playground', () => {
     expect(chip.className).toContain('--mt-status-')
   })
 
-  it('sets aria-busy only while running', () => {
+  it('sets aria-busy on the output region only while running', () => {
     const { rerender } = render(<Playground title="Prompt lab" status="running" />)
-    expect(screen.getByRole('region', { name: 'Prompt lab' })).toHaveAttribute('aria-busy', 'true')
+    const panel = screen.getByRole('region', { name: 'Prompt lab' })
+    expect(panel).not.toHaveAttribute('aria-busy')
+    expect(screen.getByRole('region', { name: 'Output' })).toHaveAttribute('aria-busy', 'true')
 
     for (const status of ['idle', 'done', 'error'] as const) {
       rerender(<Playground title="Prompt lab" status={status} />)
-      expect(screen.getByRole('region', { name: 'Prompt lab' })).not.toHaveAttribute('aria-busy')
+      expect(panel).not.toHaveAttribute('aria-busy')
+      expect(screen.getByRole('region', { name: 'Output' })).not.toHaveAttribute('aria-busy')
     }
   })
 
