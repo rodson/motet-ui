@@ -53,7 +53,7 @@ The registry item also installs `motet-theme` and the cross-group `button` item 
 
 ## Props [#props]
 
-`Playground` accepts the attributes of a `<div>` except `children` and `onReset`. The ref and `className` go to the outer region. `PlaygroundStatus` is `'idle' | 'running' | 'done' | 'error'`.
+`Playground` accepts the attributes of a `<div>` except `children` and `onReset`. The ref and `className` go to the outer region. `PlaygroundStatus` is `'idle' | 'running' | 'done' | 'error'`. The `role` and `aria-labelledby` of the outer region belong to the component, so host values for them are ignored.
 
 <PropsTable props={PROPS.Playground} id="props" />
 

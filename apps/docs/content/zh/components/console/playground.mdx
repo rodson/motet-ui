@@ -53,7 +53,7 @@ const [output, setOutput] = useState<string>()
 
 ## 属性 [#props]
 
-`Playground` 接受 `<div>` 的属性（`children` 与 `onReset` 除外）。ref 和 `className` 作用于外层区域。`PlaygroundStatus` 是 `'idle' | 'running' | 'done' | 'error'`。
+`Playground` 接受 `<div>` 的属性（`children` 与 `onReset` 除外）。ref 和 `className` 作用于外层区域。`PlaygroundStatus` 是 `'idle' | 'running' | 'done' | 'error'`。外层区域的 `role` 与 `aria-labelledby` 由组件自身设定，宿主传入的这两个属性会被忽略。
 
 <PropsTable props={PROPS.Playground} id="props" />
 

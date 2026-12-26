@@ -221,9 +221,26 @@ describe('TraceTimeline', () => {
     expect(bar.style.width).toContain('%')
     const hit = hitFor(container, 'overflow')!
     expect(hit.getAttribute('style')).not.toMatch(/NaN|Infinity/)
+    // The transparent hit area must not drift away from the bar geometry.
+    expect(hit.getAttribute('style')).toContain('98%')
+    expect(hit.getAttribute('style')).toContain('width: 2%')
     // Normal geometry is unchanged.
     expect(bars(container).find((mark) => mark.dataset.mtSpanId === 'small')!.style.left).toBe('0%')
     expect(bars(container).find((mark) => mark.dataset.mtSpanId === 'small')!.style.width).toBe('100%')
+  })
+
+  it('keeps a finite zero-duration span at the axis edge zero-width', () => {
+    const data: TraceSpan[] = [
+      { id: 'first', label: 'First', startMs: 0, durationMs: 10 },
+      { id: 'edge', label: 'Edge', startMs: 10, durationMs: 0 },
+    ]
+    const { container } = render(<TraceTimeline spans={data} />)
+
+    const bar = bars(container).find((mark) => mark.dataset.mtSpanId === 'edge')!
+    expect(bar.style.left).toBe('100%')
+    expect(bar.style.width).toBe('0%')
+    expect(hitFor(container, 'edge')!.getAttribute('style')).toContain('width: 0%')
+    expect(bars(container).find((mark) => mark.dataset.mtSpanId === 'first')!.style.width).toBe('100%')
   })
 
   it('keeps the focused mark readable when the pointer leaves another mark', () => {

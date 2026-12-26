@@ -202,7 +202,8 @@ describe('RequestLog', () => {
     const pre = container.querySelector('pre')
     expect(pre).not.toBeNull()
     expect(pre!.textContent!.slice(0, 2000)).toBe('x'.repeat(2000))
-    expect(pre!.textContent).toContain('…')
+    // The truncation marker is a bare '\n…' on its own line, as documented.
+    expect(pre!.textContent).toBe('x'.repeat(2000) + '\n…')
     expect(pre!.textContent).not.toContain(tail)
     expect(pre!.textContent!.length).toBeLessThanOrEqual(2002)
     expect(pre!.textContent!.length).toBeGreaterThan(0)
