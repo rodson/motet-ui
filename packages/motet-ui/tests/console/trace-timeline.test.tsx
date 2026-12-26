@@ -1,0 +1,273 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
+import { axe } from 'vitest-axe'
+import { describe, expect, it, vi } from 'vitest'
+import { TraceTimeline, type TraceSpan } from '../../src/components/console/trace-timeline'
+
+const spans: TraceSpan[] = [
+  { id: 's1', label: 'Load model', startMs: 0, durationMs: 60, status: 'done', meta: 'gpt-5' },
+  {
+    id: 's2',
+    label: 'Tool call',
+    startMs: 40,
+    durationMs: 120,
+    status: 'error',
+    meta: 'timeout',
+  },
+  { id: 's3', label: 'Stream', startMs: 100, durationMs: 60, status: 'running' },
+]
+
+const bars = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll<HTMLElement>('[data-mt-span-id]'))
+const hitFor = (container: HTMLElement, id: string) =>
+  container.querySelector<HTMLElement>(`[data-mt-hit-id="${id}"]`)
+const tooltipText = () => screen.getByRole('tooltip').textContent ?? ''
+
+describe('TraceTimeline', () => {
+  it('draws one shared time axis and one percentage-positioned bar per span', () => {
+    const { container } = render(<TraceTimeline spans={spans} />)
+
+    const axis = container.querySelector('[data-mt-axis]')
+    expect(axis).not.toBeNull()
+    expect(within(axis as HTMLElement).getAllByText(/ms$/)).toHaveLength(5)
+    expect((axis as HTMLElement).className).toContain('tabular-nums')
+
+    const grid = Array.from(container.querySelectorAll<HTMLElement>('[data-mt-gridline]'))
+    expect(grid.length).toBeGreaterThan(0)
+    for (const line of grid) {
+      expect(line.className).toContain('w-px')
+      expect(line.className).not.toContain('dashed')
+      expect(line.className).toContain('--mt-border-')
+    }
+
+    expect(bars(container)).toHaveLength(3)
+    for (const bar of bars(container)) {
+      expect(bar.className).toContain('h-4')
+      expect(bar.className).toContain('rounded-r-[4px]')
+      expect(bar.className).toContain('--mt-bg-active')
+      expect(bar.className).not.toContain('rounded-l')
+      const left = Number.parseFloat(bar.style.left)
+      const width = Number.parseFloat(bar.style.width)
+      expect(Number.isFinite(left)).toBe(true)
+      expect(Number.isFinite(width)).toBe(true)
+      expect(left).toBeGreaterThanOrEqual(0)
+      expect(width).toBeGreaterThanOrEqual(0)
+      expect(left + width).toBeLessThanOrEqual(100.001)
+      expect(bar.style.left).toContain('%')
+      expect(bar.style.width).toContain('%')
+    }
+    expect(container.innerHTML).not.toContain('NaN')
+    // One series: no legend, and exactly one direct number (the extreme).
+    expect(container.querySelector('[data-mt-legend]')).toBeNull()
+    expect(container.querySelectorAll('[data-mt-direct-label]')).toHaveLength(1)
+    expect(container.querySelector('[data-mt-direct-label]')!.textContent).toBe('120 ms')
+  })
+
+  it('shows the same tooltip on hover and on keyboard focus, as text nodes', async () => {
+    const user = userEvent.setup()
+    const unsafe = '<img src=x onerror="alert(1)">'
+    const data: TraceSpan[] = [{ ...spans[1], label: unsafe }]
+    const { container } = render(<TraceTimeline spans={data} durationMs={200} />)
+
+    const hit = hitFor(container, 's2')!
+    await user.hover(hit)
+    const hovered = tooltipText()
+    expect(hovered).toContain(unsafe)
+    expect(hovered).toContain('40 ms')
+    expect(hovered).toContain('120 ms')
+    expect(hovered).toContain('Error')
+    expect(hovered).toContain('timeout')
+    const tooltip = screen.getByRole('tooltip')
+    expect(tooltip.innerHTML).toContain('&lt;img')
+    expect(container.querySelector('img')).toBeNull()
+    expect(hit.getAttribute('aria-describedby')).toBe(tooltip.id)
+
+    await user.unhover(hit)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    act(() => hit.focus())
+    expect(tooltipText()).toBe(hovered)
+    expect(hit.getAttribute('aria-describedby')).toBe(screen.getByRole('tooltip').id)
+    fireEvent.blur(hit)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+  })
+
+  it('gives every mark a hit area of at least 24px in both directions', () => {
+    const { container } = render(
+      <div className="motet">
+        <TraceTimeline spans={spans} />
+      </div>,
+    )
+
+    for (const span of spans) {
+      const hit = hitFor(container, span.id)!
+      expect(hit.className).toContain('min-h-[24px]')
+      expect(hit.className).toContain('min-w-[24px]')
+      expect(getComputedStyle(hit).minHeight).toBe('24px')
+      expect(getComputedStyle(hit).minWidth).toBe('24px')
+    }
+  })
+
+  it('renders a table-view twin carrying every value, with status icon + text', () => {
+    const { container } = render(<TraceTimeline spans={spans} view="table" />)
+
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(3)
+    for (const span of spans) {
+      const row = rows.find((r) => within(r).queryByText(span.label))!
+      expect(within(row).getByText(span.label)).toBeInTheDocument()
+      expect(within(row).getByText(`${span.startMs} ms`)).toBeInTheDocument()
+      expect(within(row).getByText(`${span.durationMs} ms`)).toBeInTheDocument()
+      if (span.meta) expect(within(row).getByText(span.meta)).toBeInTheDocument()
+    }
+    for (const [word, token] of [
+      ['Done', '--mt-status-success'],
+      ['Error', '--mt-status-danger'],
+      ['Running', '--mt-status-reasoning'],
+    ] as const) {
+      const chip = container.querySelector<HTMLElement>(`[aria-label="Status: ${word}"]`)!
+      expect(chip).not.toBeNull()
+      const text = within(chip).getByText(word)
+      expect(text.className).toContain('--mt-text-')
+      expect(chip.querySelector('[aria-hidden="true"]')!.outerHTML).toContain(token)
+    }
+  })
+
+  it('uses text tokens and visible words for status in the chart view too', () => {
+    const { container } = render(<TraceTimeline spans={spans} />)
+
+    for (const word of ['Done', 'Error', 'Running']) {
+      const chip = container.querySelector<HTMLElement>(`[aria-label="Status: ${word}"]`)!
+      expect(chip).not.toBeNull()
+      expect(within(chip).getByText(word).className).toContain('--mt-text-')
+      expect(chip.querySelector('[aria-hidden="true"]')).not.toBeNull()
+    }
+  })
+
+  it('reports view and selection changes without mutating controlled values', async () => {
+    const user = userEvent.setup()
+    const onViewChange = vi.fn()
+    const onSelectSpan = vi.fn()
+    const { container } = render(
+      <TraceTimeline
+        spans={spans}
+        view="chart"
+        onViewChange={onViewChange}
+        selectedId="s1"
+        onSelectSpan={onSelectSpan}
+      />,
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+    expect(onViewChange).toHaveBeenCalledWith('table')
+    expect(screen.getByRole('button', { name: 'Chart' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('table')).toBeNull()
+
+    await user.click(hitFor(container, 's2')!)
+    expect(onSelectSpan).toHaveBeenCalledWith('s2')
+    expect(hitFor(container, 's1')).toHaveAttribute('aria-pressed', 'true')
+    expect(hitFor(container, 's2')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('changes view and selection by itself when uncontrolled', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<TraceTimeline spans={spans} />)
+
+    await user.click(hitFor(container, 's3')!)
+    expect(hitFor(container, 's3')).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('selects a row with the keyboard in the table view', async () => {
+    const user = userEvent.setup()
+    const onSelectSpan = vi.fn()
+    render(<TraceTimeline spans={spans} view="table" onSelectSpan={onSelectSpan} />)
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    rows[2].focus()
+    await user.keyboard('{Enter}')
+    expect(onSelectSpan).toHaveBeenCalledWith('s3')
+  })
+
+  it('bounds empty, single and 200-span cases without overflow or NaN', () => {
+    const empty = render(<TraceTimeline spans={[]} emptyLabel="没有跨度" />)
+    expect(screen.getByText('没有跨度')).toBeInTheDocument()
+    expect(bars(empty.container)).toHaveLength(0)
+    expect(empty.container.innerHTML).not.toContain('NaN')
+    empty.unmount()
+
+    const emptyTable = render(<TraceTimeline spans={[]} view="table" emptyLabel="没有跨度" />)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getByText('没有跨度')).toBeInTheDocument()
+    emptyTable.unmount()
+
+    const single = render(<TraceTimeline spans={[{ id: 'only', label: 'Only', startMs: 0, durationMs: 10 }]} />)
+    expect(bars(single.container)).toHaveLength(1)
+    expect(bars(single.container)[0].style.left).toBe('0%')
+    expect(bars(single.container)[0].style.width).toBe('100%')
+    single.unmount()
+
+    const many = Array.from({ length: 200 }, (_, i) => ({
+      id: `x${i}`,
+      label: `Step ${i}`,
+      startMs: i % 100,
+      durationMs: (i % 7) + 1,
+      status: 'done' as const,
+    }))
+    const { container } = render(<TraceTimeline spans={many} />)
+    expect(bars(container).length).toBeGreaterThan(0)
+    expect(bars(container).length).toBeLessThanOrEqual(50)
+    expect(container.innerHTML).not.toContain('NaN')
+    expect(container.textContent).toContain('200')
+    for (const bar of bars(container)) {
+      expect(Number.parseFloat(bar.style.left) + Number.parseFloat(bar.style.width)).toBeLessThanOrEqual(100.001)
+    }
+  })
+
+  it('clamps spans that exceed the given duration', () => {
+    const { container } = render(
+      <TraceTimeline
+        spans={[{ id: 'long', label: 'Long', startMs: 500, durationMs: 900 }]}
+        durationMs={100}
+      />,
+    )
+
+    expect(container.innerHTML).not.toContain('NaN')
+    const bar = bars(container)[0]
+    expect(Number.parseFloat(bar.style.left)).toBeLessThanOrEqual(100)
+    expect(Number.parseFloat(bar.style.width)).toBeGreaterThanOrEqual(0)
+    expect(Number.parseFloat(bar.style.left) + Number.parseFloat(bar.style.width)).toBeLessThanOrEqual(100.001)
+    expect(container.textContent).toContain('900 ms')
+  })
+
+  it('uses component labels for the view toggle and status words', () => {
+    render(
+      <TraceTimeline
+        spans={spans}
+        labels={{ chart: '时间轴', table: '表格', statusError: '失败', statusLabel: '状态' }}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: '时间轴' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '表格' })).toBeInTheDocument()
+    expect(document.querySelector('[aria-label="状态: 失败"]')).not.toBeNull()
+  })
+
+  it('has no axe violations', async () => {
+    const chart = render(<TraceTimeline spans={spans} selectedId="s1" />)
+    expect(await axe(chart.container)).toHaveNoViolations()
+    chart.unmount()
+    const table = render(<TraceTimeline spans={spans} view="table" selectedId="s1" />)
+    expect(await axe(table.container)).toHaveNoViolations()
+  })
+
+  it('renders on the server without window or document', () => {
+    expect(() => renderToString(<TraceTimeline spans={spans} />)).not.toThrow()
+    expect(() => renderToString(<TraceTimeline spans={spans} view="table" />)).not.toThrow()
+  })
+})

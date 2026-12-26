@@ -1,0 +1,435 @@
+'use client'
+
+import { AlertCircle, Check, Loader2 } from 'lucide-react'
+import { forwardRef, useId, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { useControllableState } from '../../lib/use-controllable-state'
+import { cn } from '../../lib/utils'
+
+export type TraceSpanStatus = 'done' | 'error' | 'running'
+export type TraceTimelineView = 'chart' | 'table'
+
+export interface TraceSpan {
+  id: string
+  label: string
+  startMs: number
+  durationMs: number
+  status?: TraceSpanStatus
+  meta?: string
+}
+
+export interface TraceTimelineLabels {
+  chart?: string
+  table?: string
+  viewLabel?: string
+  statusLabel?: string
+  statusDone?: string
+  statusError?: string
+  statusRunning?: string
+  columnLabel?: string
+  columnStart?: string
+  columnDuration?: string
+  columnStatus?: string
+  columnMeta?: string
+  /** Short note after `visible / total` when the list is bounded. */
+  truncated?: string
+}
+
+export interface TraceTimelineProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
+  spans: TraceSpan[]
+  /** Total time axis in ms. Defaults to the latest span end. */
+  durationMs?: number
+  selectedId?: string
+  onSelectSpan?: (id: string) => void
+  view?: TraceTimelineView
+  onViewChange?: (view: TraceTimelineView) => void
+  labels?: TraceTimelineLabels
+  emptyLabel?: ReactNode
+}
+
+const MAX_VISIBLE_SPANS = 50
+const TICKS = [0, 0.25, 0.5, 0.75, 1] as const
+
+const DEFAULT_LABELS: Required<TraceTimelineLabels> = {
+  chart: 'Chart',
+  table: 'Table',
+  viewLabel: 'View',
+  statusLabel: 'Status',
+  statusDone: 'Done',
+  statusError: 'Error',
+  statusRunning: 'Running',
+  columnLabel: 'Span',
+  columnStart: 'Start',
+  columnDuration: 'Duration',
+  columnStatus: 'Status',
+  columnMeta: 'Meta',
+  truncated: 'spans shown',
+}
+
+function text(labels: TraceTimelineLabels | undefined, key: keyof TraceTimelineLabels): string {
+  return labels?.[key] ?? DEFAULT_LABELS[key]
+}
+
+// Status tokens paint only the icon / chip; the word always wears a text token.
+const STATUS: Record<
+  TraceSpanStatus,
+  { Icon: typeof Check; bg: string; icon: string; key: keyof TraceTimelineLabels }
+> = {
+  done: {
+    Icon: Check,
+    bg: 'bg-[var(--mt-status-success-bg)]',
+    icon: 'text-[var(--mt-status-success)]',
+    key: 'statusDone',
+  },
+  error: {
+    Icon: AlertCircle,
+    bg: 'bg-[var(--mt-status-danger-bg)]',
+    icon: 'text-[var(--mt-status-danger)]',
+    key: 'statusError',
+  },
+  running: {
+    Icon: Loader2,
+    bg: 'bg-[var(--mt-status-reasoning-bg)]',
+    icon: 'text-[var(--mt-status-reasoning)]',
+    key: 'statusRunning',
+  },
+}
+
+const focusRing =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
+const cellPad = 'py-2.5 px-3'
+
+/** Non-finite or negative input never reaches a percentage style. */
+function safe(value: number): number {
+  return Number.isFinite(value) ? Math.max(0, value) : 0
+}
+
+function clampPercent(value: number): number {
+  return Math.min(100, Math.max(0, value))
+}
+
+/** Readouts show the value the host passed; geometry alone is clamped. */
+function displayMs(value: number): string {
+  return Number.isFinite(value) ? `${value} ms` : '—'
+}
+
+interface Geometry {
+  left: number
+  width: number
+  end: number
+}
+
+function geometry(span: TraceSpan, total: number): Geometry {
+  const left = clampPercent((safe(span.startMs) / total) * 100)
+  const end = clampPercent(((safe(span.startMs) + safe(span.durationMs)) / total) * 100)
+  return { left, end, width: Math.max(0, end - left) }
+}
+
+function statusWord(span: TraceSpan, labels?: TraceTimelineLabels): string {
+  return span.status ? text(labels, STATUS[span.status].key) : '—'
+}
+
+/** The one status marker: a status-token icon plus a text-token word. */
+function StatusChip({
+  span,
+  labels,
+}: {
+  span: TraceSpan
+  labels?: TraceTimelineLabels
+}) {
+  const word = statusWord(span, labels)
+  if (!span.status) {
+    return <span className="text-[11px] text-[var(--mt-text-tertiary)]">{word}</span>
+  }
+  const { Icon, bg, icon } = STATUS[span.status]
+  return (
+    <span
+      role="img"
+      aria-label={`${text(labels, 'statusLabel')}: ${word}`}
+      className={cn('inline-flex items-center gap-1 rounded-full px-1.5 py-0.5', bg)}
+    >
+      <Icon className={cn('h-3 w-3', icon)} aria-hidden="true" />
+      <span className="text-[11px] text-[var(--mt-text-primary)]">{word}</span>
+    </span>
+  )
+}
+
+export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(function TraceTimeline(
+  {
+    spans,
+    durationMs,
+    selectedId: selectedIdProp,
+    onSelectSpan,
+    view: viewProp,
+    onViewChange,
+    labels,
+    emptyLabel = 'No spans',
+    className,
+    ...props
+  },
+  ref,
+) {
+  const [view, setView] = useControllableState<TraceTimelineView>({
+    value: viewProp,
+    defaultValue: 'chart',
+    onChange: onViewChange,
+  })
+  const [selectedId, setSelectedId] = useControllableState<string>({
+    value: selectedIdProp,
+    defaultValue: '',
+    onChange: (next) => onSelectSpan?.(next),
+  })
+  // Hover and keyboard focus share one active mark, hence one tooltip.
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const tooltipId = useId()
+
+  // A host can pass thousands of spans; draw a bounded number of rows.
+  const visible = spans.slice(0, MAX_VISIBLE_SPANS)
+  const derivedTotal = visible.reduce(
+    (max, span) => Math.max(max, safe(span.startMs) + safe(span.durationMs)),
+    0,
+  )
+  const provided = durationMs !== undefined && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0
+  const total = Math.max(1, provided || derivedTotal)
+  const activeSpan = visible.find((span) => span.id === activeId)
+  // Selective direct label: one number, for the selection or the longest span.
+  const labelled =
+    visible.find((span) => span.id === selectedId) ??
+    visible.reduce<TraceSpan | undefined>(
+      (longest, span) =>
+        !longest || safe(span.durationMs) > safe(longest.durationMs) ? span : longest,
+      undefined,
+    )
+
+  const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, id: string) => {
+    if (event.target !== event.currentTarget) return
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault()
+      setSelectedId(id)
+    }
+  }
+
+  const headers: { key: keyof TraceTimelineLabels; label: string }[] = [
+    { key: 'columnLabel', label: text(labels, 'columnLabel') },
+    { key: 'columnStart', label: text(labels, 'columnStart') },
+    { key: 'columnDuration', label: text(labels, 'columnDuration') },
+    { key: 'columnStatus', label: text(labels, 'columnStatus') },
+    { key: 'columnMeta', label: text(labels, 'columnMeta') },
+  ]
+
+  return (
+    <div ref={ref} className={cn('flex flex-col gap-3 w-full', className)} {...props}>
+      <div className="motet-toolbar-row flex justify-between gap-3">
+        <div role="group" aria-label={text(labels, 'viewLabel')} className="flex flex-wrap items-center gap-1">
+          {(['chart', 'table'] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={view === option}
+              onClick={() => setView(option)}
+              className={cn(
+                'inline-flex h-8 items-center rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer',
+                focusRing,
+                view === option
+                  ? 'bg-[var(--mt-accent-solid)] text-[var(--mt-accent-solid-fg)] border-transparent'
+                  : 'bg-[var(--mt-bg-surface)] text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',
+              )}
+            >
+              {text(labels, option)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {view === 'table' ? (
+        <div className="overflow-x-auto rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)]">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--mt-border-subtle)] bg-[var(--mt-bg-elevated)]">
+                {headers.map(({ key, label }) => (
+                  <th
+                    key={key}
+                    scope="col"
+                    className={cn(
+                      'text-[11px] font-medium uppercase tracking-wider text-[var(--mt-text-tertiary)] whitespace-nowrap',
+                      cellPad,
+                    )}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[var(--mt-border-subtle)]">
+              {visible.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className={cn('text-center text-[13px] text-[var(--mt-text-secondary)]', cellPad)}
+                  >
+                    {emptyLabel}
+                  </td>
+                </tr>
+              ) : (
+                visible.map((span) => (
+                  <tr
+                    key={span.id}
+                    tabIndex={0}
+                    aria-selected={span.id === selectedId}
+                    onClick={() => setSelectedId(span.id)}
+                    onKeyDown={(event) => handleRowKeyDown(event, span.id)}
+                    className={cn(
+                      'cursor-pointer transition-colors',
+                      focusRing,
+                      span.id === selectedId
+                        ? 'bg-[var(--mt-bg-subtle)]'
+                        : 'hover:bg-[var(--mt-bg-elevated)]',
+                    )}
+                  >
+                    <td className={cn('text-[13px] break-words text-[var(--mt-text-primary)]', cellPad)}>
+                      {span.label}
+                    </td>
+                    <td
+                      className={cn(
+                        'font-mono text-[11px] tabular-nums whitespace-nowrap text-[var(--mt-text-secondary)]',
+                        cellPad,
+                      )}
+                    >
+                      {displayMs(span.startMs)}
+                    </td>
+                    <td
+                      className={cn(
+                        'font-mono text-[11px] tabular-nums whitespace-nowrap text-[var(--mt-text-secondary)]',
+                        cellPad,
+                      )}
+                    >
+                      {displayMs(span.durationMs)}
+                    </td>
+                    <td className={cellPad}>
+                      <StatusChip span={span} labels={labels} />
+                    </td>
+                    <td className={cn('text-[11px] break-words text-[var(--mt-text-secondary)]', cellPad)}>
+                      {span.meta ?? '—'}
+                    </td>
+                  </tr>
+              )))}
+            </tbody>
+          </table>
+        </div>
+      ) : visible.length === 0 ? (
+        <div className="rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-4 py-6 text-center text-[13px] text-[var(--mt-text-secondary)]">
+          {emptyLabel}
+        </div>
+      ) : (
+        // gap-0.5 is the 2px surface gap between adjacent rows of bars.
+        <div className="flex flex-col gap-0.5">
+          {visible.map((span) => {
+            const { left, width, end } = geometry(span, total)
+            const selected = span.id === selectedId
+            const active = span.id === activeId
+            return (
+              <div key={span.id} className="flex min-h-7 items-stretch gap-3">
+                <div className="flex w-32 shrink-0 min-w-0 flex-col justify-center gap-0.5 py-1">
+                  <span className="text-[11px] break-words text-[var(--mt-text-primary)]">{span.label}</span>
+                  <StatusChip span={span} labels={labels} />
+                </div>
+                <div className="relative flex-1 min-w-0 min-h-7">
+                  {/* Solid 1px hairlines, one step off the surface, on one shared axis. */}
+                  {TICKS.map((tick) => (
+                    <div
+                      key={tick}
+                      data-mt-gridline
+                      aria-hidden="true"
+                      style={{ left: `${tick * 100}%` }}
+                      className="pointer-events-none absolute inset-y-0 w-px bg-[var(--mt-border-default)]"
+                    />
+                  ))}
+                  <span
+                    data-mt-span-id={span.id}
+                    className={cn(
+                      'absolute top-1/2 h-4 -translate-y-1/2 rounded-r-[4px] bg-[var(--mt-bg-active)]',
+                      active && 'brightness-125',
+                    )}
+                    style={{ left: `${left}%`, width: `${width}%` }}
+                  />
+                  {labelled?.id === span.id && (
+                    <span
+                      data-mt-direct-label
+                      className={cn(
+                        'pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap bg-[var(--mt-bg-surface)] px-1 text-[11px] text-[var(--mt-text-primary)]',
+                        end > 70 && '-translate-x-full',
+                      )}
+                      style={{ left: `calc(${end}% ${end > 70 ? '-' : '+'} 4px)` }}
+                    >
+                      {displayMs(span.durationMs)}
+                    </span>
+                  )}
+                  {/* Transparent hit area, larger than the mark; hover and focus share it.
+                      Its left anchor is capped so the 24px minimum stays inside the plot. */}
+                  <button
+                    type="button"
+                    data-mt-hit-id={span.id}
+                    aria-pressed={selected}
+                    aria-label={`${span.label}, ${displayMs(span.startMs)} start, ${displayMs(span.durationMs)} duration, ${statusWord(span, labels)}`}
+                    aria-describedby={active ? tooltipId : undefined}
+                    onClick={() => setSelectedId(span.id)}
+                    onMouseEnter={() => setActiveId(span.id)}
+                    onMouseLeave={() => setActiveId(null)}
+                    onFocus={() => setActiveId(span.id)}
+                    onBlur={() => setActiveId(null)}
+                    style={{ left: `min(${left}%, calc(100% - 24px))`, width: `${width}%` }}
+                    className={cn(
+                      'absolute top-1/2 min-h-[24px] min-w-[24px] -translate-y-1/2 cursor-pointer rounded-r-[4px]',
+                      focusRing,
+                    )}
+                  />
+                </div>
+              </div>
+            )
+          })}
+          <div className="flex gap-3">
+            <div className="w-32 shrink-0" />
+            <div
+              data-mt-axis
+              className="relative h-5 min-w-0 flex-1 font-mono text-[11px] tabular-nums text-[var(--mt-text-secondary)]"
+            >
+              {TICKS.map((tick, index) => (
+                <span
+                  key={tick}
+                  style={{ left: `${tick * 100}%` }}
+                  className={cn(
+                    'absolute top-1 whitespace-nowrap',
+                    index === 0 ? '' : index === TICKS.length - 1 ? '-translate-x-full' : '-translate-x-1/2',
+                  )}
+                >
+                  {Math.round(total * tick)} ms
+                </span>
+              ))}
+            </div>
+          </div>
+          {/* Reserved readable region: values lead, the name and status follow. */}
+          <div className="min-h-12 rounded-lg border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-surface)] px-3 py-2">
+            {activeSpan && (
+              <div id={tooltipId} role="tooltip" className="flex flex-col gap-0.5">
+                <span className="font-mono text-[13px] tabular-nums text-[var(--mt-text-primary)]">
+                  {`${displayMs(activeSpan.durationMs)} · ${displayMs(activeSpan.startMs)}`}
+                </span>
+                <span className="text-[11px] break-words text-[var(--mt-text-secondary)]">
+                  {activeSpan.label}
+                </span>
+                <span className="text-[11px] text-[var(--mt-text-tertiary)]">
+                  {`${statusWord(activeSpan, labels)}${activeSpan.meta ? ` · ${activeSpan.meta}` : ''}`}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {spans.length > visible.length && (
+        <div className="text-[11px] text-[var(--mt-text-tertiary)]">
+          {visible.length} / {spans.length} {text(labels, 'truncated')}
+        </div>
+      )}
+    </div>
+  )
+})
