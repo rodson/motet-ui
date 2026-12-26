@@ -11,6 +11,7 @@ export interface SkeletonProps extends HTMLAttributes<HTMLDivElement> {
   height?: number | string
 }
 
+const MAX_SKELETON_LINES = 20
 const box = 'bg-[var(--mt-bg-elevated)] motet-animate-fade-in'
 const shape: Record<'text' | 'rect' | 'circle', string> = {
   text: 'h-3 w-full rounded-[3px]',
@@ -26,7 +27,10 @@ export const Skeleton = forwardRef<HTMLDivElement, SkeletonProps>(function Skele
   { variant = 'text', lines = 1, width, height, className, style, ...props },
   ref,
 ) {
-  const count = variant === 'text' && Number.isFinite(lines) ? Math.max(1, Math.floor(lines)) : 1
+  const count =
+    variant === 'text' && Number.isFinite(lines)
+      ? Math.min(MAX_SKELETON_LINES, Math.max(1, Math.floor(lines)))
+      : 1
   const widthValue = cssLength(width)
   const heightValue = cssLength(height)
   const rootStyle: CSSProperties = {

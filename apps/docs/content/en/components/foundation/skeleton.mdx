@@ -25,7 +25,7 @@ import { Skeleton } from 'motet-ui/foundation'
 <Skeleton variant="circle" width={36} />
 ```
 
-`variant` picks the shape: `text` draws one or more short rows, `rect` a rounded block and `circle` a small disc. `lines` only affects `text`: the count is floored to at least 1 and the last row is shorter. A number for `width` or `height` becomes px, a string is used as written (for example `"50%"` or `"1rem"`).
+`variant` picks the shape: `text` draws one or more short rows, `rect` a rounded block and `circle` a small disc. `lines` only affects `text`: the count is floored to at least 1 and the last row is shorter. The row count is bounded at 20 rows even if `lines` is larger. A number for `width` or `height` becomes px, a string is used as written (for example `"50%"` or `"1rem"`).
 
 ## Install [#install]
 

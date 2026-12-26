@@ -26,6 +26,7 @@ describe('Skeleton', () => {
     rerender(<Skeleton data-testid="root" lines={3} />)
     expect(root.className).toContain('flex-col')
     expect(boxes(container)).toHaveLength(3)
+    const threeRowsHtml = container.innerHTML
     for (const box of boxes(container)) {
       expect(box.className).toContain('bg-[var(--mt-bg-elevated)]')
     }
@@ -37,6 +38,24 @@ describe('Skeleton', () => {
     // A non-finite count cannot blow up the row list.
     rerender(<Skeleton data-testid="root" lines={Infinity} />)
     expect(boxes(container)).toHaveLength(1)
+
+    // In-range counts keep their DOM; an oversized count draws the same 20 rows.
+    rerender(<Skeleton data-testid="root" lines={20} />)
+    expect(boxes(container)).toHaveLength(20)
+    expect(boxes(container)[19].className).toContain('w-4/5')
+    const cappedHtml = container.innerHTML
+
+    rerender(<Skeleton data-testid="root" lines={1000} />)
+    expect(boxes(container)).toHaveLength(20)
+    expect(container.innerHTML).toBe(cappedHtml)
+
+    rerender(<Skeleton data-testid="root" lines={1e6} />)
+    expect(boxes(container)).toHaveLength(20)
+    expect(container.innerHTML).toBe(cappedHtml)
+
+    rerender(<Skeleton data-testid="root" lines={3} />)
+    expect(boxes(container)).toHaveLength(3)
+    expect(container.innerHTML).toBe(threeRowsHtml)
   })
 
   it('applies host width height and className', () => {
