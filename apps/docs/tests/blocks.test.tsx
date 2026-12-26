@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderToString } from 'react-dom/server'
@@ -126,10 +124,20 @@ describe('blocks', () => {
       expect(screen.getByRole('button', { name: 'Think' }).closest('[class*="gap-2"]')).toContainElement(
         screen.getByRole('button', { name: /Atlas/ }),
       )
-      // The Code tab shows this exact file, so keep the demo on the new props.
-      const source = readFileSync(join(import.meta.dirname, '../components/blocks/chat-page.tsx'), 'utf8')
-      expect(source).toContain('models={')
-      expect(source).not.toContain('toolbar=')
+      // The Code tab shows this exact file, so assert the declarative props'
+      // rendered contract: the host-owned model list and the selection it owns.
+      fireEvent.click(screen.getByRole('button', { name: /Atlas/ }))
+      const options = within(screen.getByRole('listbox')).getAllByRole('option')
+      expect(options.map((option) => option.textContent)).toEqual(['Atlas Deep', 'Atlas', 'Atlas Fast'])
+      expect(options[1]).toHaveAttribute('aria-selected', 'true')
+      fireEvent.click(options[0])
+      expect(screen.getByRole('button', { name: /Atlas Deep/ })).toBeInTheDocument()
+      // No legacy toolbar slot: the composer keeps its own built-in controls.
+      expect(screen.queryByRole('toolbar')).toBeNull()
+      expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Think' })).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByRole('button', { name: 'Search' })).toHaveAttribute('aria-pressed', 'false')
     })
   })
 

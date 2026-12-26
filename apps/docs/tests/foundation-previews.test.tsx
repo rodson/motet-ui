@@ -107,9 +107,12 @@ describe('foundation previews', () => {
     vi.useFakeTimers()
     try {
       const { container } = render(<previews.SkeletonDemo />)
-      // One circle, three text rows and one rect, all decorative.
-      expect(container.querySelectorAll('.motet-animate-fade-in')).toHaveLength(5)
-      expect(container.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
+      // Circle, three text rows and one rect: each Skeleton is decorative and
+      // the text one owns its three rows. Nothing is announced yet.
+      const placeholders = () => container.querySelectorAll('[aria-hidden="true"]')
+      expect(placeholders()).toHaveLength(3)
+      expect(placeholders()[1]!.children).toHaveLength(3)
+      expect(screen.queryByText('Request list ready.')).toBeNull()
       expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
 
       act(() => {
@@ -120,7 +123,10 @@ describe('foundation previews', () => {
       expect(reload).not.toBeDisabled()
       fireEvent.click(reload)
       expect(reload).toBeDisabled()
-      expect(container.querySelectorAll('.motet-animate-fade-in')).toHaveLength(5)
+      expect(screen.queryByText('Request list ready.')).toBeNull()
+      expect(placeholders()).toHaveLength(3)
+      expect(placeholders()[1]!.children).toHaveLength(3)
+      expect(screen.queryByRole('status')).toBeNull()
     } finally {
       // Unmount while the fake timer is active, so the effect's cleanup clears it.
       cleanup()

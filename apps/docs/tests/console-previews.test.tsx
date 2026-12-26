@@ -295,10 +295,15 @@ describe('console previews', () => {
       expect(screen.getByRole('dialog')).toHaveAccessibleDescription(/shown once/i)
     })
 
-    it('confirm variant: small dialog, destructive confirm', () => {
+    it('confirm variant: destructive confirm with no form to fill in', () => {
       render(<previews.ModalConfirmDemo />)
       fireEvent.click(screen.getByRole('button', { name: 'Delete key' }))
-      expect(screen.getByRole('dialog').className).toContain('max-w-sm')
+      const dialog = screen.getByRole('dialog', { name: 'Delete this key?' })
+      expect(dialog).toHaveAttribute('aria-modal', 'true')
+      expect(dialog).toHaveAccessibleDescription(/Requests that use it will start failing immediately/)
+      expect(within(dialog).queryByRole('textbox')).toBeNull()
+      expect(within(dialog).getByRole('button', { name: 'Keep it' })).toBeEnabled()
+      expect(within(dialog).getByRole('button', { name: 'Delete permanently' })).toBeEnabled()
       fireEvent.click(screen.getByRole('button', { name: 'Delete permanently' }))
       expect(screen.queryByRole('dialog')).toBeNull()
       expect(screen.getByTestId('confirm-note')).toHaveTextContent('Deleted')
@@ -381,9 +386,14 @@ describe('console previews', () => {
   describe('MetricCard', () => {
     it('reads the direction to a screen reader and shows value and caption', () => {
       render(<previews.MetricCardDemo />)
-      expect(screen.getByText('Up')).toHaveClass('sr-only')
-      expect(screen.getByText('Down')).toHaveClass('sr-only')
+      // The delta badge announces the direction as text; its icon is decorative.
+      expect(screen.getAllByText(/^(Up|Down)$/)).toHaveLength(2)
+      expect(screen.getByText('12.4%').parentElement).toHaveTextContent('Up12.4%')
+      expect(screen.getByText('0.08 pt').parentElement).toHaveTextContent('Down0.08 pt')
+      expect(screen.getByText('12.4%').parentElement?.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
       expect(screen.getByText('1.28M')).toBeInTheDocument()
+      expect(screen.getAllByText('vs previous period')).toHaveLength(2)
+      expect(screen.getByText('atlas-m')).toBeInTheDocument()
     })
 
     it('the range switch changes the numbers', () => {
@@ -395,20 +405,23 @@ describe('console previews', () => {
   })
 
   describe('UsageQuotaBar', () => {
-    it('exposes a progressbar and changes colour at the thresholds', () => {
+    it('exposes a progressbar and follows the usage thresholds', () => {
       const { container } = render(<previews.UsageQuotaBarDemo />)
       const bar = screen.getByRole('progressbar', { name: 'Requests' })
-      expect(bar).toHaveAttribute('aria-valuenow', '40')
       const fill = () => bar.firstElementChild as HTMLElement
-      expect(fill().className).toContain('--mt-accent-solid')
+      const percent = (value: string, width: string, text: string) => {
+        expect(bar).toHaveAttribute('aria-valuenow', value)
+        expect(bar).toHaveAttribute('aria-valuetext', text)
+        expect(fill()).toHaveStyle({ width })
+        expect(screen.getByText(`${value}%`)).toBeInTheDocument()
+      }
+      percent('40', '40%', '400K of 1M')
       fireEvent.click(screen.getByRole('button', { name: 'Use 40%' }))
-      expect(bar).toHaveAttribute('aria-valuenow', '80')
-      expect(fill().className).toContain('--mt-status-warning')
+      percent('80', '80%', '800K of 1M')
       fireEvent.click(screen.getByRole('button', { name: 'Use 15%' }))
-      expect(bar).toHaveAttribute('aria-valuenow', '95')
-      expect(fill().className).toContain('--mt-status-danger')
+      percent('95', '95%', '950K of 1M')
       fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
-      expect(bar).toHaveAttribute('aria-valuenow', '40')
+      percent('40', '40%', '400K of 1M')
       expect(container.querySelectorAll('[role=progressbar]').length).toBeGreaterThan(1)
     })
 

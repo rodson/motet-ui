@@ -105,18 +105,22 @@ describe('InstallTabs', () => {
     expect(panel('shadcn').textContent).toContain("from '@/components/motet/provider'")
   })
 
-  // Both panels stay mounted; the inactive one is hidden by Fumadocs'
-  // `data-[state=inactive]:hidden` class (jsdom has no stylesheet, so the
-  // state is what is asserted here).
+  // Both panels stay mounted; the inactive one carries `data-state=inactive`
+  // for Fumadocs' CSS (jsdom has no stylesheet, so the a11y contract and the
+  // state are what is asserted here).
   it('starts on npm and switches to shadcn', () => {
     render(<InstallTabs component="ChatMessage" />)
     expect(panel('npm')).toHaveAttribute('data-state', 'active')
     expect(panel('shadcn')).toHaveAttribute('data-state', 'inactive')
-    expect(panel('shadcn').className).toContain('data-[state=inactive]:hidden')
+    const tab = screen.getByRole('tab', { name: 'shadcn' })
+    expect(panel('shadcn')).toHaveAttribute('role', 'tabpanel')
+    expect(panel('shadcn')).toHaveAttribute('aria-labelledby', tab.id)
+    expect(panel('shadcn')).not.toHaveAttribute('hidden')
+    expect(panel('shadcn').textContent).toContain(SHADCN)
 
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'shadcn' }))
+    fireEvent.mouseDown(tab)
 
-    expect(screen.getByRole('tab', { name: 'shadcn' })).toHaveAttribute('aria-selected', 'true')
+    expect(tab).toHaveAttribute('aria-selected', 'true')
     expect(panel('shadcn')).toHaveAttribute('data-state', 'active')
     expect(panel('npm')).toHaveAttribute('data-state', 'inactive')
   })
@@ -327,7 +331,7 @@ describe('Preview', () => {
     expect(screen.getByRole('button', { name: 'Paper' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('lays children out in a padded stage; className only adjusts the layout', () => {
+  it('lays children out in the themed frame; className only adjusts the layout', () => {
     render(
       <Preview className="flex-col items-stretch">
         <span>child</span>
@@ -335,8 +339,11 @@ describe('Preview', () => {
     )
     const stage = screen.getByText('child').parentElement!
     expect(stage).toHaveClass('flex-col', 'items-stretch')
-    expect(stage.className).toMatch(/\bp-\d|\bpx-\d/)
-    expect(frameOf(stage)).toBeTruthy()
+    const frame = frameOf(stage)
+    expect(frame).toHaveAttribute('data-mt-theme', 'obsidian')
+    expect(frame).toHaveAttribute('data-mt-follow', '')
+    expect(stage).not.toHaveAttribute('data-mt-theme')
+    expect(screen.getByRole('group', { name: 'Preview theme' }).closest('.motet')).toBeNull()
   })
 
   it('shows a title in its header when given one', () => {

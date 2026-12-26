@@ -29,6 +29,29 @@ const RUNTIME_GUIDES = [
   'https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/',
 ] as const
 const RUNTIME_PACKAGES = ['@langchain/langgraph', '@mastra/core', '@openai/agents'] as const
+const RUNTIME_GUIDE_FILES = [
+  'apps/docs/content/en/agent-runtimes.mdx',
+  'apps/docs/content/zh/agent-runtimes.mdx',
+] as const
+/** Every file an agent could copy an install command from. */
+const INSTALL_COMMAND_FILES = [
+  ...ENTRYPOINTS,
+  'apps/docs/package.json',
+  ...RUNTIME_GUIDE_FILES,
+] as const
+
+/** Shell commands, with `\`-continued lines kept whole so flags and package names still meet. */
+const logicalLines = (text: string) => text.replace(/\\\s*\r?\n\s*/g, ' ').split(/\r?\n/)
+
+/** Install/create commands, including `--filter` flags and `npx <tool> add` forms. */
+const installCommands = (text: string) =>
+  logicalLines(text).filter((line) =>
+    /(?:pnpm|npm|yarn|bun|npx)\s+(?:\S+\s+){0,3}?(?:add|install|i|create)\b/.test(line),
+  )
+
+/** Runtime packages named by an install command; empty means the text is clean. */
+const runtimeInstalls = (text: string) =>
+  RUNTIME_PACKAGES.filter((name) => installCommands(text).some((command) => command.includes(name)))
 
 describe.each(ENTRYPOINTS)('%s', (file) => {
   it('states the @motet namespace, the registry index and the no-runtime boundary', () => {
@@ -151,6 +174,33 @@ describe('apps/docs/public/llms.txt', () => {
   })
 })
 
+/**
+ * Negative fixture, kept only in this test: a filtered install command split
+ * over several `\`-continued lines. It must never be written into an
+ * entrypoint, a guide or a package.json.
+ */
+const MULTILINE_RUNTIME_INSTALL = [
+  'pnpm --filter docs add \\',
+  '  @langchain/langgraph \\',
+  '  @mastra/core \\',
+  '  @openai/agents',
+].join('\n')
+
+describe('install-command guard', () => {
+  it('scans both runtime guides as command sources', () => {
+    for (const file of RUNTIME_GUIDE_FILES) {
+      expect(INSTALL_COMMAND_FILES, `${file} is not scanned`).toContain(file)
+      expect(read(file).length).toBeGreaterThan(0)
+      expect(runtimeInstalls(read(file)), `${file} installs a runtime package`).toEqual([])
+    }
+  })
+
+  it('flags a multi-line, filtered install command in a test-only fixture', () => {
+    expect(runtimeInstalls(MULTILINE_RUNTIME_INSTALL)).toEqual([...RUNTIME_PACKAGES])
+    expect(runtimeInstalls('pnpm --filter docs add motet-ui')).toEqual([])
+  })
+})
+
 it('no third-party runtime dependency or install command', () => {
   const pkg = JSON.parse(read('apps/docs/package.json')) as {
     dependencies?: Record<string, string>
@@ -161,14 +211,8 @@ it('no third-party runtime dependency or install command', () => {
     expect(deps, `apps/docs depends on ${name}`).not.toHaveProperty(name)
   }
 
-  const files = [...ENTRYPOINTS, 'apps/docs/package.json']
-  for (const file of files) {
-    for (const name of RUNTIME_PACKAGES) {
-      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      expect(read(file), `${file} installs ${name}`).not.toMatch(
-        new RegExp(`(?:pnpm|npm|yarn|bun|npx)\\s+(?:add|install|i|create)[^\\n]*${escaped}`),
-      )
-    }
+  for (const file of INSTALL_COMMAND_FILES) {
+    expect(runtimeInstalls(read(file)), `${file} installs a runtime package`).toEqual([])
   }
 })
 

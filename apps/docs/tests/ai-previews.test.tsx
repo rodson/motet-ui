@@ -605,9 +605,10 @@ describe('ai previews', () => {
       const region = screen.getByRole('region', { name: /run-command/ })
       expect(region).toHaveTextContent('Waiting for approval to run pnpm test.')
       // A non-waiting step returns nothing from renderStepDetail, so the
-      // timeline draws its own plain-text body instead of a preview-owned one.
-      expect(region).toHaveClass('whitespace-pre-line')
-      expect(region.querySelector('span')).toBeNull()
+      // timeline draws its own plain-text body instead of a preview-owned card.
+      expect(region.textContent).toBe('Waiting for approval to run pnpm test.')
+      expect(within(region).queryByRole('button')).toBeNull()
+      expect(region.querySelector('[data-slot="tool-approval"]')).toBeNull()
     })
 
     it('draws Chinese approval labels in a waiting step under zh', () => {

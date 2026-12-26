@@ -421,24 +421,30 @@ describe('Agent runtimes guide', () => {
     expect(ids(join(CONTENT, 'zh', 'agent-runtimes.mdx'))).toEqual(en)
   })
 
-  it('the three section ids stay paired', () => {
-    const en = ids(join(CONTENT, 'en', 'agent-runtimes.mdx'))
-    const named = ['langgraph', 'mastra', 'openai-agents']
-    expect(ids(join(CONTENT, 'zh', 'agent-runtimes.mdx'))).toEqual(en)
-    expect(en.filter((id) => named.includes(id))).toEqual(named)
-  })
-
   it.each(LANGS)('%s links the runtime guide from the intro, scope and AI SDK pages', (lang) => {
+    const headings = ids(join(CONTENT, lang, 'agent-runtimes.mdx'))
     for (const page of ['index.mdx', 'why-motet.mdx', 'ai-sdk.mdx']) {
-      expect(
-        readFileSync(join(CONTENT, lang, page), 'utf8'),
-        `content/${lang}/${page} has no link to the runtime guide`,
-      ).toContain('./agent-runtimes.mdx')
+      const text = readFileSync(join(CONTENT, lang, page), 'utf8')
+      const links = [...text.matchAll(/\[([^\]]+)\]\(\.\/agent-runtimes\.mdx(?:#([\w-]+))?\)/g)]
+      expect(links.length, `content/${lang}/${page} has no link to the runtime guide`).toBeGreaterThan(0)
+      for (const [, label, anchor] of links) {
+        expect(anchor, `content/${lang}/${page} links the guide without a heading id`).toBeTruthy()
+        expect(headings, `content/${lang}/${page} links a missing #${anchor}`).toContain(anchor)
+        if (lang === 'zh') {
+          expect(label, `content/zh/${page} has an English anchor text`).toMatch(/\p{Script=Han}/u)
+        } else {
+          expect(label, `content/en/${page} has a Chinese anchor text`).not.toMatch(/\p{Script=Han}/u)
+        }
+      }
     }
-    expect(
-      readFileSync(join(CONTENT, lang, 'index.mdx'), 'utf8'),
-      `content/${lang}/index.mdx has no Next steps card for the runtime guide`,
-    ).toContain(`/${lang}/docs/agent-runtimes/`)
+    const index = readFileSync(join(CONTENT, lang, 'index.mdx'), 'utf8')
+    const card = index.match(new RegExp(`<Card title="([^"]+)" href="/${lang}/docs/agent-runtimes/"`))
+    expect(card?.[1], `content/${lang}/index.mdx has no Next steps card for the runtime guide`).toBeTruthy()
+    if (lang === 'zh') {
+      expect(card?.[1], 'the zh Next steps card has an English title').toMatch(/\p{Script=Han}/u)
+    } else {
+      expect(card?.[1], 'the en Next steps card has a Chinese title').not.toMatch(/\p{Script=Han}/u)
+    }
   })
 })
 

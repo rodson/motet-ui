@@ -633,8 +633,13 @@ describe('home page chat demo', () => {
     const { container } = renderDemo()
     const thread = screen.getByRole('log')
     expect(thread).toHaveAttribute('data-slot', 'conversation')
-    expect(thread).toHaveClass('overflow-y-auto', 'overscroll-contain')
-    expect(container.querySelector('.motet')).toHaveClass('overflow-hidden')
+    expect(screen.getAllByRole('log')).toHaveLength(1)
+    expect(container.querySelectorAll('[data-slot="conversation"]')).toHaveLength(1)
+    expect(within(thread).queryByRole('button', { name: 'Scroll to bottom' })).toBeNull()
+
+    // The frame around the log is no scroll source: its events offer no follow button.
+    fireEvent.scroll(container.querySelector('.motet')!)
+    expect(screen.queryByRole('button', { name: 'Scroll to bottom' })).toBeNull()
 
     // Scrolling away from the bottom offers a follow button inside the log.
     Object.defineProperty(thread, 'scrollHeight', { configurable: true, writable: true, value: 1000 })
@@ -643,6 +648,8 @@ describe('home page chat demo', () => {
     thread.scrollTop = 100
     fireEvent.scroll(thread)
     expect(within(thread).getByRole('button', { name: 'Scroll to bottom' })).toBeInTheDocument()
+    fireEvent.click(within(thread).getByRole('button', { name: 'Scroll to bottom' }))
+    expect(within(thread).queryByRole('button', { name: 'Scroll to bottom' })).toBeNull()
   })
 
   describe('ChatDemo (the component the home page mounts)', () => {
