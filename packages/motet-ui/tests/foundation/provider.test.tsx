@@ -149,7 +149,7 @@ describe('MotetProvider', () => {
       </MotetProvider>,
     )
     const inner = within(screen.getByTestId('inner'))
-    expect(within(screen.getByTestId('outer')).getByRole('button', { name: 'Kopieer' })).toBeInTheDocument()
+    expect(within(screen.getByTestId('outer')).queryByRole('button', { name: 'Kopieer' })).not.toBeNull()
     expect(inner.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
     expect(inner.queryByRole('button', { name: 'Kopieer' })).toBeNull()
     expect(label('inner-labels', 'copy')?.textContent).toBe('Copy')

@@ -25,7 +25,7 @@ import { Skeleton } from 'motet-ui/foundation'
 <Skeleton variant="circle" width={36} />
 ```
 
-`variant` 决定形状：`text` 绘制一行或多行短条，`rect` 是圆角块，`circle` 是小圆。`lines` 只对 `text` 生效：行数向下取整且至少为 1，最后一行更短。即使 `lines` 更大，最多也只绘制 20 行。`width` 与 `height` 传数字会转成 px，传字符串则按原样使用（例如 `"50%"` 或 `"1rem"`）。
+`variant` 决定形状：`text` 绘制一行或多行短条，`rect` 是圆角块，`circle` 是小圆。`lines` 只对 `text` 生效：行数向下取整且至少为 1，最后一行更短。`lines` 更大时最多也只绘制 20 行。非有限的 `lines` 回落到一行。`width` 与 `height` 传数字会转成 px，传字符串则按原样使用（例如 `"50%"` 或 `"1rem"`）。
 
 ## 安装 [#install]
 

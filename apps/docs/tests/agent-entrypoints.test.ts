@@ -33,7 +33,7 @@ const RUNTIME_GUIDE_FILES = [
   'apps/docs/content/en/agent-runtimes.mdx',
   'apps/docs/content/zh/agent-runtimes.mdx',
 ] as const
-/** Every file an agent could copy an install command from. */
+/** The agent-facing entrypoints, the docs package manifest and the two runtime guides. */
 const INSTALL_COMMAND_FILES = [
   ...ENTRYPOINTS,
   'apps/docs/package.json',
@@ -43,10 +43,10 @@ const INSTALL_COMMAND_FILES = [
 /** Shell commands, with `\`-continued lines kept whole so flags and package names still meet. */
 const logicalLines = (text: string) => text.replace(/\\\s*\r?\n\s*/g, ' ').split(/\r?\n/)
 
-/** Install/create commands, including `--filter` flags and `npx <tool> add` forms. */
+/** Install/create commands, allowing `--filter` and other option tokens before the verb. */
 const installCommands = (text: string) =>
   logicalLines(text).filter((line) =>
-    /(?:pnpm|npm|yarn|bun|npx)\s+(?:\S+\s+){0,3}?(?:add|install|i|create)\b/.test(line),
+    /(?:pnpm|npm|yarn|bun|npx)\s+(?:\S+\s+){0,8}?(?:add|install|i|create)\b/.test(line),
   )
 
 /** Runtime packages named by an install command; empty means the text is clean. */
@@ -186,6 +186,10 @@ const MULTILINE_RUNTIME_INSTALL = [
   '  @openai/agents',
 ].join('\n')
 
+/** Another test-only fixture: six option tokens before the verb. */
+const MANY_FLAGS_RUNTIME_INSTALL =
+  'pnpm --filter docs --workspace-root --reporter append-only --ignore-scripts add @mastra/core'
+
 describe('install-command guard', () => {
   it('scans both runtime guides as command sources', () => {
     for (const file of RUNTIME_GUIDE_FILES) {
@@ -198,6 +202,11 @@ describe('install-command guard', () => {
   it('flags a multi-line, filtered install command in a test-only fixture', () => {
     expect(runtimeInstalls(MULTILINE_RUNTIME_INSTALL)).toEqual([...RUNTIME_PACKAGES])
     expect(runtimeInstalls('pnpm --filter docs add motet-ui')).toEqual([])
+  })
+
+  it('flags an install command with many option tokens before the verb', () => {
+    expect(installCommands(MANY_FLAGS_RUNTIME_INSTALL)).toContain(MANY_FLAGS_RUNTIME_INSTALL)
+    expect(runtimeInstalls(MANY_FLAGS_RUNTIME_INSTALL)).toEqual(['@mastra/core'])
   })
 })
 

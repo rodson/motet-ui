@@ -502,6 +502,11 @@ describe('MotetProvider nested labels', () => {
   })
 
   it('zh states the fallback in Chinese, without copying the English sentence', () => {
-    expect(page('zh')).not.toContain(FALLBACK.en)
+    const zh = page('zh')
+    expect(zh).not.toContain(FALLBACK.en)
+    // A paraphrase that kept English function words would pass the exact-string check.
+    expect(zh).not.toMatch(/\binstead of inheriting\b|\bA nested provider\b/i)
+    const han = (FALLBACK.zh.match(/\p{Script=Han}/gu) ?? []).length
+    expect(han / FALLBACK.zh.length, 'the zh fallback sentence is not Chinese').toBeGreaterThan(0.3)
   })
 })

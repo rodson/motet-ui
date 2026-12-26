@@ -11,7 +11,7 @@ const models: AIModelOption[] = [
   { id: 'c', name: 'Gamma', description: 'Third' },
 ]
 
-// jsdom has no layout and no scrollIntoView; stub it for the long-list test.
+// jsdom has no layout and no scrollIntoView; stub it for the scroll tests.
 afterEach(() => {
   delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
 })
@@ -254,13 +254,18 @@ describe('ModelSelector', () => {
 
   it('scrolls the selected option into view when the menu opens', async () => {
     const user = userEvent.setup()
-    const scrollIntoView = vi.fn()
+    const scrolled: string[] = []
+    const scrollIntoView = vi.fn(function (this: HTMLElement) {
+      scrolled.push(this.id)
+    })
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
     const many: AIModelOption[] = Array.from({ length: 8 }, (_, n) => ({ id: `m${n}`, name: `Model ${n}` }))
     render(<ModelSelector models={many} defaultValue="m7" />)
     await user.click(screen.getByRole('button', { name: /Model 7/ }))
     await screen.findByRole('listbox')
+    const options = screen.getAllByRole('option')
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(scrolled).toEqual([options[7]!.id])
   })
 
   it('disables the trigger when no option can be chosen', async () => {
