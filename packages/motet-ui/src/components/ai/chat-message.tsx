@@ -24,7 +24,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { MotetPortal } from '../../lib/portal'
 import { usePosition } from '../../lib/position'
 import { useEscape } from '../../lib/use-escape'
@@ -158,11 +158,6 @@ type ActionLabelKey = keyof MessageActionLabels
 /** Shared by the editor's Save and Cancel buttons. */
 const textButtonClass =
   'inline-flex h-7 items-center rounded-lg px-2 text-xs transition-colors cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
-
-/** `aria-label` and `title` need a string; non-text overrides keep the English name. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
-}
 
 const defaultRenderText = (part: TextPart) => (
   <span className="whitespace-pre-line">{part.text}</span>

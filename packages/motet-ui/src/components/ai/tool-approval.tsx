@@ -2,7 +2,7 @@
 
 import type { HTMLAttributes, ReactNode } from 'react'
 import { cn } from '../../lib/utils'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 
 /** Optional overrides for the short labels. Omitted keys keep English. */
 export interface ToolApprovalLabels {
@@ -35,11 +35,6 @@ const MAX_ENTRIES = 20
 
 function clip(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
-}
-
-/** `aria-label` and `title` need a string; non-text overrides keep English. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
 /** Shared, mutable character budget for one `args` description. */

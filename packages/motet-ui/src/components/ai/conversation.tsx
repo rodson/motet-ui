@@ -3,7 +3,7 @@
 import { ArrowDown } from 'lucide-react'
 import { forwardRef, useCallback, type HTMLAttributes, type ReactNode } from 'react'
 import { useStickyScroll } from '../../lib/use-sticky-scroll'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { cn } from '../../lib/utils'
 
 export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
@@ -13,11 +13,6 @@ export interface ConversationProps extends HTMLAttributes<HTMLDivElement> {
   stickThreshold?: number
   /** Values that mean new content: a change in any of them follows the bottom. */
   deps?: readonly unknown[]
-}
-
-/** `aria-label` needs a string; non-text provider labels keep English. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
 /** A scrollable log for a host-owned message list, with a follow affordance. */

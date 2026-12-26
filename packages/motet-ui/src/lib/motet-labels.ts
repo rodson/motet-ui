@@ -77,3 +77,12 @@ export const MotetLabelsContext = createContext<MotetLabels>(DEFAULT_MOTET_LABEL
 export function useMotetLabels(): MotetLabels {
   return useContext(MotetLabelsContext)
 }
+
+/**
+ * Internal helper for components; not part of the public API. `aria-label`, `title`
+ * and the empty-state title need a string; non-text provider labels or overrides
+ * keep the English name.
+ */
+export function labelText(label: ReactNode, fallback: string): string {
+  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
+}

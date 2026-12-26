@@ -1,8 +1,8 @@
 'use client'
 
 import { Check, Copy, Eye, EyeOff } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { useEffect, useRef, useState } from 'react'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { Input, type InputProps } from './input'
 
 export interface ApiKeyInputProps
@@ -20,11 +20,6 @@ export interface ApiKeyInputProps
 
 const iconButton =
   'p-1.5 rounded-lg text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-primary)] hover:bg-[var(--mt-bg-hover)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
-
-/** `aria-label` needs a string; non-text provider labels keep English. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
-}
 
 export function ApiKeyInput({
   label = 'API key',

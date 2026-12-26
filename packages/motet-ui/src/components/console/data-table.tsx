@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { Button } from '../foundation/button'
 import { EmptyState } from './empty-state'
@@ -60,11 +60,6 @@ export interface DataTableProps<T extends { id: string }>
 }
 
 const focusRing = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]'
-
-/** `aria-label` and the empty-state title need strings; non-text labels keep English. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
-}
 
 function DataTableInner<T extends { id: string }>(
   {

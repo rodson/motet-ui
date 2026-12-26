@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
-import { DEFAULT_MOTET_LABELS, useMotetLabels } from '../../lib/motet-labels'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { useControllableState } from '../../lib/use-controllable-state'
 
 export type ProcessStepKind = 'thinking' | 'search' | 'open' | 'read' | 'edit' | 'command' | 'toolCall' | 'skill' | 'agent' | 'tool' | 'note'
@@ -104,11 +104,6 @@ const COPIED_RESET_MS = 1800
 
 function clip(text: string, limit: number): string {
   return text.length > limit ? `${text.slice(0, limit)}…` : text
-}
-
-/** `aria-label` needs a string; non-text provider labels keep English. */
-function labelText(label: ReactNode, fallback: string): string {
-  return typeof label === 'string' || typeof label === 'number' ? String(label) : fallback
 }
 
 const segmentToneClass: Record<NonNullable<ProcessStepSegment['tone']>, string> = {
