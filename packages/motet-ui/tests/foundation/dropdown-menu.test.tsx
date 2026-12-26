@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { axe } from 'vitest-axe'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DropdownMenu, type DropdownMenuItem } from '@/components/foundation/dropdown-menu'
 import { MotetProvider } from '@/components/foundation/provider'
 import type { MotetLabels } from '@/lib/motet-labels'
@@ -13,6 +13,11 @@ const items: DropdownMenuItem[] = [
   { id: 'archive', label: 'Archive' },
   { id: 'delete', label: 'Delete', tone: 'danger', shortcut: '⌫' },
 ]
+
+// jsdom has no layout and no scrollIntoView; stub it for the scroll test.
+afterEach(() => {
+  delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView
+})
 
 describe('DropdownMenu', () => {
   it('opens a portalled menu and reports onSelect', async () => {
@@ -201,6 +206,30 @@ describe('DropdownMenu', () => {
     )
     expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument()
     expect(screen.getByRole('menu', { name: 'Menu' })).toBeInTheDocument()
+  })
+
+  it('scrolls once on open and once per active change without losing focus', async () => {
+    const user = userEvent.setup()
+    const scrolled: string[] = []
+    const scrollIntoView = vi.fn(function (this: HTMLElement) {
+      scrolled.push(this.id)
+    })
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    render(<DropdownMenu items={items} label="Actions" />)
+    await user.click(screen.getByRole('button', { name: 'Actions' }))
+    const menu = await screen.findByRole('menu')
+    await waitFor(() => expect(menu).toHaveFocus())
+    const rows = screen.getAllByRole('menuitem')
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}')
+    expect(menu).toHaveAttribute('aria-activedescendant', rows[3]!.id)
+    expect(menu).toHaveFocus()
+    expect(scrollIntoView).toHaveBeenCalledTimes(4)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' })
+    expect(scrolled).toEqual([rows[0]!.id, rows[1]!.id, rows[2]!.id, rows[3]!.id])
   })
 
   it('closes and restores focus after onSelect', async () => {

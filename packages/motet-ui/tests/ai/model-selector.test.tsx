@@ -227,6 +227,31 @@ describe('ModelSelector', () => {
     expect(onChange).toHaveBeenCalledWith('c')
   })
 
+  it('scrolls once on open and once per active change without losing focus', async () => {
+    const user = userEvent.setup()
+    const scrolled: string[] = []
+    const scrollIntoView = vi.fn(function (this: HTMLElement) {
+      scrolled.push(this.id)
+    })
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollIntoView })
+    const many: AIModelOption[] = Array.from({ length: 8 }, (_, n) => ({ id: `m${n}`, name: `Model ${n}` }))
+    render(<ModelSelector models={many} />)
+    await user.click(screen.getByRole('button', { name: /Model 0/ }))
+    const list = await screen.findByRole('listbox')
+    await waitFor(() => expect(list).toHaveFocus())
+    const options = screen.getAllByRole('option')
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}')
+    await user.keyboard('{ArrowDown}')
+    expect(list).toHaveAttribute('aria-activedescendant', options[3]!.id)
+    expect(list).toHaveFocus()
+    expect(scrollIntoView).toHaveBeenCalledTimes(4)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' })
+    expect(scrolled).toEqual([options[0]!.id, options[1]!.id, options[2]!.id, options[3]!.id])
+  })
+
   it('scrolls the selected option into view when the menu opens', async () => {
     const user = userEvent.setup()
     const scrollIntoView = vi.fn()

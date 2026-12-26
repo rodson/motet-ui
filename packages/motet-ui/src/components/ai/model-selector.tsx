@@ -152,11 +152,14 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
 
     // The listbox takes focus as soon as it mounts (the portal mounts it a
     // render after `open` flips), so `aria-activedescendant` is on the focused node.
-    // Scroll on mount too: the open effect runs before the portal's children exist.
+    // A stable callback runs once per mount: the open effect below runs before
+    // the portal's children exist, so scroll the initial active row here and
+    // leave active changes to that effect.
     const focusListbox = useCallback((node: HTMLDivElement | null) => {
       node?.focus({ preventScroll: true })
-      if (node) scrollOptionIntoView(optionId(activeIndex))
-    }, [activeIndex, optionId])
+      const activeId = node?.getAttribute('aria-activedescendant')
+      if (activeId) scrollOptionIntoView(activeId)
+    }, [])
 
     const { floatingStyles } = usePosition(triggerRef, menuRef, {
       placement: align === 'right' ? 'bottom-end' : 'bottom-start',

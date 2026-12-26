@@ -108,15 +108,14 @@ export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuProps>(functi
   })
 
   // The menu takes focus as soon as it mounts, so `aria-activedescendant` is on
-  // the focused node. Scroll on mount too: the open effect runs before the
-  // portal's children exist.
-  const focusMenu = useCallback(
-    (node: HTMLDivElement | null) => {
-      node?.focus({ preventScroll: true })
-      if (node && active >= 0) scrollOptionIntoView(itemId(active))
-    },
-    [active, itemId],
-  )
+  // the focused node. A stable callback runs once per mount: the open effect
+  // below runs before the portal's children exist, so scroll the initial active
+  // row here and leave active changes to that effect.
+  const focusMenu = useCallback((node: HTMLDivElement | null) => {
+    node?.focus({ preventScroll: true })
+    const activeId = node?.getAttribute('aria-activedescendant')
+    if (activeId) scrollOptionIntoView(activeId)
+  }, [])
 
   const openMenu = (index = firstEnabled) => {
     setActiveIndex(index)
