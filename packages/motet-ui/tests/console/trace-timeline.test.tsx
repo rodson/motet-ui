@@ -197,6 +197,35 @@ describe('TraceTimeline', () => {
     expect(container.querySelectorAll('[data-mt-direct-label]')).toHaveLength(0)
   })
 
+  it('gives a huge-value mark clamped to the axis edge a minimum width', () => {
+    const huge = Number.MAX_VALUE
+    const data: TraceSpan[] = [
+      { id: 'overflow', label: 'Overflow', startMs: huge, durationMs: huge },
+      { id: 'small', label: 'Small', startMs: 0, durationMs: 10 },
+    ]
+    const { container } = render(<TraceTimeline spans={data} />)
+
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/)
+    expect(container.querySelector('[data-mt-axis]')!.textContent).not.toMatch(/NaN|Infinity/)
+    const bar = bars(container).find((mark) => mark.dataset.mtSpanId === 'overflow')!
+    const left = Number.parseFloat(bar.style.left)
+    const width = Number.parseFloat(bar.style.width)
+    expect(Number.isFinite(left)).toBe(true)
+    expect(Number.isFinite(width)).toBe(true)
+    // A zero-width mark at left:100% would be invisible; back it off inside the axis.
+    expect(width).toBeGreaterThanOrEqual(2)
+    expect(left).toBeGreaterThan(0)
+    expect(left + width).toBeGreaterThan(99.999)
+    expect(left + width).toBeLessThanOrEqual(100.001)
+    expect(bar.style.left).toContain('%')
+    expect(bar.style.width).toContain('%')
+    const hit = hitFor(container, 'overflow')!
+    expect(hit.getAttribute('style')).not.toMatch(/NaN|Infinity/)
+    // Normal geometry is unchanged.
+    expect(bars(container).find((mark) => mark.dataset.mtSpanId === 'small')!.style.left).toBe('0%')
+    expect(bars(container).find((mark) => mark.dataset.mtSpanId === 'small')!.style.width).toBe('100%')
+  })
+
   it('keeps the focused mark readable when the pointer leaves another mark', () => {
     const { container } = render(<TraceTimeline spans={spans} />)
     const first = hitFor(container, 's1')!
@@ -296,6 +325,10 @@ describe('TraceTimeline', () => {
     rows[2].focus()
     await user.keyboard('{Enter}')
     expect(onSelectSpan).toHaveBeenCalledWith('s3')
+
+    rows[1].focus()
+    await user.keyboard(' ')
+    expect(onSelectSpan).toHaveBeenCalledWith('s2')
   })
 
   it('bounds empty, single and 200-span cases without overflow or NaN', () => {

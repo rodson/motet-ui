@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { axe } from 'vitest-axe'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Playground, type PlaygroundStatus } from '../../src/components/console/playground'
 
 const statuses: PlaygroundStatus[] = ['idle', 'running', 'done', 'error']
@@ -14,6 +14,28 @@ const words: Record<PlaygroundStatus, string> = {
 }
 
 describe('Playground', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('keeps the region role, title labelling and busy state ahead of host div attributes', () => {
+    const { rerender } = render(<Playground title="Prompt lab" role="group" aria-busy={false} />)
+
+    const panel = screen.getByRole('region', { name: 'Prompt lab' })
+    expect(panel).toHaveAttribute('role', 'region')
+    expect(panel).toHaveAttribute('aria-labelledby')
+    expect(within(panel).getByText('Prompt lab')).toHaveAttribute(
+      'id',
+      panel.getAttribute('aria-labelledby'),
+    )
+
+    rerender(<Playground title="Prompt lab" role="group" aria-busy={false} status="running" />)
+    const running = screen.getByRole('region', { name: 'Prompt lab' })
+    expect(running).toHaveAttribute('role', 'region')
+    expect(running).toHaveAttribute('aria-labelledby')
+    expect(running).toHaveAttribute('aria-busy', 'true')
+  })
+
   it('names the panel with the title and shows an icon plus visible status text', () => {
     render(<Playground title="Prompt lab" description="Try a request" status="running" />)
 
@@ -90,22 +112,34 @@ describe('Playground', () => {
     expect(screen.getByTestId('host-controls')).toBe(controls)
     expect(screen.getByTestId('host-output')).toBe(output)
     expect(screen.getByTestId('host-output').textContent).toBe('done result')
-    fetchSpy.mockRestore()
+  })
+
+  it('keeps a falsy empty-string output instead of showing the empty label', () => {
+    render(<Playground title="Prompt lab" output="" />)
+
+    const outputRegion = screen.getByRole('region', { name: 'Output' })
+    expect(outputRegion).toBeEmptyDOMElement()
+    expect(screen.queryByText('No output yet')).toBeNull()
   })
 
   it('gives each status its own word, icon and chip token', () => {
     const { rerender } = render(<Playground title="Prompt lab" status="idle" />)
     const seen: string[] = []
+    const icons: string[] = []
 
     for (const status of statuses) {
       rerender(<Playground title="Prompt lab" status={status} />)
       const chip = screen.getByLabelText(`Status: ${words[status]}`)
       expect(within(chip).getByText(words[status])).toBeInTheDocument()
-      expect(chip.querySelector('[aria-hidden="true"]')).not.toBeNull()
+      const icon = chip.querySelector('[aria-hidden="true"]')
+      expect(icon).not.toBeNull()
+      expect(icon!.outerHTML).toContain('--mt-status-')
       expect(chip.className).toContain('--mt-status-')
       seen.push(words[status])
+      icons.push(icon!.outerHTML)
     }
     expect(new Set(seen).size).toBe(4)
+    expect(new Set(icons).size).toBe(4)
   })
 
   it('uses component labels for status, output and actions', async () => {

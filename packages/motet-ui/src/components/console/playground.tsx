@@ -104,6 +104,7 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
 
   return (
     <div
+      {...props}
       ref={ref}
       role="region"
       aria-labelledby={titleId}
@@ -112,7 +113,6 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
         'flex flex-col overflow-hidden rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] w-full',
         className,
       )}
-      {...props}
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--mt-border-subtle)] px-4 py-3">
         <div className="min-w-0">

@@ -126,10 +126,18 @@ interface Geometry {
   end: number
 }
 
+/** Percent of the axis reserved for a mark whose start clamped to the edge. */
+const MIN_EDGE_WIDTH_PERCENT = 2
+
 /** `total` is finite, so an overflowing end clamps to the axis edge, never NaN. */
 function geometry(span: TraceSpan, total: number): Geometry {
   const left = clampPercent((safe(span.startMs) / total) * 100)
   const end = clampPercent((spanEnd(span) / total) * 100)
+  // Two huge finite values can overflow their sum, clamping both ends to 100.
+  // Back that mark off the edge so it stays visible instead of zero-width.
+  if (left === 100 && end === 100) {
+    return { left: 100 - MIN_EDGE_WIDTH_PERCENT, end, width: MIN_EDGE_WIDTH_PERCENT }
+  }
   return { left, end, width: Math.max(0, end - left) }
 }
 

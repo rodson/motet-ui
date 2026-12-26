@@ -29,7 +29,11 @@ const entries: RequestLogEntry[] = [
   { id: 'r4', timestamp: '12:00:04', method: 'DELETE', status: 'warning', latencyMs: 250 },
 ]
 
-const bodyRows = () => within(screen.getByRole('table')).getAllByRole('row').slice(1)
+// The detail pane is a second <tr> without tabindex; only data rows are counted.
+const bodyRows = () =>
+  within(screen.getByRole('table'))
+    .getAllByRole('row')
+    .filter((row) => row.matches('tr[tabindex]'))
 const rowFor = (timestamp: string) => {
   const row = bodyRows().find((r) => within(r).queryByText(timestamp))
   if (!row) throw new Error(`row for ${timestamp} not found`)
@@ -106,6 +110,17 @@ describe('RequestLog', () => {
     expect(screen.getByText('12:00:01')).toBeInTheDocument()
   })
 
+  it('shows the empty state when a filter has no matches', async () => {
+    const user = userEvent.setup()
+    render(<RequestLog entries={[entries[0]]} emptyLabel="No matching requests" />)
+
+    await user.click(screen.getByRole('button', { name: 'Error' }))
+    expect(screen.getByRole('button', { name: 'Error' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('No matching requests')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByText('12:00:01')).toBeNull()
+  })
+
   it('changes its own filter when uncontrolled', async () => {
     const user = userEvent.setup()
     render(<RequestLog entries={entries} />)
@@ -125,6 +140,11 @@ describe('RequestLog', () => {
     expect(onSelect).toHaveBeenCalledWith('r2')
     expect(rowFor('12:00:01')).toHaveAttribute('aria-selected', 'true')
     expect(rowFor('12:00:02')).toHaveAttribute('aria-selected', 'false')
+    // The open detail pane is an extra row, not an extra selectable data row.
+    expect(within(screen.getByRole('table')).getByText('Detail')).toBeInTheDocument()
+    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(6)
+    expect(bodyRows()).toHaveLength(4)
+    expect(bodyRows().every((row) => row.hasAttribute('tabindex'))).toBe(true)
   })
 
   it('supports keyboard selection on rows', async () => {
@@ -135,6 +155,10 @@ describe('RequestLog', () => {
     rowFor('12:00:04').focus()
     await user.keyboard('{Enter}')
     expect(onSelect).toHaveBeenCalledWith('r4')
+
+    rowFor('12:00:03').focus()
+    await user.keyboard(' ')
+    expect(onSelect).toHaveBeenCalledWith('r3')
   })
 
   it('expands detail as plain text in a pre without parsing HTML', async () => {
@@ -176,7 +200,8 @@ describe('RequestLog', () => {
 
     expect(bodyRows().length).toBeGreaterThan(0)
     expect(bodyRows().length).toBeLessThanOrEqual(50)
-    expect(screen.getByText(/200/)).toBeInTheDocument()
+    expect(bodyRows()).toHaveLength(50)
+    expect(screen.getByText('50 / 200 requests shown')).toBeInTheDocument()
   })
 
   it('shows emptyLabel when there are no entries', () => {
