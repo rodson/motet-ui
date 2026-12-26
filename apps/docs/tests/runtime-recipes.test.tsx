@@ -48,6 +48,11 @@ describe('runtime recipes turn', () => {
       }
       expect(answer).toHaveTextContent(zh ? '改动文件' : 'Changed file')
       expect(answer).toHaveTextContent(zh ? '终端输出' : 'Terminal output')
+      // The expanded CodeBlock bodies still own the diff path and the test result.
+      expect(within(answer).getByRole('region', { name: 'src/lib/rates.ts' })).toHaveTextContent(
+        'src/lib/rates.ts',
+      )
+      expect(within(answer).getByRole('region', { name: 'bash code' })).toHaveTextContent('12 passed')
       expect(answer).not.toHaveTextContent(zh ? 'Update the rate limiter' : '更新限流器')
       expect(answer).not.toHaveTextContent(zh ? 'Run the test suite' : '运行测试')
       cleanup()

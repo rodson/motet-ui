@@ -110,12 +110,16 @@ describe('foundation previews', () => {
       // One circle, three text rows and one rect, all decorative.
       expect(container.querySelectorAll('.motet-animate-fade-in')).toHaveLength(5)
       expect(container.querySelector('[aria-hidden="true"]')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Reload' })).toBeDisabled()
 
       act(() => {
         vi.advanceTimersByTime(2400)
       })
       expect(screen.getByText('Request list ready.')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+      const reload = screen.getByRole('button', { name: 'Reload' })
+      expect(reload).not.toBeDisabled()
+      fireEvent.click(reload)
+      expect(reload).toBeDisabled()
       expect(container.querySelectorAll('.motet-animate-fade-in')).toHaveLength(5)
     } finally {
       // Unmount while the fake timer is active, so the effect's cleanup clears it.

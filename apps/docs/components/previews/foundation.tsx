@@ -571,7 +571,7 @@ export function SkeletonDemo() {
         </Typography>
       )}
       <div className="flex items-center justify-between gap-3">
-        <Button size="sm" variant="outline" onClick={() => setLoading(true)}>
+        <Button size="sm" variant="outline" disabled={loading} onClick={() => setLoading(true)}>
           {t.reload}
         </Button>
         <Typography variant="caption">{t.hint}</Typography>

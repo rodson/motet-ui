@@ -327,8 +327,6 @@ const TEST_OUTPUT = ['$ pnpm test --filter rates', '> vitest run rates', '12 pas
 
 interface RuntimeTurnCopy {
   steps: ProcessStep[]
-  diff: string
-  output: string
   diffTitle: string
   outputTitle: string
 }
@@ -345,8 +343,6 @@ const RUNTIME_TURN: Record<DocsLang, RuntimeTurnCopy> = {
         detail: 'The config already uses the new limit.',
       },
     ],
-    diff: RATES_DIFF,
-    output: TEST_OUTPUT,
     diffTitle: 'Changed file',
     outputTitle: 'Terminal output',
   },
@@ -356,8 +352,6 @@ const RUNTIME_TURN: Record<DocsLang, RuntimeTurnCopy> = {
       { id: 'command-1', kind: 'command', label: '运行测试', detail: TEST_OUTPUT },
       { id: 'thinking-1', kind: 'thinking', label: '检查配置', detail: '配置里已经使用新的限值。' },
     ],
-    diff: RATES_DIFF,
-    output: TEST_OUTPUT,
     diffTitle: '改动文件',
     outputTitle: '终端输出',
   },
@@ -399,8 +393,8 @@ export function RuntimeRecipesTurn(): JSX.Element {
         role="assistant"
         parts={parts}
         renderStepDetail={(step) => {
-          if (step.kind === 'edit') return <DiffBody title={t.diffTitle} code={t.diff} />
-          if (step.kind === 'command') return <TerminalBody title={t.outputTitle} code={t.output} />
+          if (step.kind === 'edit') return <DiffBody title={t.diffTitle} code={step.detail ?? ''} />
+          if (step.kind === 'command') return <TerminalBody title={t.outputTitle} code={step.detail ?? ''} />
           return undefined
         }}
       />
