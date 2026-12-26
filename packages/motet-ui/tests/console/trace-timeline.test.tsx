@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
@@ -106,6 +108,108 @@ describe('TraceTimeline', () => {
       expect(getComputedStyle(hit).minHeight).toBe('24px')
       expect(getComputedStyle(hit).minWidth).toBe('24px')
     }
+  })
+
+  it('spans each hit area over the row plus half the 2px surface gap', () => {
+    const { container } = render(
+      <div className="motet">
+        <TraceTimeline spans={spans} />
+      </div>,
+    )
+
+    for (const span of spans) {
+      const hit = hitFor(container, span.id)!
+      const plot = hit.parentElement!
+      const chart = plot.parentElement!.parentElement!
+      expect(plot.className).toContain('min-h-7')
+      expect(chart.className).toContain('gap-0.5')
+      // -1px on each edge is half of the 2px gap: adjacent hit areas touch.
+      expect(hit.className).toContain('-top-px')
+      expect(hit.className).toContain('-bottom-px')
+      expect(getComputedStyle(hit).top).toBe('-1px')
+      expect(getComputedStyle(hit).bottom).toBe('-1px')
+      expect(getComputedStyle(hit).minHeight).toBe('24px')
+    }
+    expect(bars(container)[0].className).toContain('h-4')
+  })
+
+  it('deprioritizes crowded labels on narrow plots without clipping any text', () => {
+    const { container } = render(<TraceTimeline spans={spans} />)
+    const axis = container.querySelector<HTMLElement>('[data-mt-axis]')!
+    const ticks = Array.from(axis.querySelectorAll<HTMLElement>('[data-mt-axis-tick]'))
+    // Five gridlines and five ticks stay in the DOM; only 25% / 75% go on narrow plots.
+    expect(ticks).toHaveLength(5)
+    const detail = ticks.filter((tick) => tick.className.includes('motet-axis-tick-detail'))
+    expect(detail).toHaveLength(2)
+    expect(detail.map((tick) => tick.style.left)).toEqual(['25%', '75%'])
+    expect(ticks.filter((tick) => !tick.className.includes('motet-axis-tick-detail')).map((t) => t.style.left)).toEqual([
+      '0%',
+      '50%',
+      '100%',
+    ])
+    const direct = container.querySelector<HTMLElement>('[data-mt-direct-label]')!
+    expect(direct.className).toContain('motet-axis-direct-label')
+    // An end past 70% anchors to the plot's right edge, not to a translated left
+    // edge that can spill out of a narrow plot.
+    expect(direct.style.right).toBe('calc(0% + 4px)')
+    expect(direct.style.left).toBe('')
+    for (const label of [...ticks, direct]) {
+      expect(label.className).not.toContain('overflow-hidden')
+      expect(label.className).toContain('whitespace-nowrap')
+    }
+
+    // The responsive switch rides on namespaced classes in base.css (Ruling 78),
+    // so registry copies get it from the generated theme item too.
+    const base = readFileSync(join(process.cwd(), 'src/styles/base.css'), 'utf8')
+    expect(base).toMatch(/\.motet-axis-tick-detail\s*\{[^}]*display:\s*none/)
+    expect(base).toMatch(/\.motet-axis-direct-label\s*\{[^}]*display:\s*none/)
+    const wide = base.match(/@media \(min-width: 40rem\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(wide).toMatch(/\.motet-axis-tick-detail\s*\{[^}]*display:\s*inline/)
+    expect(wide).toMatch(/\.motet-axis-direct-label\s*\{[^}]*display:\s*inline/)
+  })
+
+  it('keeps all five gridlines inside the plot edge', () => {
+    const { container } = render(<TraceTimeline spans={spans} />)
+    const plot = container.querySelector<HTMLElement>('[data-mt-hit-id="s1"]')!.parentElement!
+    const lines = Array.from(plot.querySelectorAll<HTMLElement>('[data-mt-gridline]'))
+    expect(lines).toHaveLength(5)
+    expect(lines[4].style.left).toBe('calc(100% - 1px)')
+  })
+
+  it('clamps geometry and keeps a finite axis when two finite values overflow their sum', () => {
+    const huge = Number.MAX_VALUE
+    const data: TraceSpan[] = [
+      { id: 'overflow', label: 'Overflow', startMs: huge, durationMs: huge },
+      { id: 'small', label: 'Small', startMs: 0, durationMs: 10 },
+    ]
+    const { container } = render(<TraceTimeline spans={data} />)
+
+    expect(container.innerHTML).not.toMatch(/NaN|Infinity/)
+    expect(container.querySelector('[data-mt-axis]')!.textContent).not.toMatch(/NaN|Infinity/)
+    for (const bar of bars(container)) {
+      const left = Number.parseFloat(bar.style.left)
+      const width = Number.parseFloat(bar.style.width)
+      expect(Number.isFinite(left)).toBe(true)
+      expect(Number.isFinite(width)).toBe(true)
+      expect(left + width).toBeLessThanOrEqual(100.001)
+    }
+    // The long readout moves to the tooltip / table twin, never into a clipped label.
+    expect(container.querySelectorAll('[data-mt-direct-label]')).toHaveLength(0)
+  })
+
+  it('keeps the focused mark readable when the pointer leaves another mark', () => {
+    const { container } = render(<TraceTimeline spans={spans} />)
+    const first = hitFor(container, 's1')!
+    const second = hitFor(container, 's2')!
+
+    act(() => first.focus())
+    expect(tooltipText()).toContain('Load model')
+    fireEvent.mouseEnter(second)
+    expect(tooltipText()).toContain('Tool call')
+    fireEvent.mouseLeave(second)
+    expect(tooltipText()).toContain('Load model')
+    fireEvent.blur(first)
+    expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
   it('renders a table-view twin carrying every value, with status icon + text', () => {

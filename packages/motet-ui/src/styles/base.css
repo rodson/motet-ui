@@ -386,7 +386,26 @@
   padding-left: 1.75rem;
 }
 
+/* TraceTimeline's plot can be ~170px wide after the 128px label column, so
+ * five absolutely positioned, unmeasured tick labels collide there. The two
+ * intermediate labels step aside below 40rem (0 / 50 / 100 stay, with the
+ * table twin carrying every value); the one direct label goes with them
+ * rather than painting over its own bar. Gridlines and readouts are untouched,
+ * and no label uses overflow clipping. */
+.motet-axis-tick-detail {
+  display: none;
+}
+.motet-axis-direct-label {
+  display: none;
+}
+
 @media (min-width: 40rem) {
+  .motet-axis-tick-detail {
+    display: inline;
+  }
+  .motet-axis-direct-label {
+    display: inline;
+  }
   .motet-stack-row {
     flex-direction: row;
     align-items: center;

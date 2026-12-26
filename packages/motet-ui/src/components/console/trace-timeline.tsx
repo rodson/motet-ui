@@ -112,16 +112,24 @@ function displayMs(value: number): string {
   return Number.isFinite(value) ? `${value} ms` : '—'
 }
 
+/** Two huge finite values can overflow their sum; the caller clamps that end. */
+function spanEnd(span: TraceSpan): number {
+  return safe(span.startMs) + safe(span.durationMs)
+}
+
+/** A direct label can only be as wide as a short readout; longer ones live in the tooltip / table. */
+const MAX_DIRECT_LABEL_LENGTH = 12
+
 interface Geometry {
   left: number
   width: number
   end: number
 }
 
-/** `total` contains every plotted span; the clamp only guards non-finite edges. */
+/** `total` is finite, so an overflowing end clamps to the axis edge, never NaN. */
 function geometry(span: TraceSpan, total: number): Geometry {
   const left = clampPercent((safe(span.startMs) / total) * 100)
-  const end = clampPercent(((safe(span.startMs) + safe(span.durationMs)) / total) * 100)
+  const end = clampPercent((spanEnd(span) / total) * 100)
   return { left, end, width: Math.max(0, end - left) }
 }
 
@@ -179,14 +187,17 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
     defaultValue: '',
     onChange: (next) => onSelectSpan?.(next),
   })
-  // Hover and keyboard focus share one active mark, hence one tooltip.
-  const [activeId, setActiveId] = useState<string | null>(null)
+  // Hover and keyboard focus can point at different marks; focus survives a mouse leave.
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
+  const [focusedId, setFocusedId] = useState<string | null>(null)
+  const activeId = hoveredId ?? focusedId
   const tooltipId = useId()
 
   // The chart is bounded; the table twin below draws every span.
   const visible = spans.slice(0, MAX_VISIBLE_SPANS)
+  // An overflowing sum is not a finite window; that span clamps to the axis edge.
   const derivedTotal = visible.reduce(
-    (max, span) => Math.max(max, safe(span.startMs) + safe(span.durationMs)),
+    (max, span) => Math.max(max, Number.isFinite(spanEnd(span)) ? spanEnd(span) : 0),
     0,
   )
   const provided = durationMs !== undefined && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0
@@ -328,6 +339,9 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
             const { left, width, end } = geometry(span, total)
             const selected = span.id === selectedId
             const active = span.id === activeId
+            const directLabel = displayMs(span.durationMs)
+            // Inline CSS must not receive a tiny float in exponent notation.
+            const labelEnd = Number(end.toFixed(3))
             return (
               <div key={span.id} className="flex min-h-7 items-stretch gap-3">
                 <div className="flex w-32 shrink-0 min-w-0 flex-col justify-center gap-0.5 py-1">
@@ -335,13 +349,14 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                   <StatusChip span={span} labels={labels} />
                 </div>
                 <div className="relative flex-1 min-w-0 min-h-7">
-                  {/* Solid 1px hairlines, one step off the surface, on one shared axis. */}
+                  {/* Solid 1px hairlines, one step off the surface, on one shared axis.
+                      The last one sits inside the plot instead of drawing 1px past it. */}
                   {TICKS.map((tick) => (
                     <div
                       key={tick}
                       data-mt-gridline
                       aria-hidden="true"
-                      style={{ left: `${tick * 100}%` }}
+                      style={{ left: tick === 1 ? 'calc(100% - 1px)' : `${tick * 100}%` }}
                       className="pointer-events-none absolute inset-y-0 w-px bg-[var(--mt-border-default)]"
                     />
                   ))}
@@ -353,19 +368,23 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                     )}
                     style={{ left: `${left}%`, width: `${width}%` }}
                   />
-                  {labelled?.id === span.id && (
+                  {/* One number, at the bar end while there is room; on narrow plots
+                      the .motet-* class drops it to the tooltip / table twin. */}
+                  {labelled?.id === span.id && directLabel.length <= MAX_DIRECT_LABEL_LENGTH && (
                     <span
                       data-mt-direct-label
-                      className={cn(
-                        'pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap bg-[var(--mt-bg-surface)] px-1 text-[11px] text-[var(--mt-text-primary)]',
-                        end > 70 && '-translate-x-full',
-                      )}
-                      style={{ left: `calc(${end}% ${end > 70 ? '-' : '+'} 4px)` }}
+                      className="motet-axis-direct-label pointer-events-none absolute top-1/2 -translate-y-1/2 whitespace-nowrap bg-[var(--mt-bg-surface)] px-1 text-[11px] text-[var(--mt-text-primary)]"
+                      style={
+                        labelEnd > 70
+                          ? { right: `calc(${Number((100 - labelEnd).toFixed(3))}% + 4px)` }
+                          : { left: `calc(${labelEnd}% + 4px)` }
+                      }
                     >
-                      {displayMs(span.durationMs)}
+                      {directLabel}
                     </span>
                   )}
-                  {/* Transparent hit area, larger than the mark; hover and focus share it.
+                  {/* Transparent hit area: -1px on each edge covers half the 2px gap,
+                      so pointer travel between marks never drops the tooltip.
                       Its left anchor is capped so the 24px minimum stays inside the plot. */}
                   <button
                     type="button"
@@ -374,13 +393,13 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                     aria-label={`${span.label}, ${displayMs(span.startMs)} start, ${displayMs(span.durationMs)} duration, ${statusWord(span, labels)}`}
                     aria-describedby={active ? tooltipId : undefined}
                     onClick={() => setSelectedId(span.id)}
-                    onMouseEnter={() => setActiveId(span.id)}
-                    onMouseLeave={() => setActiveId(null)}
-                    onFocus={() => setActiveId(span.id)}
-                    onBlur={() => setActiveId(null)}
+                    onMouseEnter={() => setHoveredId(span.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onFocus={() => setFocusedId(span.id)}
+                    onBlur={() => setFocusedId(null)}
                     style={{ left: `min(${left}%, calc(100% - 24px))`, width: `${width}%` }}
                     className={cn(
-                      'absolute top-1/2 min-h-[24px] min-w-[24px] -translate-y-1/2 cursor-pointer rounded-r-[4px]',
+                      'absolute -top-px -bottom-px min-h-[24px] min-w-[24px] cursor-pointer rounded-r-[4px]',
                       focusRing,
                     )}
                   />
@@ -394,13 +413,18 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
               data-mt-axis
               className="relative h-5 min-w-0 flex-1 font-mono text-[11px] tabular-nums text-[var(--mt-text-secondary)]"
             >
+              {/* Five ticks stay in the DOM, but the 25% / 75% labels are
+                  deprioritized on narrow plots; 0 / 50 / 100 and the table twin
+                  carry the rest. No label is ever clipped or hidden by overflow. */}
               {TICKS.map((tick, index) => (
                 <span
                   key={tick}
+                  data-mt-axis-tick
                   style={{ left: `${tick * 100}%` }}
                   className={cn(
                     'absolute top-1 whitespace-nowrap',
                     index === 0 ? '' : index === TICKS.length - 1 ? '-translate-x-full' : '-translate-x-1/2',
+                    (index === 1 || index === TICKS.length - 2) && 'motet-axis-tick-detail',
                   )}
                 >
                   {Math.round(total * tick)} ms
