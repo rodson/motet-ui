@@ -36,7 +36,7 @@ export interface TraceTimelineLabels {
 
 export interface TraceTimelineProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
   spans: TraceSpan[]
-  /** Total time axis in ms. Defaults to the latest span end. */
+  /** Minimum time axis in ms; the axis extends to the latest plotted span end. */
   durationMs?: number
   selectedId?: string
   onSelectSpan?: (id: string) => void
@@ -118,6 +118,7 @@ interface Geometry {
   end: number
 }
 
+/** `total` contains every plotted span; the clamp only guards non-finite edges. */
 function geometry(span: TraceSpan, total: number): Geometry {
   const left = clampPercent((safe(span.startMs) / total) * 100)
   const end = clampPercent(((safe(span.startMs) + safe(span.durationMs)) / total) * 100)
@@ -182,14 +183,15 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
   const [activeId, setActiveId] = useState<string | null>(null)
   const tooltipId = useId()
 
-  // A host can pass thousands of spans; draw a bounded number of rows.
+  // The chart is bounded; the table twin below draws every span.
   const visible = spans.slice(0, MAX_VISIBLE_SPANS)
   const derivedTotal = visible.reduce(
     (max, span) => Math.max(max, safe(span.startMs) + safe(span.durationMs)),
     0,
   )
   const provided = durationMs !== undefined && Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0
-  const total = Math.max(1, provided || derivedTotal)
+  // A short `durationMs` is a minimum window, never a silent clip of the marks.
+  const total = Math.max(1, provided, derivedTotal)
   const activeSpan = visible.find((span) => span.id === activeId)
   // Selective direct label: one number, for the selection or the longest span.
   const labelled =
@@ -260,7 +262,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--mt-border-subtle)]">
-              {visible.length === 0 ? (
+              {spans.length === 0 ? (
                 <tr>
                   <td
                     colSpan={5}
@@ -270,7 +272,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                   </td>
                 </tr>
               ) : (
-                visible.map((span) => (
+                spans.map((span) => (
                   <tr
                     key={span.id}
                     tabIndex={0}
@@ -315,7 +317,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
             </tbody>
           </table>
         </div>
-      ) : visible.length === 0 ? (
+      ) : spans.length === 0 ? (
         <div className="rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] px-4 py-6 text-center text-[13px] text-[var(--mt-text-secondary)]">
           {emptyLabel}
         </div>
@@ -425,7 +427,8 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
         </div>
       )}
 
-      {spans.length > visible.length && (
+      {/* Only the chart is bounded; the table twin has every row. */}
+      {view === 'chart' && spans.length > visible.length && (
         <div className="text-[11px] text-[var(--mt-text-tertiary)]">
           {visible.length} / {spans.length} {text(labels, 'truncated')}
         </div>

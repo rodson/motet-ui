@@ -229,7 +229,7 @@ describe('TraceTimeline', () => {
     }
   })
 
-  it('clamps spans that exceed the given duration', () => {
+  it('extends the axis so a span beyond the provided window keeps a non-zero-width bar', () => {
     const { container } = render(
       <TraceTimeline
         spans={[{ id: 'long', label: 'Long', startMs: 500, durationMs: 900 }]}
@@ -239,10 +239,43 @@ describe('TraceTimeline', () => {
 
     expect(container.innerHTML).not.toContain('NaN')
     const bar = bars(container)[0]
-    expect(Number.parseFloat(bar.style.left)).toBeLessThanOrEqual(100)
-    expect(Number.parseFloat(bar.style.width)).toBeGreaterThanOrEqual(0)
-    expect(Number.parseFloat(bar.style.left) + Number.parseFloat(bar.style.width)).toBeLessThanOrEqual(100.001)
+    const left = Number.parseFloat(bar.style.left)
+    const width = Number.parseFloat(bar.style.width)
+    expect(left).toBeGreaterThan(0)
+    expect(width).toBeGreaterThan(0)
+    expect(left + width).toBeLessThanOrEqual(100.001)
+    expect(left + width).toBeGreaterThan(99.999)
+    // The axis grew to include the whole span; no clipped / zero-width mark.
+    expect(container.querySelector('[data-mt-axis]')!.textContent).toContain('1400 ms')
     expect(container.textContent).toContain('900 ms')
+  })
+
+  it('keeps every value readable in the table twin even when the chart is bounded', async () => {
+    const user = userEvent.setup()
+    const many = Array.from({ length: 200 }, (_, i) => ({
+      id: `x${i}`,
+      label: `Step ${i}`,
+      startMs: i * 10,
+      durationMs: (i % 7) + 1,
+      status: 'done' as const,
+      meta: `meta-${i}`,
+    }))
+    const { container } = render(<TraceTimeline spans={many} />)
+
+    expect(bars(container).length).toBeLessThanOrEqual(50)
+    expect(container.textContent).toContain('50 / 200')
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+
+    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(200)
+    for (const span of many) {
+      const row = rows.find((r) => within(r).queryByText(span.label))!
+      expect(within(row).getByText(`${span.startMs} ms`)).toBeInTheDocument()
+      expect(within(row).getByText(`${span.durationMs} ms`)).toBeInTheDocument()
+      expect(within(row).getByText(span.meta)).toBeInTheDocument()
+      expect(within(row).getByText('Done')).toBeInTheDocument()
+    }
+    expect(container.textContent).not.toContain('50 / 200')
   })
 
   it('uses component labels for the view toggle and status words', () => {
