@@ -72,7 +72,7 @@ export const COMPONENT_PAGES = [
   page('PromptComposer', 'ai'),
   page('PromptStarterGrid', 'ai'),
   page('ToolApproval', 'ai'),
-  // Console (10)
+  // Console (13)
   page('AlertBanner', 'console'),
   page('Breadcrumbs', 'console'),
   page('DataTable', 'console'),
@@ -80,8 +80,11 @@ export const COMPONENT_PAGES = [
   page('MetricCard', 'console'),
   page('Modal', 'console'),
   page('Pagination', 'console'),
+  page('Playground', 'console'),
+  page('RequestLog', 'console'),
   page('Select', 'console'),
   page('SlideOverDrawer', 'console'),
+  page('TraceTimeline', 'console'),
   page('UsageQuotaBar', 'console'),
 ] as const
 

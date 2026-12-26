@@ -1,0 +1,66 @@
+---
+title: Playground
+description: A console shell for a host-owned run, with title, status, controls and output slots, plus Run and Reset buttons.
+---
+
+import { PROPS } from '../props/console'
+
+`Playground` is a presentation-only shell for a panel you can try things in: a heading, a status chip, a `controls` row, an `output` region and two action buttons. It does not fetch, run, reset or store anything. You own the controls, the result and the state, and pass them in as props.
+
+## Preview [#preview]
+
+A rendered demo is not part of this page yet. The usage example below uses local state and no network, so it can be pasted into a host app as it is.
+
+## Usage [#usage]
+
+```tsx
+import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+
+const [status, setStatus] = useState<PlaygroundStatus>('idle')
+const [output, setOutput] = useState<string>()
+
+<Playground
+  title="Prompt playground"
+  description="Try a prompt against your own endpoint."
+  status={status}
+  controls={<PromptComposer onSubmit={run} />}
+  output={output}
+  onRun={() => {
+    setStatus('running')
+    // Your request and state updates live here.
+  }}
+  onReset={() => {
+    setStatus('idle')
+    setOutput(undefined)
+  }}
+/>
+```
+
+`controls` and `output` are host-owned `ReactNode` slots: the shell renders them as given and never inspects or changes them. `status` only selects the status icon and word (`idle`, `running`, `done`, `error`) and sets `aria-busy` while running. `onRun` and `onReset` report clicks; the two buttons do not disable themselves or start any work. Without `output`, the region shows the `emptyOutput` note.
+
+`PlaygroundLabels` has nine keys: `run`, `reset`, `statusLabel`, `statusIdle`, `statusRunning`, `statusDone`, `statusError`, `outputLabel` and `emptyOutput`. Pass `labels` to override any of them for one component; the rest fall back to the short English defaults. No provider label keys are added.
+
+## Install [#install]
+
+<InstallTabs component="Playground" />
+
+The registry item also installs `motet-theme` and the cross-group `button` item used by the two action buttons.
+
+## Props [#props]
+
+`Playground` accepts the attributes of a `<div>` except `children` and `onReset`. The ref and `className` go to the outer region. `PlaygroundStatus` is `'idle' | 'running' | 'done' | 'error'`.
+
+<PropsTable props={PROPS.Playground} id="props" />
+
+## Accessibility [#accessibility]
+
+- The outer shell is a `role="region"` named by the `title` heading through `aria-labelledby`. The output area is another `role="region"` named by `outputLabel`. Name the surrounding section yourself if the panel sits among several regions.
+- The status chip is `role="img"` with an `aria-label` made from `statusLabel` and the status word. Its icon is `aria-hidden`, and the word stays visible next to it in `--mt-text-*`: status is never colour-only.
+- `running` sets `aria-busy` on the shell. The output region is not a live region, so announce a finished run yourself if that matters.
+- Run and Reset are real `Button` elements with visible names from `labels`; Enter and Space activate them. The shell does not move focus when the status changes.
+
+## Notes [#notes]
+
+- Status tokens colour only the chip and its icon; the word uses a text token, so it stays readable in both themes.
+- `description`, `controls` and `output` are optional. The action bar always renders; pass `onRun` / `onReset` to make the buttons do something.
+- The shell uses no `window` or `document`, no timer and no network call, so it renders on the server.

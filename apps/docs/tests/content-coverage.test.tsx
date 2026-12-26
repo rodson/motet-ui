@@ -61,8 +61,11 @@ const RULINGS_INVENTORY: Record<ComponentGroup, string[]> = {
     'MetricCard',
     'Modal',
     'Pagination',
+    'Playground',
+    'RequestLog',
     'Select',
     'SlideOverDrawer',
+    'TraceTimeline',
     'UsageQuotaBar',
   ],
 }
@@ -121,7 +124,7 @@ describe('page manifest', () => {
         RULINGS_INVENTORY[group],
       )
     }
-    expect(COMPONENT_PAGES).toHaveLength(39)
+    expect(COMPONENT_PAGES).toHaveLength(42)
     expect(COMPONENT_GROUPS).toEqual(['foundation', 'ai', 'console'])
   })
 

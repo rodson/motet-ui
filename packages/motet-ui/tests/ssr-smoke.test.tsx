@@ -26,6 +26,9 @@ const requiredProps: Record<string, object> = {
   MetricCard: { label: 'Label', value: '0' },
   UsageQuotaBar: { label: 'Quota', used: 0, limit: 1 },
   AlertBanner: { title: 'Title' },
+  RequestLog: { entries: [] },
+  TraceTimeline: { spans: [] },
+  Playground: { title: 'Playground' },
 }
 
 describe('SSR smoke', () => {

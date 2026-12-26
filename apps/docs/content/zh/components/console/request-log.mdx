@@ -1,0 +1,64 @@
+---
+title: RequestLog
+description: 请求日志表格：上方一整行状态筛选、图标加文字的状态 chip，以及纯文本详情行。
+---
+
+import { PROPS } from '../props/console'
+
+`RequestLog` 根据你传入的 `entries` 绘制控制台请求日志：一张原生表格、上方一排状态筛选标签，以及选中行下方可选的详情行。筛选在内存中对 `entries` 进行，不请求数据、不轮询、不持久化。
+
+## 预览 [#preview]
+
+本页暂未放渲染示例。下面的用法示例只用本地常量、不发起请求。
+
+## 用法 [#usage]
+
+```tsx
+import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+
+const entries: RequestLogEntry[] = [
+  { id: 'r-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: '{"model":"gpt-4o"}' },
+  { id: 'r-2', timestamp: '12:04:33', method: 'POST', path: '/v1/chat', status: 'error', latencyMs: 120 },
+]
+
+const [filter, setFilter] = useState<RequestLogFilter>('all')
+
+<RequestLog
+  entries={entries}
+  statusFilter={filter}
+  onStatusFilterChange={setFilter}
+  onSelect={(id) => openDetail(id)}
+/>
+```
+
+`RequestLogEntry` 为 `{ id, timestamp, method, path?, status, latencyMs, tokens?, detail? }`，其中 `status` 取 `success`、`warning`、`error` 或 `running`。`RequestLogFilter` 是 `RequestLogStatus | 'all'`；`RequestLogLabels` 提供五个筛选词、四个状态词、六个列标题，以及 `filterLabel`、`detailLabel` 和 `truncated`，共 18 个键。传入 `labels` 可覆盖单个组件的文案，其余回落到简短的英文默认值。
+
+筛选行位于表格上方、单独占一整行，不是卡片内部的控件。标签带 `aria-pressed`，组件自行筛选 `entries`；`statusFilter` / `onStatusFilterChange` 让你把值留在自己的状态里。每个状态 chip 都由图标加可见文字组成：status 令牌只给 chip 与图标上色，文字使用 `--mt-text-*`，状态不会只靠颜色区分。
+
+选中某行后，它的 `detail` 会在 `<pre>` 中以纯文本展开，并裁剪到 2000 字符。表格最多绘制 50 行；筛选后剩余更多行时，表格下方会显示“N / M requests shown”提示。它不解析 HTML，也不会把 `detail` 当作标记渲染。
+
+## 安装 [#install]
+
+<InstallTabs component="RequestLog" />
+
+通过注册表安装时，还会安装 `motet-theme`，以及筛选与选择所用的 `use-controllable-state` 库条目。
+
+## 属性 [#props]
+
+`RequestLog` 接受 `<div>` 的属性（`children` 与 `onSelect` 除外）。ref 和 `className` 作用于外层 `<div>`，而不是 `<table>`。
+
+<PropsTable props={PROPS.RequestLog} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 筛选行是 `role="group"`，名称由 `filterLabel` 提供；标签是带 `aria-pressed` 的按钮。
+- 日志是原生 `<table>`，表头为 `<th scope="col">`，名称来自 `labels`。表格本身没有无障碍名称，因为 `aria-label` 等展开属性落在外层 `<div>` 上：请自行为周围区域命名。
+- 每行都有 `tabindex="0"` 与 `aria-selected`。点击行，或在聚焦的行上按 Enter、Space，即可选中。行不是 `role="button"`，所以请在自己的界面里说明选中后会显示什么。
+- 状态 chip 为 `role="img"`，`aria-label` 由状态列标题与状态词组成；图标是 `aria-hidden`。状态词始终可见，并使用 `--mt-text-*`。
+- 详情行是 `<pre>` 中的文本，不是 live region。选中变化不会自动播报，如有需要请在 `onSelect` 中处理。
+
+## 说明 [#notes]
+
+- 当列宽超过容器时，表格会在边框内横向滚动。
+- `timestamp`、`method`、`path`、状态、耗时与 token 数都按传入值显示；耗时带 `ms` 后缀，缺少的可选值显示为破折号。
+- 筛选、行选择与 50 行上限都只在内存中读取 `entries`。需要服务端分页时，请传入已取回的那一页，并把分页控件留在自己的应用里。

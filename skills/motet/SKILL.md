@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is 39 monochrome React components (20 foundation, 9 AI, 10 console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable` and `UsageQuotaBar`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
+Motet is 42 monochrome React components (20 foundation, 9 AI, 13 console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -52,7 +52,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of all 62 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of all 65 items (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
 
 ## AI SDK messages
 
@@ -79,6 +79,10 @@ Assistant text renders as Markdown (GFM) by default — fenced code goes to `Cod
 Four host-owned capabilities sit around the turn: `ChatMessage` message actions (regenerate, edit, feedback, branches), its error state with retry, `Conversation` (a sticky-scroll `role="log"` container for a host-owned message list), and `ToolApproval` (an approve/deny card returned from `renderStepDetail` for a `waiting` step). Write the decision back to your own state.
 
 Four foundation primitives complete the kit: `Checkbox` (a checked or mixed choice, state owned by the host), `DropdownMenu` (a portalled `role="menu"` of host-supplied actions, with focus and keyboard behaviour), `Skeleton` (a decorative loading placeholder for text, rectangles and circles) and `Avatar` (monochrome initials or a host icon, never an `<img>` or a URL). All four are exported from `motet-ui/foundation` (and the root entry).
+
+## Console views
+
+`RequestLog` draws host-owned `entries` as a table with a status filter row above it (status chip = icon plus visible word); `TraceTimeline` draws a single neutral-fill span chart on one shared axis with a hover/focus tooltip and a table-view twin that renders every span, so no value is tooltip-only; `Playground` is a shell whose `controls` / `output` slots and `onRun` / `onReset` actions belong to the host. All three are exported from `motet-ui/console` (and the root entry), render only props, and use their own `labels` prop for short copy. `TraceTimeline`'s `durationMs` is a minimum window: `total = Math.max(provided, derivedTotal)`, so the axis always contains every plotted span.
 
 ## Where to look up props
 

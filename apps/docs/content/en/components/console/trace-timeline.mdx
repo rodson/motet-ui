@@ -1,0 +1,58 @@
+---
+title: TraceTimeline
+description: A monochrome span chart on one shared time axis, with a table-view twin that keeps every value readable.
+---
+
+import { PROPS } from '../props/console'
+
+`TraceTimeline` shows when each span started, how long it ran and what state it was in. The chart is a single series of horizontal bars on one shared axis, with one neutral fill; identity comes from the row label, not from colour. A view toggle above it switches to a table that lists every span. Nothing is fetched, timed or persisted.
+
+## Preview [#preview]
+
+A rendered demo is not part of this page yet. The usage example below uses local constants and no network.
+
+## Usage [#usage]
+
+```tsx
+import { TraceTimeline, type TraceSpan } from 'motet-ui/console'
+
+const spans: TraceSpan[] = [
+  { id: 's-1', label: 'Retrieve', startMs: 0, durationMs: 120, status: 'done' },
+  { id: 's-2', label: 'Model', startMs: 120, durationMs: 740, status: 'running', meta: 'gpt-4o' },
+  { id: 's-3', label: 'Render', startMs: 860, durationMs: 90, status: 'error' },
+]
+
+<TraceTimeline spans={spans} durationMs={1000} view={view} onViewChange={setView} />
+```
+
+A `TraceSpan` is `{ id, label, startMs, durationMs, status?, meta? }`, with `status` of `done`, `error` or `running`. `durationMs` is a **minimum window**, not an exact axis length: `total = Math.max(provided, derivedTotal)`, where `derivedTotal` is the latest plotted span end. A short window is therefore extended so the axis always contains every plotted span, instead of silently clipping the bars. Without `durationMs`, the axis is derived from the spans. Axis ticks read `0, 25%, 50%, 75%, 100%` of that total in `ms`.
+
+The chart view draws at most 50 rows and shows a visible "N / M spans shown" note when there are more. The **table view renders all spans**, with label, start, duration, status and meta as text. That table is the twin that keeps every value reachable: the hover/focus tooltip only adds detail and never gates a number. One direct duration label is drawn for the selected span, or for the longest span when nothing is selected; the axis and all status text use `--mt-text-*`.
+
+Bars use one neutral fill, are 16px thick with a 4px rounded data end, and sit on 1px solid gridlines on the shared axis. There is no categorical palette, no value ramp, no legend for the single series and no second axis. Status is an icon plus a visible word: status tokens paint only the chip and icon, never the word. Passing `labels` overrides the 13 short strings of `TraceTimelineLabels` (two view buttons, `viewLabel`, `statusLabel`, three status words, five column headings and `truncated`); the rest fall back to English defaults.
+
+## Install [#install]
+
+<InstallTabs component="TraceTimeline" />
+
+The registry item also installs `motet-theme` and the `use-controllable-state` lib item used by the view toggle and selection.
+
+## Props [#props]
+
+`TraceTimeline` accepts the attributes of a `<div>` except `children`. The ref and `className` go to the wrapper `<div>`, not to the chart or the table. `TraceTimelineView` is `'chart' | 'table'`.
+
+<PropsTable props={PROPS.TraceTimeline} id="props" />
+
+## Accessibility [#accessibility]
+
+- The view toggle is a `role="group"` named by `viewLabel`; Chart and Table are buttons with `aria-pressed`. Uncontrolled it starts on `'chart'`.
+- Each chart mark has its own transparent `<button>` hit area at least 24px wide and tall, with an `aria-label` of the label, start, duration and status word, plus `aria-pressed` when selected. Hover and keyboard focus share one tooltip: `role="tooltip"`, linked through `aria-describedby`, with the duration and start first, then the label and status/meta. The tooltip is not the only way to read any value — the table view or the mark's accessible name carries the same information.
+- Status chips are `role="img"` with an `aria-label` made from `statusLabel` and the word; the icon is `aria-hidden` and the word stays visible in `--mt-text-*`, so status is not colour-only.
+- The table view is a native `<table>` with `<th scope="col">` headers from `labels`. Rows are `tabindex="0"` with `aria-selected`; Enter or Space on a focused row selects it. The table has no name of its own: name the surrounding region yourself.
+- Gridlines and axis ticks are decorative text, with `aria-hidden` on the lines. Changing the view does not move focus or announce itself.
+
+## Notes [#notes]
+
+- Non-finite or negative `startMs` / `durationMs` never reaches a percentage style: geometry clamps to the plot while the table still shows the value you passed.
+- The 50-row bound applies only to the chart. Switching to `'table'` shows spans beyond that bound, so no span is hidden behind the tooltip or the chart limit.
+- The two themes use their own `--mt-*` token steps; there is no automatic colour inversion and no charting library bundled with the component.

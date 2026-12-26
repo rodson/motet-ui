@@ -5,7 +5,8 @@ import type { PropDoc } from '@/components/docs/props-table'
  * zh module and `packages/motet-ui/src/components/console/*.tsx`;
  * `tests/props-sources.test.tsx` enforces both. Only descriptions are prose.
  * `DataTableColumn`, `DataTableFilterPill`, `SelectOption`, `BreadcrumbItem`
- * and `MetricCardDelta` are documented in their component's page.
+ * and `MetricCardDelta` are documented in their component's page, as are the
+ * entry, span and labels types of `RequestLog`, `TraceTimeline` and `Playground`.
  */
 export const PROPS: Record<string, PropDoc[]> = {
   AlertBanner: [
@@ -73,6 +74,25 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'totalItems', type: 'number', description: 'Total item count. The "1–10 of 78" range shows only when this and `pageSize` are both given.' },
     { name: 'pageSize', type: 'number', description: 'Items per page, used for the range.' },
   ],
+  Playground: [
+    { name: 'title', type: 'string', required: true, description: 'The heading, and the shell\'s accessible name through `aria-labelledby`.' },
+    { name: 'description', type: 'ReactNode', description: 'A line under the title.' },
+    { name: 'controls', type: 'ReactNode', description: 'Host-owned controls slot, rendered as given in its own row.' },
+    { name: 'output', type: 'ReactNode', description: 'Host-owned result slot, rendered as given. Without it the empty output note is shown.' },
+    { name: 'status', type: "'idle' | 'running' | 'done' | 'error'", default: "'idle'", description: 'Picks the status icon and word; `running` also sets `aria-busy`. The host owns the state and the work.' },
+    { name: 'onRun', type: '() => void', description: 'Called when the Run button is pressed. The shell starts nothing by itself.' },
+    { name: 'onReset', type: '() => void', description: 'Called when the Reset button is pressed.' },
+    { name: 'labels', type: 'PlaygroundLabels', description: 'Overrides the nine short strings of `PlaygroundLabels`: `run`, `reset`, `statusLabel`, four `status*` words, `outputLabel` and `emptyOutput`. English defaults otherwise.' },
+  ],
+  RequestLog: [
+    { name: 'entries', type: 'RequestLogEntry[]', required: true, description: 'Rows, each `{ id, timestamp, method, path?, status, latencyMs, tokens?, detail? }`; `status` is `success`, `warning`, `error` or `running`.' },
+    { name: 'selectedId', type: 'string', description: 'Id of the selected row, for controlled use. Selecting a row expands its `detail` as plain text.' },
+    { name: 'onSelect', type: '(id: string) => void', description: 'Called with the id of a row that is clicked, or activated with Enter or Space.' },
+    { name: 'statusFilter', type: "RequestLogStatus | 'all'", description: "Active filter value, for controlled use (`RequestLogFilter` is `RequestLogStatus | 'all'`). Uncontrolled starts at `'all'`." },
+    { name: 'onStatusFilterChange', type: '(next: RequestLogFilter) => void', description: 'Called when a filter pill is pressed. The component filters `entries` in memory.' },
+    { name: 'emptyLabel', type: 'ReactNode', default: "'No requests'", description: 'Shown when the active filter leaves no rows.' },
+    { name: 'labels', type: 'RequestLogLabels', description: 'Overrides the 18 short strings of `RequestLogLabels`: five filter pills, four status words, six column headings, `filterLabel`, `detailLabel` and `truncated`.' },
+  ],
   Select: [
     { name: 'options', type: 'SelectOption[]', required: true, description: 'The choices, each `{ value, label, meta?, disabled? }`. A `disabled` option stays visible but cannot be chosen.' },
     { name: 'label', type: 'string', description: 'A visible label, linked to the button. Also names the listbox.' },
@@ -94,6 +114,16 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'hideHeader', type: 'boolean', default: 'false', description: 'Hides the title row, its close button and the body padding. `title` still names the dialog, and the host supplies its own chrome.' },
     { name: 'backdropClassName', type: 'string', description: 'Extra classes for the portalled backdrop, merged with its default styling.' },
     { name: 'children', type: 'ReactNode', required: true, description: 'The body, which scrolls when it is taller than the panel.' },
+  ],
+  TraceTimeline: [
+    { name: 'spans', type: 'TraceSpan[]', required: true, description: 'Spans, each `{ id, label, startMs, durationMs, status?, meta? }`; `status` is `done`, `error` or `running`. The table view renders every one of them.' },
+    { name: 'durationMs', type: 'number', description: 'Minimum time window in ms: `total = Math.max(provided, derivedTotal)`, so a short window extends to the latest plotted span end instead of clipping the marks. Without it the axis is derived from the spans.' },
+    { name: 'selectedId', type: 'string', description: 'Id of the selected span, for controlled use. The selected span gets the one direct duration label in the chart.' },
+    { name: 'onSelectSpan', type: '(id: string) => void', description: 'Called with the id of a span that is clicked, or activated with Enter or Space.' },
+    { name: 'view', type: "'chart' | 'table'", description: "Active view, for controlled use (`TraceTimelineView`). Uncontrolled starts at `'chart'`; `'table'` draws all spans with their values." },
+    { name: 'onViewChange', type: '(view: TraceTimelineView) => void', description: 'Called when Chart or Table is pressed.' },
+    { name: 'labels', type: 'TraceTimelineLabels', description: 'Overrides the 13 short strings of `TraceTimelineLabels`: two view buttons, `viewLabel`, `statusLabel`, three status words, five column headings and `truncated`.' },
+    { name: 'emptyLabel', type: 'ReactNode', default: "'No spans'", description: 'Shown when `spans` is empty, in either view.' },
   ],
   UsageQuotaBar: [
     { name: 'label', type: 'string', required: true, description: 'What is metered. Also the progressbar\'s accessible name.' },

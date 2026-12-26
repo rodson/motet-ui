@@ -1,0 +1,58 @@
+---
+title: TraceTimeline
+description: 同一条时间轴上的单色 span 图，配有可读出全部数值的表格视图。
+---
+
+import { PROPS } from '../props/console'
+
+`TraceTimeline` 展示每个分段何时开始、持续多久、处于什么状态。图表是共用一条时间轴的单一序列水平条，只用一种中性填充；身份由行名承载，而不是靠颜色。上方的视图切换可以换成一个列出全部分段的表格。组件不请求数据、不计时、不持久化。
+
+## 预览 [#preview]
+
+本页暂未放渲染示例。下面的用法示例只用本地常量、不发起请求。
+
+## 用法 [#usage]
+
+```tsx
+import { TraceTimeline, type TraceSpan } from 'motet-ui/console'
+
+const spans: TraceSpan[] = [
+  { id: 's-1', label: 'Retrieve', startMs: 0, durationMs: 120, status: 'done' },
+  { id: 's-2', label: 'Model', startMs: 120, durationMs: 740, status: 'running', meta: 'gpt-4o' },
+  { id: 's-3', label: 'Render', startMs: 860, durationMs: 90, status: 'error' },
+]
+
+<TraceTimeline spans={spans} durationMs={1000} view={view} onViewChange={setView} />
+```
+
+`TraceSpan` 为 `{ id, label, startMs, durationMs, status?, meta? }`，`status` 取 `done`、`error` 或 `running`。`durationMs` 是**最小时间窗口**，不是精确的轴长：`total = Math.max(provided, derivedTotal)`，其中 `derivedTotal` 是已绘制分段的最晚结束处。窗口偏短时会被延长，让时间轴始终容纳所有已绘制分段，而不是悄悄裁掉图形。不传 `durationMs` 时，时间轴由分段推导。轴刻度按该总时长的 `0`、`25%`、`50%`、`75%`、`100%` 显示，单位为 `ms`。
+
+图表视图最多绘制 50 行，更多分段时会显示可见的“N / M spans shown”提示。**表格视图渲染全部分段**，以文本列出名称、起点、时长、状态与 meta。这个表格视图是让每个数值都能读到的配对通道：hover/focus 的 tooltip 只是补充信息，绝不成为读取数值的唯一途径。图表里只有一处直接的时长标注，给选中的分段，未选中时给最长的分段；轴与全部状态文字使用 `--mt-text-*`。
+
+条形只用一种中性填充，厚 16px、数据端 4px 圆角，共用轴上画 1px 实线网格。没有分类色板、没有数值色阶、单一序列不需要图例，也没有第二根轴。状态由图标加可见文字表示：status 令牌只落在 chip 与图标上，不会给文字上色。传入 `labels` 可覆盖 `TraceTimelineLabels` 的 13 个短文案（两个视图按钮、`viewLabel`、`statusLabel`、三个状态词、五个列标题与 `truncated`），其余回落到英文默认值。
+
+## 安装 [#install]
+
+<InstallTabs component="TraceTimeline" />
+
+通过注册表安装时，还会安装 `motet-theme`，以及视图切换与选择所用的 `use-controllable-state` 库条目。
+
+## 属性 [#props]
+
+`TraceTimeline` 接受 `<div>` 的属性（`children` 除外）。ref 和 `className` 作用于外层 `<div>`，而不是图表或表格。`TraceTimelineView` 是 `'chart' | 'table'`。
+
+<PropsTable props={PROPS.TraceTimeline} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 视图切换是 `role="group"`，名称由 `viewLabel` 提供；Chart 与 Table 是带 `aria-pressed` 的按钮。非受控时从 `'chart'` 开始。
+- 每个图形都有独立的透明 `<button>` 命中区，宽高至少 24px，`aria-label` 含名称、起点、时长与状态词，选中时带 `aria-pressed`。鼠标悬停与键盘聚焦共用同一个 tooltip：`role="tooltip"`，通过 `aria-describedby` 关联，先给时长与起点，再给名称和状态 / meta。任何数值都不必依赖 tooltip 才能读到——表格视图与图形的无障碍名称都给出同样信息。
+- 状态 chip 为 `role="img"`，`aria-label` 由 `statusLabel` 与状态词组成；图标是 `aria-hidden`，状态词始终可见并使用 `--mt-text-*`，状态不只靠颜色区分。
+- 表格视图是原生 `<table>`，表头为 `<th scope="col">`，名称来自 `labels`。每行有 `tabindex="0"` 与 `aria-selected`；聚焦后按 Enter 或 Space 即可选中。表格本身没有名称：请自行为周围区域命名。
+- 网格线与轴刻度是装饰性文本，网格线带 `aria-hidden`。切换视图不会移动焦点，也不会自动播报。
+
+## 说明 [#notes]
+
+- `startMs` / `durationMs` 为非有限值或负值时，不会进入百分比样式：图形几何被限制在绘图区内，而表格仍显示你传入的值（无效值显示为破折号）。
+- 50 行上限只作用于图表。切到 `'table'` 就能看到上限之外的分段，不会有分段藏在 tooltip 或图表边界之后。
+- 两种主题各用自己的 `--mt-*` 令牌步阶，没有自动反色，也没有捆绑图表库。

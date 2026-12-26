@@ -1,0 +1,66 @@
+---
+title: Playground
+description: 供宿主运行示例的控制台外壳：标题、状态、控件与输出插槽，以及 Run 和 Reset 按钮。
+---
+
+import { PROPS } from '../props/console'
+
+`Playground` 是一个只负责呈现的外壳，用来装可以动手试的面板：标题、状态 chip、`controls` 行、`output` 区域与两个操作按钮。它不请求、不执行、不重置，也不保存任何数据。控件、结果与状态都由宿主掌管，再通过 props 传进来。
+
+## 预览 [#preview]
+
+本页暂未放渲染示例。下面的用法示例只用本地状态、不发起请求，可以直接复制到宿主应用里。
+
+## 用法 [#usage]
+
+```tsx
+import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+
+const [status, setStatus] = useState<PlaygroundStatus>('idle')
+const [output, setOutput] = useState<string>()
+
+<Playground
+  title="Prompt playground"
+  description="Try a prompt against your own endpoint."
+  status={status}
+  controls={<PromptComposer onSubmit={run} />}
+  output={output}
+  onRun={() => {
+    setStatus('running')
+    // 你的请求与状态更新写在这里。
+  }}
+  onReset={() => {
+    setStatus('idle')
+    setOutput(undefined)
+  }}
+/>
+```
+
+`controls` 与 `output` 是宿主自有的 `ReactNode` 插槽：外壳原样渲染，不检查也不改动内容。`status` 只决定状态图标与文字（`idle`、`running`、`done`、`error`），并在运行中加上 `aria-busy`。`onRun`、`onReset` 只上报点击，两个按钮不会自行禁用，也不会启动任何工作。没有 `output` 时，区域显示 `emptyOutput` 提示。
+
+`PlaygroundLabels` 有 9 个键：`run`、`reset`、`statusLabel`、`statusIdle`、`statusRunning`、`statusDone`、`statusError`、`outputLabel` 和 `emptyOutput`。传入 `labels` 可覆盖其中一个组件的部分文案，其余回落到简短的英文默认值；不新增 Provider 的 labels 键。
+
+## 安装 [#install]
+
+<InstallTabs component="Playground" />
+
+通过注册表安装时，还会安装 `motet-theme`，以及两个操作按钮用到的跨组 `button` 条目。
+
+## 属性 [#props]
+
+`Playground` 接受 `<div>` 的属性（`children` 与 `onReset` 除外）。ref 和 `className` 作用于外层区域。`PlaygroundStatus` 是 `'idle' | 'running' | 'done' | 'error'`。
+
+<PropsTable props={PROPS.Playground} id="props" />
+
+## 无障碍 [#accessibility]
+
+- 外层外壳是 `role="region"`，通过 `aria-labelledby` 由 `title` 标题命名；输出区是另一个 `role="region"`，名称来自 `outputLabel`。若同一处有多个区域，请自行给外层区块命名。
+- 状态 chip 为 `role="img"`，`aria-label` 由 `statusLabel` 与状态词组成。图标是 `aria-hidden`，状态词始终可见，并使用 `--mt-text-*`：状态不只靠颜色区分。
+- `running` 会给外壳设置 `aria-busy`。输出区不是 live region，若需要播报运行结束，请自行处理。
+- Run 与 Reset 是真正的 `Button`，名称来自 `labels` 且可见，Enter 和 Space 都能触发。状态变化时外壳不会移动焦点。
+
+## 说明 [#notes]
+
+- status 令牌只给 chip 和图标上色，文字使用 text 令牌，两种主题下都保持可读。
+- `description`、`controls`、`output` 都是可选的。操作栏始终渲染；要让按钮起作用，请传 `onRun` / `onReset`。
+- 外壳不碰 `window` 或 `document`，没有计时器，也不发网络请求，可用于服务端渲染。

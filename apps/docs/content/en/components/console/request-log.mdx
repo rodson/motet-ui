@@ -1,0 +1,64 @@
+---
+title: RequestLog
+description: A request log table with a status filter row above it, a status chip of icon plus text, and a plain-text detail row.
+---
+
+import { PROPS } from '../props/console'
+
+`RequestLog` draws a console's request log from the `entries` you pass: a native table, a row of status filter pills above it, and an optional detail row under the selected entry. The filter works in memory over `entries`. There is no fetching, polling or persistence.
+
+## Preview [#preview]
+
+A rendered demo is not part of this page yet. The usage example below uses local constants and no network.
+
+## Usage [#usage]
+
+```tsx
+import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+
+const entries: RequestLogEntry[] = [
+  { id: 'r-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: '{"model":"gpt-4o"}' },
+  { id: 'r-2', timestamp: '12:04:33', method: 'POST', path: '/v1/chat', status: 'error', latencyMs: 120 },
+]
+
+const [filter, setFilter] = useState<RequestLogFilter>('all')
+
+<RequestLog
+  entries={entries}
+  statusFilter={filter}
+  onStatusFilterChange={setFilter}
+  onSelect={(id) => openDetail(id)}
+/>
+```
+
+A `RequestLogEntry` is `{ id, timestamp, method, path?, status, latencyMs, tokens?, detail? }`, where `status` is `success`, `warning`, `error` or `running`. `RequestLogFilter` is `RequestLogStatus | 'all'`; `RequestLogLabels` supplies the five pill words, four status words, six column headings, `filterLabel`, `detailLabel` and `truncated` (18 keys). Pass `labels` to override them for one component; the rest fall back to short English defaults.
+
+The filter row is a full row above the table, not a control inside a card. The pills set `aria-pressed`, and the component filters `entries` itself; `statusFilter` / `onStatusFilterChange` let you keep the value in your state. Each status chip is an icon plus a visible word: the status token paints only the chip and icon, while the word uses `--mt-text-*`, so status is never colour-only.
+
+Selecting a row exposes its `detail` in a `<pre>` as plain text, cut to 2000 characters. At most 50 rows are drawn, with a visible "N / M requests shown" note under the table when the filter leaves more. It does not parse HTML and does not render `detail` as markup.
+
+## Install [#install]
+
+<InstallTabs component="RequestLog" />
+
+The registry item also installs `motet-theme` and the `use-controllable-state` lib item used by the filter and selection.
+
+## Props [#props]
+
+`RequestLog` accepts the attributes of a `<div>` except `children` and `onSelect`. The ref and `className` go to the wrapper `<div>`, not to the `<table>`.
+
+<PropsTable props={PROPS.RequestLog} id="props" />
+
+## Accessibility [#accessibility]
+
+- The filter row is a `role="group"` named by `filterLabel`; its pills are buttons with `aria-pressed`.
+- The log is a native `<table>` with `<th scope="col">` headers from `labels`. It has no accessible name of its own, because `aria-label` and other spread props land on the wrapper `<div>`: name the surrounding region yourself.
+- Rows are `tabindex="0"` with `aria-selected`. Clicking a row, or pressing Enter or Space on the focused row, selects it. Rows are not `role="button"`, so describe what a selection reveals in your own UI.
+- The status chip is `role="img"` with an `aria-label` made from the status column heading and the status word; its icon is `aria-hidden`. The word stays visible in `--mt-text-*`.
+- The detail row is text in a `<pre>`, not a live region. Nothing announces a new selection; do that in `onSelect` if it matters.
+
+## Notes [#notes]
+
+- The table scrolls horizontally inside its frame when the columns are wider than the container.
+- `timestamp`, `method`, `path`, status, latency and tokens are rendered as given; latency is shown with an `ms` suffix and missing optional values as an em dash.
+- Filtering, row selection and the 50-row bound all read `entries` in memory. For a server-paged log, pass the page you have fetched and keep the paging UI in your app.

@@ -8,8 +8,11 @@
     "metric-card",
     "modal",
     "pagination",
+    "playground",
+    "request-log",
     "select",
     "slide-over-drawer",
+    "trace-timeline",
     "usage-quota-bar"
   ]
 }

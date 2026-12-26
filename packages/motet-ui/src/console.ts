@@ -23,3 +23,25 @@ export { UsageQuotaBar } from './components/console/usage-quota-bar'
 export type { UsageQuotaBarProps } from './components/console/usage-quota-bar'
 export { AlertBanner } from './components/console/alert-banner'
 export type { AlertBannerProps, AlertTone } from './components/console/alert-banner'
+export { RequestLog } from './components/console/request-log'
+export type {
+  RequestLogProps,
+  RequestLogEntry,
+  RequestLogStatus,
+  RequestLogFilter,
+  RequestLogLabels,
+} from './components/console/request-log'
+export { TraceTimeline } from './components/console/trace-timeline'
+export type {
+  TraceTimelineProps,
+  TraceSpan,
+  TraceSpanStatus,
+  TraceTimelineView,
+  TraceTimelineLabels,
+} from './components/console/trace-timeline'
+export { Playground } from './components/console/playground'
+export type {
+  PlaygroundProps,
+  PlaygroundStatus,
+  PlaygroundLabels,
+} from './components/console/playground'

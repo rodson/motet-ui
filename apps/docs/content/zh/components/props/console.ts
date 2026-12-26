@@ -5,7 +5,8 @@ import type { PropDoc } from '@/components/docs/props-table'
  * `packages/motet-ui/src/components/console/*.tsx` 一致，由
  * `tests/props-sources.test.tsx` 校验；只有描述是文字。
  * `DataTableColumn`、`DataTableFilterPill`、`SelectOption`、`BreadcrumbItem`
- * 与 `MetricCardDelta` 写在各自组件的页面内。
+ * 与 `MetricCardDelta` 写在各自组件的页面内；`RequestLog`、`TraceTimeline`
+ * 和 `Playground` 的条目、分段与 labels 类型也一样。
  */
 export const PROPS: Record<string, PropDoc[]> = {
   AlertBanner: [
@@ -73,6 +74,25 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'totalItems', type: 'number', description: '总条数。只有同时给出它和 `pageSize`，才会显示“1–10 of 78”这样的范围。' },
     { name: 'pageSize', type: 'number', description: '每页条数，用于计算范围。' },
   ],
+  Playground: [
+    { name: 'title', type: 'string', required: true, description: '标题，并通过 `aria-labelledby` 作为外壳的无障碍名称。' },
+    { name: 'description', type: 'ReactNode', description: '标题下方的一行说明。' },
+    { name: 'controls', type: 'ReactNode', description: '宿主自有的控件插槽，单独占一行，原样渲染。' },
+    { name: 'output', type: 'ReactNode', description: '宿主自有的结果插槽，原样渲染。不传时显示空输出提示。' },
+    { name: 'status', type: "'idle' | 'running' | 'done' | 'error'", default: "'idle'", description: '决定状态图标与文字；`running` 还会设置 `aria-busy`。状态和实际工作都由宿主掌管。' },
+    { name: 'onRun', type: '() => void', description: '点击 Run 按钮时调用。外壳本身不会启动任何操作。' },
+    { name: 'onReset', type: '() => void', description: '点击 Reset 按钮时调用。' },
+    { name: 'labels', type: 'PlaygroundLabels', description: '覆盖 `PlaygroundLabels` 的 9 个短文案：`run`、`reset`、`statusLabel`、四个 `status*` 状态词、`outputLabel` 与 `emptyOutput`；不传则为英文默认值。' },
+  ],
+  RequestLog: [
+    { name: 'entries', type: 'RequestLogEntry[]', required: true, description: '日志行，每项为 `{ id, timestamp, method, path?, status, latencyMs, tokens?, detail? }`；`status` 取 `success`、`warning`、`error` 或 `running`。' },
+    { name: 'selectedId', type: 'string', description: '选中行的 id，用于受控模式。选中一行后，其 `detail` 会以纯文本展开。' },
+    { name: 'onSelect', type: '(id: string) => void', description: '点击某一行，或用 Enter、Space 激活时，以该行 id 调用。' },
+    { name: 'statusFilter', type: "RequestLogStatus | 'all'", description: "当前筛选值，用于受控模式（`RequestLogFilter` 即 `RequestLogStatus | 'all'`）。非受控时从 `'all'` 开始。" },
+    { name: 'onStatusFilterChange', type: '(next: RequestLogFilter) => void', description: '点击筛选标签时调用。组件在内存中筛选 `entries`。' },
+    { name: 'emptyLabel', type: 'ReactNode', default: "'No requests'", description: '当前筛选没有留下任何行时显示。' },
+    { name: 'labels', type: 'RequestLogLabels', description: '覆盖 `RequestLogLabels` 的 18 个短文案：五个筛选标签、四个状态词、六个列标题，以及 `filterLabel`、`detailLabel` 和 `truncated`。' },
+  ],
   Select: [
     { name: 'options', type: 'SelectOption[]', required: true, description: '选项，每项为 `{ value, label, meta?, disabled? }`。`disabled` 的选项仍显示但不可选。' },
     { name: 'label', type: 'string', description: '可见标签，与按钮关联，也作为列表框的名称。' },
@@ -94,6 +114,16 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'hideHeader', type: 'boolean', default: 'false', description: '隐藏标题行、其关闭按钮以及正文内边距。`title` 仍是无障碍名称，宿主自行提供界面结构。' },
     { name: 'backdropClassName', type: 'string', description: '追加到 portal 遮罩上的类名，与默认样式合并。' },
     { name: 'children', type: 'ReactNode', required: true, description: '正文，比面板高时可滚动。' },
+  ],
+  TraceTimeline: [
+    { name: 'spans', type: 'TraceSpan[]', required: true, description: '时间分段，每项为 `{ id, label, startMs, durationMs, status?, meta? }`；`status` 取 `done`、`error` 或 `running`。表格视图会渲染全部分段。' },
+    { name: 'durationMs', type: 'number', description: '时间轴的最小窗口（毫秒）：`total = Math.max(provided, derivedTotal)`，窗口偏短时会延长到已绘制分段的最晚结束处，而不是裁掉图形。不传时时间轴由分段推导。' },
+    { name: 'selectedId', type: 'string', description: '选中分段的 id，用于受控模式。图表里唯一的一处直接时长标注给选中的分段。' },
+    { name: 'onSelectSpan', type: '(id: string) => void', description: '点击某一分段，或用 Enter、Space 激活时，以该分段 id 调用。' },
+    { name: 'view', type: "'chart' | 'table'", description: "当前视图，用于受控模式（`TraceTimelineView`）。非受控时从 `'chart'` 开始；`'table'` 会画出全部分段及其数值。" },
+    { name: 'onViewChange', type: '(view: TraceTimelineView) => void', description: '点击 Chart 或 Table 时调用。' },
+    { name: 'labels', type: 'TraceTimelineLabels', description: '覆盖 `TraceTimelineLabels` 的 13 个短文案：两个视图按钮、`viewLabel`、`statusLabel`、三个状态词、五个列标题与 `truncated`。' },
+    { name: 'emptyLabel', type: 'ReactNode', default: "'No spans'", description: '`spans` 为空时在两种视图下显示。' },
   ],
   UsageQuotaBar: [
     { name: 'label', type: 'string', required: true, description: '被计量的对象，同时是进度条的无障碍名称。' },
