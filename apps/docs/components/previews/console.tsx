@@ -24,14 +24,25 @@ import {
   MetricCard,
   Modal,
   Pagination,
+  Playground,
+  RequestLog,
   Select,
   SlideOverDrawer,
+  TraceTimeline,
   Typography,
   UsageQuotaBar,
   type BreadcrumbItem,
   type DataTableColumn,
   type DataTableFilterPill,
+  type PlaygroundLabels,
+  type PlaygroundStatus,
+  type RequestLogEntry,
+  type RequestLogFilter,
+  type RequestLogLabels,
   type SelectOption,
+  type TraceSpan,
+  type TraceTimelineLabels,
+  type TraceTimelineView,
 } from 'motet-ui'
 import { useMemo, useState } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
@@ -805,6 +816,223 @@ export function EmptyStateVariants() {
     <div className="grid w-full max-w-3xl gap-4 sm:grid-cols-2">
       <EmptyState title={t.a} description={t.aDesc} className="py-8" />
       <EmptyState title={t.b} className="py-8" />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Console visualization: local constants, one row of controls above content  */
+/* ------------------------------------------------------------------------ */
+
+const LOG_ENTRIES: RequestLogEntry[] = [
+  { id: 'req-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: 'model=atlas-m\nstatus=200' },
+  { id: 'req-2', timestamp: '12:04:33', method: 'POST', path: '/v1/chat', status: 'warning', latencyMs: 1480, tokens: 9200, detail: 'Approaching the rate limit' },
+  { id: 'req-3', timestamp: '12:04:35', method: 'POST', path: '/v1/chat', status: 'error', latencyMs: 340, tokens: 410, detail: '429 Too Many Requests' },
+  { id: 'req-4', timestamp: '12:04:36', method: 'POST', path: '/v1/chat', status: 'running', latencyMs: 0 },
+  { id: 'req-5', timestamp: '12:04:38', method: 'GET', path: '/v1/usage', status: 'success', latencyMs: 226, tokens: 510 },
+]
+
+const LOG_LABELS: Record<DocsLang, RequestLogLabels> = {
+  en: {
+    filterAll: 'All', filterSuccess: 'Success', filterWarning: 'Warning', filterError: 'Error', filterRunning: 'Running',
+    statusSuccess: 'Success', statusWarning: 'Warning', statusError: 'Error', statusRunning: 'Running',
+    columnTime: 'Time', columnMethod: 'Method', columnPath: 'Path', columnStatus: 'Status', columnLatency: 'Latency', columnTokens: 'Tokens',
+    filterLabel: 'Filter by status', detailLabel: 'Detail', truncated: 'requests shown',
+  },
+  zh: {
+    filterAll: '全部', filterSuccess: '成功', filterWarning: '警告', filterError: '失败', filterRunning: '进行中',
+    statusSuccess: '成功', statusWarning: '警告', statusError: '失败', statusRunning: '进行中',
+    columnTime: '时间', columnMethod: '方法', columnPath: '路径', columnStatus: '状态', columnLatency: '延迟', columnTokens: '令牌数',
+    filterLabel: '按状态筛选', detailLabel: '详情', truncated: '条请求已显示',
+  },
+}
+
+const LOG_TEXT = {
+  en: { empty: 'No requests match this filter.', idle: 'Select a row to see its detail.', selected: 'Selected:' },
+  zh: { empty: '没有符合筛选条件的请求。', idle: '选中一行可查看详情。', selected: '已选：' },
+}
+
+/** The filter row is inside `RequestLog`, as one full row above its table. */
+export function RequestLogDemo() {
+  const lang = useDocsLang()
+  const copy = LOG_TEXT[lang]
+  const [filter, setFilter] = useState<RequestLogFilter>('all')
+  const [selectedId, setSelectedId] = useState('')
+  return (
+    <div className={stack}>
+      <RequestLog
+        entries={LOG_ENTRIES}
+        labels={LOG_LABELS[lang]}
+        statusFilter={filter}
+        onStatusFilterChange={setFilter}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+        emptyLabel={copy.empty}
+      />
+      <Typography variant="caption" data-testid="request-log-note">
+        {selectedId ? `${copy.selected} ${selectedId}` : copy.idle}
+      </Typography>
+    </div>
+  )
+}
+
+const TRACE_SPANS: Record<DocsLang, TraceSpan[]> = {
+  en: [
+    { id: 'retrieve', label: 'Retrieve', startMs: 0, durationMs: 120, status: 'done', meta: 'docs' },
+    { id: 'model', label: 'Model', startMs: 120, durationMs: 420, status: 'running', meta: 'gpt-4o' },
+    { id: 'tool', label: 'Tool call', startMs: 260, durationMs: 180, status: 'error', meta: 'timeout' },
+    { id: 'render', label: 'Render', startMs: 860, durationMs: 90, status: 'done' },
+  ],
+  zh: [
+    { id: 'retrieve', label: '检索', startMs: 0, durationMs: 120, status: 'done', meta: 'docs' },
+    { id: 'model', label: '模型', startMs: 120, durationMs: 420, status: 'running', meta: 'gpt-4o' },
+    { id: 'tool', label: '工具调用', startMs: 260, durationMs: 180, status: 'error', meta: 'timeout' },
+    { id: 'render', label: '渲染', startMs: 860, durationMs: 90, status: 'done' },
+  ],
+}
+
+const TRACE_LABELS: Record<DocsLang, TraceTimelineLabels> = {
+  en: {
+    chart: 'Chart', table: 'Table', viewLabel: 'View', statusLabel: 'Status',
+    statusDone: 'Done', statusError: 'Error', statusRunning: 'Running',
+    columnLabel: 'Span', columnStart: 'Start', columnDuration: 'Duration', columnStatus: 'Status', columnMeta: 'Meta',
+    truncated: 'spans shown',
+  },
+  zh: {
+    chart: '图表', table: '表格', viewLabel: '视图', statusLabel: '状态',
+    statusDone: '已完成', statusError: '失败', statusRunning: '进行中',
+    columnLabel: '分段', columnStart: '起点', columnDuration: '时长', columnStatus: '状态', columnMeta: '备注',
+    truncated: '个分段已显示',
+  },
+}
+
+const TRACE_TEXT = {
+  en: {
+    hint: 'Hover or focus a bar for its numbers; Table lists every span.',
+    empty: 'No spans', view: 'View:', chart: 'Chart', table: 'Table', selected: 'Selected:', none: 'none',
+  },
+  zh: {
+    hint: '悬停或聚焦条形查看数值；表格列出全部分段。',
+    empty: '没有分段', view: '视图：', chart: '图表', table: '表格', selected: '已选：', none: '无',
+  },
+}
+
+/** The chart's view toggle is one row above the marks; hover/focus and the table twin are live. */
+export function TraceTimelineDemo() {
+  const lang = useDocsLang()
+  const copy = TRACE_TEXT[lang]
+  const [view, setView] = useState<TraceTimelineView>('chart')
+  const [selectedId, setSelectedId] = useState('')
+  return (
+    <div className={stack}>
+      <TraceTimeline
+        spans={TRACE_SPANS[lang]}
+        labels={TRACE_LABELS[lang]}
+        durationMs={1000}
+        view={view}
+        onViewChange={setView}
+        selectedId={selectedId}
+        onSelectSpan={setSelectedId}
+        emptyLabel={copy.empty}
+      />
+      <Typography variant="caption" data-testid="trace-timeline-hint">
+        {copy.hint}
+      </Typography>
+      <Typography variant="caption" data-testid="trace-timeline-note">
+        {`${copy.view} ${copy[view]} · ${copy.selected} ${selectedId || copy.none}`}
+      </Typography>
+    </div>
+  )
+}
+
+const PLAYGROUND_ORDER: PlaygroundStatus[] = ['idle', 'running', 'done', 'error']
+const PLAYGROUND_STATUS_KEY: Record<PlaygroundStatus, 'statusIdle' | 'statusRunning' | 'statusDone' | 'statusError'> = {
+  idle: 'statusIdle', running: 'statusRunning', done: 'statusDone', error: 'statusError',
+}
+
+const PLAYGROUND_LABELS: Record<DocsLang, PlaygroundLabels> = {
+  en: {
+    run: 'Run', reset: 'Reset', statusLabel: 'Status',
+    statusIdle: 'Idle', statusRunning: 'Running', statusDone: 'Done', statusError: 'Error',
+    outputLabel: 'Output', emptyOutput: 'No output yet',
+  },
+  zh: {
+    run: '运行', reset: '重置', statusLabel: '状态',
+    statusIdle: '空闲', statusRunning: '运行中', statusDone: '已完成', statusError: '失败',
+    outputLabel: '输出', emptyOutput: '暂无输出',
+  },
+}
+
+const PLAYGROUND_TEXT = {
+  en: {
+    title: 'Prompt playground',
+    description: 'A local example: the host owns the controls, output and status.',
+    statusGroup: 'Status', controlsLabel: 'Model', controlsValue: 'atlas-m · temperature 0',
+    output: '200 OK · 842 ms · 612 tokens',
+    idle: 'No action yet.', ran: 'Run clicked.', reset: 'Reset clicked.',
+  },
+  zh: {
+    title: '提示词试验台',
+    description: '本地示例：控件、输出与状态都由宿主掌管。',
+    statusGroup: '状态', controlsLabel: '模型', controlsValue: 'atlas-m · temperature 0',
+    output: '200 OK · 842 ms · 612 tokens',
+    idle: '尚无操作。', ran: '已点击运行。', reset: '已点击重置。',
+  },
+}
+
+/** One status row above the shell; the slots are host-owned constants, not work done by the shell. */
+export function PlaygroundDemo() {
+  const lang = useDocsLang()
+  const copy = PLAYGROUND_TEXT[lang]
+  const labels = PLAYGROUND_LABELS[lang]
+  const [status, setStatus] = useState<PlaygroundStatus>('idle')
+  const [note, setNote] = useState<'idle' | 'ran' | 'reset'>('idle')
+  return (
+    <div className={stack}>
+      <div role="group" aria-label={copy.statusGroup} className="motet-toolbar-row flex w-full flex-wrap items-center gap-2">
+        {PLAYGROUND_ORDER.map((value) => (
+          <Button
+            key={value}
+            size="xs"
+            pill
+            variant={status === value ? 'primary' : 'outline'}
+            aria-pressed={status === value}
+            onClick={() => setStatus(value)}
+          >
+            {labels[PLAYGROUND_STATUS_KEY[value]]}
+          </Button>
+        ))}
+      </div>
+      <Playground
+        title={copy.title}
+        description={copy.description}
+        status={status}
+        labels={labels}
+        controls={
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] text-[var(--mt-text-tertiary)]">{copy.controlsLabel}</span>
+            <span data-testid="playground-controls" className="font-mono text-xs text-[var(--mt-text-primary)]">
+              {copy.controlsValue}
+            </span>
+          </div>
+        }
+        output={
+          <span data-testid="playground-output" className="font-mono text-xs text-[var(--mt-text-primary)]">
+            {copy.output}
+          </span>
+        }
+        onRun={() => {
+          setStatus('running')
+          setNote('ran')
+        }}
+        onReset={() => {
+          setStatus('idle')
+          setNote('reset')
+        }}
+      />
+      <Typography variant="caption" data-testid="playground-note">
+        {copy[note]}
+      </Typography>
     </div>
   )
 }

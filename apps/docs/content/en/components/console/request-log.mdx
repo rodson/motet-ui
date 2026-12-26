@@ -3,13 +3,18 @@ title: RequestLog
 description: A request log table with a status filter row above it, a status chip of icon plus text, and a plain-text detail row.
 ---
 
+import { RequestLogDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `RequestLog` draws a console's request log from the `entries` you pass: a native table, a row of status filter pills above it, and an optional detail row under the selected entry. The filter works in memory over `entries`. There is no fetching, polling or persistence.
 
 ## Preview [#preview]
 
-A rendered demo is not part of this page yet. The usage example below uses local constants and no network.
+Pick a status pill to filter the log; select a row to read its detail as plain text. The demo uses local constants and makes no requests.
+
+<Preview title="Request log" className="items-start">
+  <RequestLogDemo />
+</Preview>
 
 ## Usage [#usage]
 

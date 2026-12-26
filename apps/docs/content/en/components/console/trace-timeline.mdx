@@ -3,13 +3,18 @@ title: TraceTimeline
 description: A monochrome span chart on one shared time axis, with a table-view twin that keeps every value readable.
 ---
 
+import { TraceTimelineDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `TraceTimeline` shows when each span started, how long it ran and what state it was in. The chart is a single series of horizontal bars on one shared axis, with one neutral fill; identity comes from the row label, not from colour. A view toggle above it switches to a table that lists every span. Nothing is fetched, timed or persisted.
 
 ## Preview [#preview]
 
-A rendered demo is not part of this page yet. The usage example below uses local constants and no network.
+Hover or focus a bar for its values, then switch to Table to read every span as text. The demo uses local constants and makes no requests.
+
+<Preview title="Trace timeline" className="items-start">
+  <TraceTimelineDemo />
+</Preview>
 
 ## Usage [#usage]
 

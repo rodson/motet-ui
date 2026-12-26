@@ -3,13 +3,18 @@ title: RequestLog
 description: 请求日志表格：上方一整行状态筛选、图标加文字的状态 chip，以及纯文本详情行。
 ---
 
+import { RequestLogDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `RequestLog` 根据你传入的 `entries` 绘制控制台请求日志：一张原生表格、上方一排状态筛选标签，以及选中行下方可选的详情行。筛选在内存中对 `entries` 进行，不请求数据、不轮询、不持久化。
 
 ## 预览 [#preview]
 
-本页暂未放渲染示例。下面的用法示例只用本地常量、不发起请求。
+选择状态标签筛选日志；选中一行即可查看纯文本详情。示例只用本地常量，不发起请求。
+
+<Preview title="请求日志" className="items-start">
+  <RequestLogDemo />
+</Preview>
 
 ## 用法 [#usage]
 

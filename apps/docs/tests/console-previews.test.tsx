@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as previews from '@/components/previews/console'
+import { PlaygroundDemo, RequestLogDemo, TraceTimelineDemo } from '@/components/previews/console'
 import { Zh } from './helpers/zh'
 
 const rowIds = () =>
@@ -467,6 +468,228 @@ describe('console previews', () => {
     it('variants: without an icon, or an action', () => {
       render(<previews.EmptyStateVariants />)
       expect(screen.getAllByRole('heading')).toHaveLength(2)
+    })
+  })
+
+  describe('RequestLog demo', () => {
+    // `id` is not a column: timestamps identify the rows.
+    const logTimes = () =>
+      screen
+        .getAllByRole('row')
+        .map((r) => /\d{2}:\d{2}:\d{2}/.exec(r.textContent ?? '')?.[0])
+        .filter((time): time is string => Boolean(time))
+    const statusChip = (name: string) =>
+      document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!
+
+    it('renders without throwing, in both locales', () => {
+      expect(() => render(<RequestLogDemo />).unmount()).not.toThrow()
+      expect(() => render(<Zh><RequestLogDemo /></Zh>).unmount()).not.toThrow()
+    })
+
+    it('draws all four statuses as an icon plus a text-token word, in one table', () => {
+      const { container } = render(<RequestLogDemo />)
+      expect(screen.getAllByRole('columnheader')).toHaveLength(6)
+      expect(logTimes()).toEqual(['12:04:31', '12:04:33', '12:04:35', '12:04:36', '12:04:38'])
+      for (const word of ['Success', 'Warning', 'Error', 'Running']) {
+        const chip = statusChip(`Status: ${word}`)
+        expect(chip).not.toBeNull()
+        expect(within(chip).getByText(word).className).toContain('--mt-text-')
+        expect(chip.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+      }
+      expect(container.querySelector('.motet-toolbar-row')).not.toBeNull()
+    })
+
+    it('filters from the one row above the table and reports row selection', () => {
+      render(<RequestLogDemo />)
+      const group = screen.getByRole('group', { name: 'Filter by status' })
+      expect(group.closest('.motet-toolbar-row')).not.toBeNull()
+      const all = within(group).getByRole('button', { name: 'All' })
+      expect(all).toHaveAttribute('aria-pressed', 'true')
+      const warning = within(group).getByRole('button', { name: 'Warning' })
+      fireEvent.click(warning)
+      expect(warning).toHaveAttribute('aria-pressed', 'true')
+      expect(logTimes()).toEqual(['12:04:33'])
+      fireEvent.click(within(group).getByRole('button', { name: 'Running' }))
+      expect(logTimes()).toEqual(['12:04:36'])
+      fireEvent.click(all)
+      expect(logTimes()).toHaveLength(5)
+
+      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      fireEvent.click(errorRow)
+      expect(errorRow).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByText('429 Too Many Requests')).toBeInTheDocument()
+      expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-3')
+      const runningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:36'))!
+      fireEvent.keyDown(runningRow, { key: 'Enter' })
+      expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-4')
+    })
+
+    it('zh: Chinese filter row, columns, status words and detail', () => {
+      const { container } = render(<Zh><RequestLogDemo /></Zh>)
+      expect(screen.getByRole('group', { name: '按状态筛选' })).toBeInTheDocument()
+      expect(screen.getByRole('columnheader', { name: '时间' })).toBeInTheDocument()
+      const chip = statusChip('状态: 失败')
+      expect(within(chip).getByText('失败').className).toContain('--mt-text-')
+      fireEvent.click(within(screen.getByRole('group', { name: '按状态筛选' })).getByRole('button', { name: '警告' }))
+      expect(logTimes()).toEqual(['12:04:33'])
+      expect(screen.queryByRole('button', { name: 'All' })).toBeNull()
+      expect(container.textContent).toContain('状态')
+    })
+  })
+
+  describe('TraceTimeline demo', () => {
+    const hit = (container: HTMLElement, id: string) =>
+      container.querySelector<HTMLElement>(`[data-mt-hit-id="${id}"]`)!
+
+    it('renders without throwing, in both locales', () => {
+      expect(() => render(<TraceTimelineDemo />).unmount()).not.toThrow()
+      expect(() => render(<Zh><TraceTimelineDemo /></Zh>).unmount()).not.toThrow()
+    })
+
+    it('draws one neutral bar per span on one shared axis, with status icon plus text', () => {
+      const { container } = render(<TraceTimelineDemo />)
+      expect(container.querySelectorAll('[data-mt-span-id]')).toHaveLength(4)
+      expect(container.querySelectorAll('[data-mt-hit-id]')).toHaveLength(4)
+      expect(container.querySelector('[data-mt-axis]')).not.toBeNull()
+      expect(container.querySelectorAll('[data-mt-gridline]').length).toBeGreaterThan(0)
+      expect(container.querySelector('[data-mt-legend]')).toBeNull()
+      expect(container.querySelectorAll('[data-mt-direct-label]')).toHaveLength(1)
+      expect(screen.getByTestId('trace-timeline-hint')).toHaveTextContent('Hover or focus a bar')
+      for (const word of ['Done', 'Error', 'Running']) {
+        const chip = container.querySelector<HTMLElement>(`[aria-label="Status: ${word}"]`)!
+        expect(within(chip).getByText(word).className).toContain('--mt-text-')
+        expect(chip.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+      }
+      const group = screen.getByRole('group', { name: 'View' })
+      expect(group.closest('.motet-toolbar-row')).not.toBeNull()
+    })
+
+    it('shows the same values-first tooltip on hover and on keyboard focus', () => {
+      const { container } = render(<TraceTimelineDemo />)
+      const mark = hit(container, 'model')
+      expect(screen.queryByRole('tooltip')).toBeNull()
+      fireEvent.mouseEnter(mark)
+      const tooltip = screen.getByRole('tooltip')
+      const text = tooltip.textContent ?? ''
+      expect(text).toContain('420 ms')
+      expect(text).toContain('120 ms')
+      expect(text).toContain('Model')
+      expect(text).toContain('Running')
+      expect(text).toContain('gpt-4o')
+      expect((tooltip.textContent ?? '').indexOf('420 ms')).toBeLessThan((tooltip.textContent ?? '').indexOf('Model'))
+      expect(mark.getAttribute('aria-describedby')).toBe(tooltip.id)
+      fireEvent.mouseLeave(mark)
+      expect(screen.queryByRole('tooltip')).toBeNull()
+      act(() => mark.focus())
+      expect(screen.getByRole('tooltip').textContent).toBe(text)
+      fireEvent.blur(mark)
+      expect(screen.queryByRole('tooltip')).toBeNull()
+    })
+
+    it('switches to the table twin and back, with every value readable as text', () => {
+      const { container } = render(<TraceTimelineDemo />)
+      const group = screen.getByRole('group', { name: 'View' })
+      fireEvent.click(within(group).getByRole('button', { name: 'Table' }))
+      expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('Table')
+      expect(container.querySelectorAll('[data-mt-span-id]')).toHaveLength(0)
+      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+      expect(rows).toHaveLength(4)
+      for (const [label, start, duration, meta] of [
+        ['Retrieve', '0 ms', '120 ms', 'docs'],
+        ['Model', '120 ms', '420 ms', 'gpt-4o'],
+        ['Tool call', '260 ms', '180 ms', 'timeout'],
+        ['Render', '860 ms', '90 ms', '—'],
+      ]) {
+        const row = rows.find((r) => within(r).queryByText(label))!
+        expect(within(row).getByText(start)).toBeInTheDocument()
+        expect(within(row).getByText(duration)).toBeInTheDocument()
+        expect(within(row).getByText(meta)).toBeInTheDocument()
+      }
+      fireEvent.click(within(group).getByRole('button', { name: 'Chart' }))
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(container.querySelectorAll('[data-mt-span-id]')).toHaveLength(4)
+    })
+
+    it('reports selection from a mark and from a keyboard-selected table row', () => {
+      const { container } = render(<TraceTimelineDemo />)
+      fireEvent.click(hit(container, 'tool'))
+      expect(hit(container, 'tool')).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('tool')
+      fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Table' }))
+      const row = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('Render'))!
+      fireEvent.keyDown(row, { key: 'Enter' })
+      expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('render')
+    })
+
+    it('zh: Chinese view buttons, span labels, status words and hint', () => {
+      const { container } = render(<Zh><TraceTimelineDemo /></Zh>)
+      expect(screen.getByRole('group', { name: '视图' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '表格' })).toBeInTheDocument()
+      expect(container.textContent).toContain('工具调用')
+      expect(container.querySelector('[aria-label="状态: 失败"]')).not.toBeNull()
+      expect(screen.getByTestId('trace-timeline-hint')).toHaveTextContent('悬停或聚焦')
+      expect(screen.queryByRole('button', { name: 'Chart' })).toBeNull()
+    })
+  })
+
+  describe('Playground demo', () => {
+    const shell = () => screen.getByRole('region', { name: 'Prompt playground' })
+    const statusChip = (name: string) => document.querySelector<HTMLElement>(`[aria-label="${name}"]`)!
+
+    it('renders without throwing, in both locales', () => {
+      expect(() => render(<PlaygroundDemo />).unmount()).not.toThrow()
+      expect(() => render(<Zh><PlaygroundDemo /></Zh>).unmount()).not.toThrow()
+    })
+
+    it('shows the host-owned slots and an icon plus text-token status word', () => {
+      render(<PlaygroundDemo />)
+      expect(shell()).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: 'Output' })).toBeInTheDocument()
+      expect(screen.getByTestId('playground-controls')).toHaveTextContent('atlas-m')
+      expect(screen.getByTestId('playground-output')).toHaveTextContent('200 OK')
+      const chip = statusChip('Status: Idle')
+      expect(within(chip).getByText('Idle').className).toContain('--mt-text-')
+      expect(chip.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+    })
+
+    it('covers idle/running/done/error from one row above the shell, leaving the slots alone', () => {
+      render(<PlaygroundDemo />)
+      const group = screen.getByRole('group', { name: 'Status' })
+      expect(group.closest('[role="region"]')).toBeNull()
+      for (const word of ['Idle', 'Running', 'Done', 'Error']) {
+        const button = within(group).getByRole('button', { name: word })
+        fireEvent.click(button)
+        expect(button).toHaveAttribute('aria-pressed', 'true')
+        expect(statusChip(`Status: ${word}`)).not.toBeNull()
+        expect(within(statusChip(`Status: ${word}`)).getByText(word).className).toContain('--mt-text-')
+        expect(screen.getByTestId('playground-controls')).toHaveTextContent('atlas-m')
+        expect(screen.getByTestId('playground-output')).toHaveTextContent('200 OK')
+      }
+      fireEvent.click(within(group).getByRole('button', { name: 'Running' }))
+      expect(shell()).toHaveAttribute('aria-busy', 'true')
+    })
+
+    it('reports Run and Reset clicks without any work of its own', () => {
+      render(<PlaygroundDemo />)
+      expect(screen.getByTestId('playground-note')).toHaveTextContent('No action yet.')
+      fireEvent.click(screen.getByRole('button', { name: 'Run' }))
+      expect(screen.getByTestId('playground-note')).toHaveTextContent('Run clicked')
+      expect(statusChip('Status: Running')).not.toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }))
+      expect(screen.getByTestId('playground-note')).toHaveTextContent('Reset clicked')
+      expect(statusChip('Status: Idle')).not.toBeNull()
+    })
+
+    it('zh: Chinese status words, slot labels and action names', () => {
+      render(<Zh><PlaygroundDemo /></Zh>)
+      expect(screen.getByRole('region', { name: '提示词试验台' })).toBeInTheDocument()
+      expect(screen.getByRole('region', { name: '输出' })).toBeInTheDocument()
+      const group = screen.getByRole('group', { name: '状态' })
+      fireEvent.click(within(group).getByRole('button', { name: '已完成' }))
+      expect(statusChip('状态: 已完成')).not.toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: '运行' }))
+      expect(screen.getByTestId('playground-note')).toHaveTextContent('已点击运行')
+      expect(screen.queryByRole('button', { name: 'Run' })).toBeNull()
     })
   })
 

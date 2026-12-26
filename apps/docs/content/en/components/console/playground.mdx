@@ -3,13 +3,18 @@ title: Playground
 description: A console shell for a host-owned run, with title, status, controls and output slots, plus Run and Reset buttons.
 ---
 
+import { PlaygroundDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `Playground` is a presentation-only shell for a panel you can try things in: a heading, a status chip, a `controls` row, an `output` region and two action buttons. It does not fetch, run, reset or store anything. You own the controls, the result and the state, and pass them in as props.
 
 ## Preview [#preview]
 
-A rendered demo is not part of this page yet. The usage example below uses local state and no network, so it can be pasted into a host app as it is.
+Switch the status in the row above, then use Run and Reset to see which actions the shell reports. The controls and output are local constants; nothing is fetched.
+
+<Preview title="Playground" className="items-start">
+  <PlaygroundDemo />
+</Preview>
 
 ## Usage [#usage]
 

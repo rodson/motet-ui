@@ -3,13 +3,18 @@ title: Playground
 description: 供宿主运行示例的控制台外壳：标题、状态、控件与输出插槽，以及 Run 和 Reset 按钮。
 ---
 
+import { PlaygroundDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `Playground` 是一个只负责呈现的外壳，用来装可以动手试的面板：标题、状态 chip、`controls` 行、`output` 区域与两个操作按钮。它不请求、不执行、不重置，也不保存任何数据。控件、结果与状态都由宿主掌管，再通过 props 传进来。
 
 ## 预览 [#preview]
 
-本页暂未放渲染示例。下面的用法示例只用本地状态、不发起请求，可以直接复制到宿主应用里。
+在上方一行切换状态，再点击运行与重置，查看外壳上报的操作。控件与输出都是本地常量，不会发起请求。
+
+<Preview title="试验台" className="items-start">
+  <PlaygroundDemo />
+</Preview>
 
 ## 用法 [#usage]
 

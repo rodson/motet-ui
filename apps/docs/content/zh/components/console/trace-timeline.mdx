@@ -3,13 +3,18 @@ title: TraceTimeline
 description: 同一条时间轴上的单色 span 图，配有可读出全部数值的表格视图。
 ---
 
+import { TraceTimelineDemo } from '@/components/previews/console'
 import { PROPS } from '../props/console'
 
 `TraceTimeline` 展示每个分段何时开始、持续多久、处于什么状态。图表是共用一条时间轴的单一序列水平条，只用一种中性填充；身份由行名承载，而不是靠颜色。上方的视图切换可以换成一个列出全部分段的表格。组件不请求数据、不计时、不持久化。
 
 ## 预览 [#preview]
 
-本页暂未放渲染示例。下面的用法示例只用本地常量、不发起请求。
+悬停或聚焦条形查看数值，再切到表格，以文本读出全部分段。示例只用本地常量，不发起请求。
+
+<Preview title="调用时间线" className="items-start">
+  <TraceTimelineDemo />
+</Preview>
 
 ## 用法 [#usage]
 
