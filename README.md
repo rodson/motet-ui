@@ -80,7 +80,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 39 components</strong> — 20 foundation, 9 AI, 10 console</summary>
+<summary><strong>All 42 components</strong> — 20 foundation, 9 AI, 13 console</summary>
 
 ### Foundation
 
@@ -129,6 +129,9 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 - [`Pagination`](https://rodson.github.io/motet-ui/en/docs/components/console/pagination/): previous and next around numbered pages, with an optional “1–10 of 78” range.
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/en/docs/components/console/breadcrumbs/): the pages above the current one, as links or buttons.
 - [`EmptyState`](https://rodson.github.io/motet-ui/en/docs/components/console/empty-state/): icon, title, sentence and action for a list or page with nothing in it yet.
+- [`RequestLog`](https://rodson.github.io/motet-ui/en/docs/components/console/request-log/): a request log table with a status filter row above it, an icon-plus-text status chip and a bounded plain-text detail row.
+- [`TraceTimeline`](https://rodson.github.io/motet-ui/en/docs/components/console/trace-timeline/): a monochrome span chart on one shared axis, with a hover/focus tooltip and a table view that lists every span.
+- [`Playground`](https://rodson.github.io/motet-ui/en/docs/components/console/playground/): a shell for host-owned controls and output, with a status chip and Run / Reset buttons.
 
 </details>
 

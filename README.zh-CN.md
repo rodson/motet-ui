@@ -80,7 +80,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 39 个组件</strong> —— 基础 20 个、AI 9 个、控制台 10 个</summary>
+<summary><strong>全部 42 个组件</strong> —— 基础 20 个、AI 9 个、控制台 13 个</summary>
 
 ### 基础
 
@@ -129,6 +129,9 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - [`Pagination`](https://rodson.github.io/motet-ui/zh/docs/components/console/pagination/)：上一页、下一页夹着一排页码，可选显示“1–10 of 78”这样的范围。
 - [`Breadcrumbs`](https://rodson.github.io/motet-ui/zh/docs/components/console/breadcrumbs/)：当前页面之上的各级页面，以链接或按钮呈现。
 - [`EmptyState`](https://rodson.github.io/motet-ui/zh/docs/components/console/empty-state/)：图标、标题、一句说明和操作按钮，用于还没有内容的列表或页面。
+- [`RequestLog`](https://rodson.github.io/motet-ui/zh/docs/components/console/request-log/)：请求日志表格，上方一整行状态筛选、图标加文字的状态 chip，以及有界裁剪的纯文本详情行。
+- [`TraceTimeline`](https://rodson.github.io/motet-ui/zh/docs/components/console/trace-timeline/)：同一条时间轴上的单色 span 图，带 hover/focus tooltip 与列出全部分段的表格视图。
+- [`Playground`](https://rodson.github.io/motet-ui/zh/docs/components/console/playground/)：承载宿主自有控件与输出的外壳，带状态 chip 和 Run / Reset 按钮。
 
 </details>
 
