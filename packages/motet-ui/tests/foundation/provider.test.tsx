@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+import { ChatMessage } from '@/components/ai/chat-message'
 import { MotetProvider } from '@/components/foundation/provider'
 import type { MotetLabels as PublicMotetLabels } from '@/index'
 import { DEFAULT_MOTET_LABELS, useMotetLabels } from '@/lib/motet-labels'
@@ -135,6 +136,24 @@ describe('MotetProvider', () => {
       'data-mt-theme',
       'data-testid',
     ])
+  })
+
+  it('an inner provider without labels resets the subtree to the English defaults', () => {
+    render(
+      <MotetProvider data-testid="outer" labels={{ copy: 'Kopieer' }}>
+        <ChatMessage id="outer-message" role="assistant" content="outer" />
+        <MotetProvider data-testid="inner">
+          <LabelsProbe testId="inner-labels" />
+          <ChatMessage id="inner-message" role="assistant" content="inner" />
+        </MotetProvider>
+      </MotetProvider>,
+    )
+    const inner = within(screen.getByTestId('inner'))
+    expect(within(screen.getByTestId('outer')).getByRole('button', { name: 'Kopieer' })).toBeInTheDocument()
+    expect(inner.getByRole('button', { name: 'Copy' })).toBeInTheDocument()
+    expect(inner.queryByRole('button', { name: 'Kopieer' })).toBeNull()
+    expect(label('inner-labels', 'copy')?.textContent).toBe('Copy')
+    expect(label('inner-labels', 'retry')?.textContent).toBe('Retry')
   })
 
   it('renders on the server with labels', () => {

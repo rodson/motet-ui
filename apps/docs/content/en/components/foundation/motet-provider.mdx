@@ -33,7 +33,7 @@ export function App() {
 }
 ```
 
-Roots nest, and each one chooses its own theme. A nested root without a `theme` is Obsidian, not its parent's theme. For the full picture of themes and tokens, see [Theming](../../theming.mdx).
+Roots nest, and each one chooses its own theme. A nested root without a `theme` is Obsidian, not its parent's theme. A nested provider without `labels` falls back to the English defaults instead of inheriting the outer labels. For the full picture of themes and tokens, see [Theming](../../theming.mdx).
 
 `labels` supplies the short built-in copy and `aria-label`s for the whole subtree. Pass only the keys you need; the exported `MotetLabels` type is the contract, and keys you leave out keep their English defaults.
 

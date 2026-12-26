@@ -481,3 +481,21 @@ describe('AI SDK adapter guide', () => {
     }
   })
 })
+
+describe('MotetProvider nested labels', () => {
+  const page = (lang: (typeof LANGS)[number]) =>
+    readFileSync(join(CONTENT, lang, 'components', 'foundation', 'motet-provider.mdx'), 'utf8')
+
+  const FALLBACK = {
+    en: 'A nested provider without `labels` falls back to the English defaults instead of inheriting the outer labels.',
+    zh: '未传 `labels` 的嵌套 Provider 会回落到英文默认值，不继承外层的 labels。',
+  } as const
+
+  it.each(LANGS)('%s documents the nested provider label fallback', (lang) => {
+    expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(FALLBACK[lang])
+  })
+
+  it('zh states the fallback in Chinese, without copying the English sentence', () => {
+    expect(page('zh')).not.toContain(FALLBACK.en)
+  })
+})
