@@ -824,9 +824,14 @@ export function EmptyStateVariants() {
 /* Console visualization: local constants, one row of controls above content  */
 /* ------------------------------------------------------------------------ */
 
-const LOG_ENTRIES: RequestLogEntry[] = [
+/** Only prose detail follows the locale; technical identifiers stay shared. */
+type LocaleLogEntry = Omit<RequestLogEntry, 'detail'> & {
+  detail?: string | Record<DocsLang, string>
+}
+
+const LOG_ENTRIES: LocaleLogEntry[] = [
   { id: 'req-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: 'model=atlas-m\nstatus=200' },
-  { id: 'req-2', timestamp: '12:04:33', method: 'POST', path: '/v1/chat', status: 'warning', latencyMs: 1480, tokens: 9200, detail: 'Approaching the rate limit' },
+  { id: 'req-2', timestamp: '12:04:33', method: 'POST', path: '/v1/chat', status: 'warning', latencyMs: 1480, tokens: 9200, detail: { en: 'Approaching the rate limit', zh: '接近速率限制' } },
   { id: 'req-3', timestamp: '12:04:35', method: 'POST', path: '/v1/chat', status: 'error', latencyMs: 340, tokens: 410, detail: '429 Too Many Requests' },
   { id: 'req-4', timestamp: '12:04:36', method: 'POST', path: '/v1/chat', status: 'running', latencyMs: 0 },
   { id: 'req-5', timestamp: '12:04:38', method: 'GET', path: '/v1/usage', status: 'success', latencyMs: 226, tokens: 510 },
@@ -858,13 +863,20 @@ export function RequestLogDemo() {
   const copy = LOG_TEXT[lang]
   const [filter, setFilter] = useState<RequestLogFilter>('all')
   const [selectedId, setSelectedId] = useState('')
+  const entries = useMemo<RequestLogEntry[]>(
+    () => LOG_ENTRIES.map(({ detail, ...entry }) => ({
+      ...entry,
+      detail: typeof detail === 'string' ? detail : detail?.[lang],
+    })),
+    [lang],
+  )
   return (
     <div className={stack}>
       <RequestLog
-        entries={LOG_ENTRIES}
+        entries={entries}
         labels={LOG_LABELS[lang]}
         statusFilter={filter}
-        onStatusFilterChange={setFilter}
+        onStatusFilterChange={(next) => { setFilter(next); setSelectedId('') }}
         selectedId={selectedId}
         onSelect={setSelectedId}
         emptyLabel={copy.empty}

@@ -524,6 +524,22 @@ describe('console previews', () => {
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-4')
     })
 
+    it('clears the stale caption when a filter hides the selected row', () => {
+      render(<RequestLogDemo />)
+      const group = screen.getByRole('group', { name: 'Filter by status' })
+      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      fireEvent.click(errorRow)
+      expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-3')
+      fireEvent.click(within(group).getByRole('button', { name: 'Warning' }))
+      expect(logTimes()).toEqual(['12:04:33'])
+      expect(errorRow).not.toBeInTheDocument()
+      expect(screen.getByTestId('request-log-note')).not.toHaveTextContent('req-3')
+      expect(screen.getByTestId('request-log-note')).toHaveTextContent('Select a row to see its detail.')
+      const warningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
+      fireEvent.click(warningRow)
+      expect(screen.getByText('Approaching the rate limit')).toBeInTheDocument()
+    })
+
     it('zh: Chinese filter row, columns, status words and detail', () => {
       const { container } = render(<Zh><RequestLogDemo /></Zh>)
       expect(screen.getByRole('group', { name: '按状态筛选' })).toBeInTheDocument()
@@ -534,6 +550,18 @@ describe('console previews', () => {
       expect(logTimes()).toEqual(['12:04:33'])
       expect(screen.queryByRole('button', { name: 'All' })).toBeNull()
       expect(container.textContent).toContain('状态')
+
+      const warningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
+      fireEvent.click(warningRow)
+      expect(screen.getByText('详情')).toBeInTheDocument()
+      expect(screen.getByText('接近速率限制')).toBeInTheDocument()
+      expect(container.textContent).not.toContain('Approaching the rate limit')
+      // Technical identifiers and protocol text stay in Latin script in both locales.
+      fireEvent.click(within(screen.getByRole('group', { name: '按状态筛选' })).getByRole('button', { name: '全部' }))
+      expect(screen.getByTestId('request-log-note')).toHaveTextContent('选中一行可查看详情。')
+      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      fireEvent.click(errorRow)
+      expect(screen.getByText('429 Too Many Requests')).toBeInTheDocument()
     })
   })
 
@@ -619,6 +647,9 @@ describe('console previews', () => {
       const row = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('Render'))!
       fireEvent.keyDown(row, { key: 'Enter' })
       expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('render')
+      const toolRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('Tool call'))!
+      fireEvent.keyDown(toolRow, { key: ' ' })
+      expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('tool')
     })
 
     it('zh: Chinese view buttons, span labels, status words and hint', () => {
