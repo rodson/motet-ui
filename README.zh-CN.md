@@ -82,7 +82,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 组件
 
 <details>
-<summary><strong>全部 42 个组件</strong> —— 基础 20 个、AI 9 个、控制台 13 个</summary>
+<summary><strong>全部组件</strong> —— 基础、AI 与控制台三组</summary>
 
 ### 基础
 

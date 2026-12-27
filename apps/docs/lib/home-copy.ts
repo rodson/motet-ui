@@ -1,6 +1,7 @@
 import type { ToolApprovalLabels } from 'motet-ui'
 import type { DemoPhase } from './demo'
 import { NPM_INSTALL, shadcnInstall } from './install'
+import { COMPONENT_PAGES } from './page-manifest'
 
 /**
  * Copy for the home page, in both locales. The docs pages themselves are MDX
@@ -51,54 +52,12 @@ export interface HomeCopy {
   footer: string
 }
 
-const FOUNDATION = [
-  'Button',
-  'Input',
-  'Tabs',
-  'Tooltip',
-  'Switch',
-  'Slider',
-  'SegmentedControl',
-  'Toast',
-  'ApiKeyInput',
-  'Badge',
-  'Kbd',
-  'Checkbox',
-  'DropdownMenu',
-  'Skeleton',
-  'Avatar',
-  'SurfaceCard',
-  'Typography',
-  'BrandGlyph',
-  'MotetMark',
-  'MotetProvider',
-]
-const AI = [
-  'ChatMessage',
-  'ModelSelector',
-  'PromptComposer',
-  'PromptStarterGrid',
-  'ProcessTimeline',
-  'CodeBlock',
-  'FilePreviewPane',
-  'Conversation',
-  'ToolApproval',
-]
-const CONSOLE = [
-  'DataTable',
-  'MetricCard',
-  'UsageQuotaBar',
-  'AlertBanner',
-  'Modal',
-  'SlideOverDrawer',
-  'Select',
-  'Pagination',
-  'Breadcrumbs',
-  'EmptyState',
-  'RequestLog',
-  'TraceTimeline',
-  'Playground',
-]
+/** Card names come from the manifest: adding a component needs no copy edit. */
+const namesIn = (group: ComponentGroup['id']): string[] =>
+  COMPONENT_PAGES.filter((page) => page.group === group).map((page) => page.name)
+const FOUNDATION = namesIn('foundation')
+const AI = namesIn('ai')
+const CONSOLE = namesIn('console')
 
 const en: HomeCopy = {
   eyebrow: 'MIT · React 18 and 19',

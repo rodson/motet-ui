@@ -82,7 +82,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Components
 
 <details>
-<summary><strong>All 42 components</strong> — 20 foundation, 9 AI, 13 console</summary>
+<summary><strong>All components</strong> — foundation, AI and console</summary>
 
 ### Foundation
 
