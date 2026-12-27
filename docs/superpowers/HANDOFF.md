@@ -6,11 +6,14 @@
 
 - 批次起手时 `main` 与 `origin/main` 同为 `236a095`（Version Packages PR #20 的合并点）；此前积压的 34 个代码提交加交接文档更新共 35 个已 push，发布流程已完成。本批从 `chore/post-release-starter` 的 `7ea7ca2` 出发，6 个提交（`7ea7ca2`..`9900741`）已本地合并回 `main` 并 push；现 `main` 与 `origin/main` 同为 `9900741`。
 - 组件 42 个（20 foundation / 9 AI / 13 console）；registry 65 项（含 index 共 66 个 JSON）；组件页 42；静态文档页 106。
-- 校验基线：`pnpm typecheck`、`pnpm lint`、`pnpm test`（库 775 / registry 45 / docs 883，新增 starter 契约测试）、`pnpm registry:build`、`pnpm --filter docs build`（`check-export.mjs` OK：106 docs pages / 66 registry files / 43 advertised）、`pnpm --filter docs test` 全绿；外加 `examples/starter` 的独立安装 + `pnpm build` 验证。
+- 校验基线：`pnpm typecheck`、`pnpm lint`、`pnpm test`（库 775 / registry 45 / docs 883，新增 starter 契约测试；本批后 907，见下方新批次说明）、`pnpm registry:build`、`pnpm --filter docs build`（`check-export.mjs` OK：106 docs pages / 66 registry files / 43 advertised）、`pnpm --filter docs test` 全绿；外加 `examples/starter` 的独立安装 + `pnpm build` 验证。
 - npm latest = `motet-ui@0.8.0`，tag `motet-ui@0.8.0` 已存在；**0.8.0 已发布**（`349dbda` 的 Version Packages PR #20 合并为 `236a095` 后 `pnpm release` 发布）。原 5 条 changeset（`p0-presentation-components`、`p1-internal-behavior-fixes`、`p2a-foundation-primitives`、`p2b-provider-labels`、`p2a2-console-visualization`）已全部消费，`.changeset/` 只剩 `config.json`；本批不新增 changeset。
 - 根 `CHANGELOG.md` 已补 `## 0.8.0 — 2026-12-27` 发布说明，en/zh changelog 页写 `**0.8.0**`；`examples/starter` 声明 `^0.8.0` 并已真实安装验证，演示全部 7 种 part，无 lockfile。
 - GitHub 仓库描述仍停在最旧的文案（`gh repo edit` 被 403 挡住，见"待办"）；star / fork 数在发布后未复核。
 - `hero.png`（2880×1800）与 `demo.gif`（900×563、70 帧 / 8 fps / 循环）都已按新定位重录，中英 README 的图片说明同步。
+- 2026-12-27 追加的「发版版本同步收口」批次（设计 `specs/2026-12-27-release-version-sync-design.md`、计划 `plans/2026-12-27-release-version-sync.md`）：首页 eyebrow 与 bug 模板不再含装饰性版本号，`hero.png` / `og.png` 已按无版本构图重录；新增 `scripts/sync-version.mjs`（`--check` / `--write` / `--root`），从 `packages/motet-ui/package.json` 推导双语 changelog 页版本号、starter 依赖、`SECURITY.md` 版本表，并一次性插入根 `CHANGELOG.md` 的新版本起步段（不覆盖人工润色）；`pnpm version:check` / `version:sync` 接入 CI 与 `changesets/action` 的 `version-script`，starter 安装检查在目标版本尚未发布时跳过（覆盖版本 PR 与合并 push 的发布竞速窗口）；守护测试改为版本无关，`CONTRIBUTING.md` 发布清单从四步缩成两步。新增 `apps/docs/tests/sync-version.test.ts` 的 5 个契约测试；临时副本的 0.9.0 演练与全量校验结果见本批账本。**残余风险**：真实版本 PR 的端到端行为（`changesets/action` 把生成结果提交进 PR）尚未演练，第一次发版时确认。
+
+- 2026-12-27 追加的「落地转化与发布同步」批次：0.8.0 版本元数据（首页 eyebrow、`SECURITY.md`、bug 模板）与 `hero.png` / `og.png` 全部同步到当前首页文案；中英 README 首屏「Live docs & demo」改指真正带演示的 `/en/` 与 `/zh/`，「Starter app」改指 StackBlitz，首页新增双语「Run the starter」入口，Showcase 换成仓库内两个可运行示例，组件卡补齐 42/42，对外描述统一为 "One package"（避免与包的 6 个 runtime 依赖混淆）。新增 `apps/docs/tests/launch-readiness.test.tsx` 的 24 个守护测试，把发版后最容易漏的这些事实钉住。全量校验按 CONTRIBUTING 顺序全绿（docs 907 个测试）；`hero.png` / `og.png` 用本机 headless Chrome + CDP 按 `docs/assets/README.md` 的构图重录。
 
 ### 已完成批次（都在 `main`）
 
@@ -77,7 +80,7 @@ P2 系列（a/b/c/d/a2）、minor 清理批与 2026-12-27 的"0.8.0 发布后同
 
 ## 剩余优化点（按价值 / 代价排序，均非阻塞）
 
-1. **对外发布与描述**：GitHub 描述（`gh repo edit` 403）、中英发布文案与"和 AI Elements / assistant-ui 怎么选"说明、Show HN / r/reactjs / X / 掘金 / V2EX / awesome / shadcn registry 目录曝光。都需本人权限或对外发布，详见"待办"。版本发布本身与仓库内版本同步（根 `CHANGELOG.md` 的 `0.8.0 — 2026-12-27`、en/zh changelog 页 `**0.8.0**`、`examples/starter` 的 `^0.8.0`）已完成，不再阻塞；下次发版时按同样顺序同步这些版本描述。
+1. **对外发布与描述**：GitHub 描述（`gh repo edit` 403）、中英发布文案与"和 AI Elements / assistant-ui 怎么选"说明、Show HN / r/reactjs / X / 掘金 / V2EX / awesome / shadcn registry 目录曝光。都需本人权限或对外发布，详见"待办"。版本发布本身与仓库内版本同步（根 `CHANGELOG.md` 的 `0.8.0 — 2026-12-27`、en/zh changelog 页 `**0.8.0**`、`examples/starter` 的 `^0.8.0`）已完成，不再阻塞；**下次发版不再手工同步这些位置**，由 `pnpm version:sync` 生成，见下方新批次说明。
 2. **已明确延期的工程项**（见 `specs/2026-12-26-p2a2-minor-cleanup-design.md` 的"明确延期"）：普通 `<table><tr>` 上的 `aria-selected` 改 `role="grid"`（牵动 19 处 role 断言与中英措辞）、`base.css:402` 的 40rem 视口媒体查询改 `@container` 绘图区宽度（需 registry 重生成与布局断言重写）、7 页 display-only 片段未声明标识符的一致性写法、tooltip 状态词加图标、三组件 `text()` helper 收敛（会新增 `registry:lib` 项并动 65 项计数）。清理批账本 `/tmp/p2a2-cleanup-sdd-progress.md` 另留了几条纯测试/流程小项，都不改出货值或硬规则。
 3. **需要新 public prop 的越界项**（若以后要做得先走设计 + 双语 props + changeset）：`errorLabels.error` 前缀、`branch.count<=1` 的 `‹ 1/1 ›` 展示、嵌套 `MotetProvider` 继承外层 labels（现只文档化）、`TraceTimeline` 宿主窗口化 / 分页；以及 ARIA 批次（输出区 `aria-busy` 实际播报效果有限）、`RequestLogDemo` 点当前筛选也清选中的交互细化。
 4. **素材与验证**：`hero.png` / `demo.gif` 尚未覆盖新 console 组件，若要重录需仓库外脚本 `/tmp/motet-capture`；当前 dataviz 的"渲染后看一眼"只靠导出 HTML + jsdom，没有浏览器截图/视觉回归，这是唯一可考虑补的工程化检查。
@@ -86,7 +89,7 @@ P2 系列（a/b/c/d/a2）、minor 清理批与 2026-12-27 的"0.8.0 发布后同
 ## 待办（需要本人在有权限的环境操作）
 
 1. GitHub 描述：`gh repo edit` 曾返回 `HTTP 403: Resource not accessible by personal access token`。用有 repo 元数据写权限的凭据执行：
-   `gh repo edit rodson/motet-ui --description "React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry."`
+   `gh repo edit rodson/motet-ui --description "React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry."`
    该文案与 `packages/motet-ui/package.json` 的 `description` 一致；改完用 `gh repo view rodson/motet-ui --json description` 复核。没有任何代码/测试/构建依赖它。
 2. 曝光：Show HN、r/reactjs、X、掘金/V2EX、awesome 列表、shadcn registry 目录；中英发布文案与"和 AI Elements / assistant-ui 怎么选"的说明尚未起草。发帖是对外发布，需本人操作。
 

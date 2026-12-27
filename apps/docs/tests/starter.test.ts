@@ -26,9 +26,10 @@ describe('examples/starter/package.json', () => {
       devDependencies?: Record<string, string>
     }
 
-  it('installs the published 0.8.0 without a local file alias', () => {
+  it('installs the published version without a local file alias', () => {
     expect(pkg().dependencies, 'starter has no dependencies').toBeDefined()
-    expect(pkg().dependencies?.['motet-ui']).toBe('^0.8.0')
+    const version: string = JSON.parse(readFileSync(join(ROOT, 'packages/motet-ui/package.json'), 'utf8')).version
+    expect(pkg().dependencies?.['motet-ui']).toBe(`^${version}`)
 
     const versions = { ...pkg().dependencies, ...pkg().devDependencies }
     for (const [name, range] of Object.entries(versions)) {

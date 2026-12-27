@@ -28,6 +28,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm version:check
       - run: pnpm --filter motet-ui test:packaging
       - run: pnpm --filter motet-ui build
       - run: pnpm registry:build
@@ -39,8 +40,16 @@ jobs:
       # lockfile, and CI=true makes pnpm default to --frozen-lockfile, so each needs its
       # own install with --ignore-workspace --no-frozen-lockfile before its checks.
       - name: Build examples/starter
+        # The version PR (and the merge push that starts the release) point the
+        # starter at a version npm does not have yet. Wait for the publish rather
+        # than racing it; the check runs on every push once the version exists.
         working-directory: examples/starter
         run: |
+          version=$(node -p "require('../../packages/motet-ui/package.json').version")
+          if ! pnpm view "motet-ui@$version" version >/dev/null 2>&1; then
+            echo "motet-ui@$version is not published yet; skipping starter install/build"
+            exit 0
+          fi
           pnpm install --ignore-workspace --no-frozen-lockfile
           pnpm build
       - name: Typecheck + build examples/ai-sdk-chat

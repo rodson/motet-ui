@@ -13,6 +13,8 @@
     "lint": "eslint .",
     "dev:docs": "pnpm --filter motet-ui build && pnpm --filter docs dev",
     "registry:build": "pnpm --filter @motet-ui/registry build",
+    "version:check": "node scripts/sync-version.mjs --check",
+    "version:sync": "changeset version && node scripts/sync-version.mjs --write",
     "release": "pnpm build && changeset publish",
     "changeset": "changeset"
   },

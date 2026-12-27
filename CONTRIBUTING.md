@@ -18,6 +18,7 @@ Run these before opening a pull request. CI runs the same list in the same order
 pnpm typecheck
 pnpm lint
 pnpm test
+pnpm version:check
 pnpm --filter motet-ui test:packaging
 pnpm --filter motet-ui build
 pnpm registry:build
@@ -44,16 +45,16 @@ Pick `motet-ui`, choose the bump, and describe the change from a consumer's poin
 
 ## Releasing
 
-Every release is driven by a changeset (`pnpm changeset`), which opens the version PR; the first release, 0.1.0, was published directly from the version in `package.json`.
+Every release is driven by a changeset (`pnpm changeset`). The release workflow runs `pnpm version:sync` as its `version-script`: `changeset version` bumps `packages/motet-ui/package.json` and writes `packages/motet-ui/CHANGELOG.md`, then `scripts/sync-version.mjs --write` puts every derived fact into the same Version Packages PR. The first release, 0.1.0, was published directly from the version in `package.json`.
 
-The docs site renders the root `CHANGELOG.md`, but changesets writes its entries to `packages/motet-ui/CHANGELOG.md`. A version PR therefore also adds its section to the root file, headed `## <version> — <YYYY-MM-DD>`, before it is merged. If the publish date is not known yet, the heading may read `## <version> — unreleased`; replace `unreleased` with the date when the release goes out, and correct the date if it slipped.
+`--write` updates `**<version>**` in both changelog pages, the `motet-ui` dependency in `examples/starter/package.json`, the supported-versions table in `SECURITY.md`, and inserts a `## <version> — unreleased` section into the root `CHANGELOG.md` with single-line items taken from the changesets-generated changelog. It never rewrites a section that already exists, so editing the release notes or replacing `unreleased` with the publish date is safe. `pnpm version:check` is the read-only CI gate: it fails with the list of stale files if any derived fact disagrees with `package.json`.
 
-The version PR runs the same CI checks, and `apps/docs/tests/changelog.test.tsx` fails if the root changelog or the two changelog pages disagree with `package.json`. Do not merge a red version PR; sync the new version everywhere first:
+The version PR runs the same CI checks, including `pnpm version:check`; `apps/docs/tests/changelog.test.tsx` additionally checks that the newest root changelog section matches `package.json` and that its status is `unreleased` or an ISO date. Do not merge a red version PR. The two human actions left at release time are:
 
-1. Add the new section to the root `CHANGELOG.md`, following the wording and `Added` / `Fixed` sections of the changesets-generated `packages/motet-ui/CHANGELOG.md`.
-2. Update `**<version>**` in `apps/docs/content/en/changelog.mdx` and `apps/docs/content/zh/changelog.mdx`, and the `v0.x` eyebrow in `apps/docs/lib/home-copy.ts`.
-3. Update the supported version in `SECURITY.md`, the dependency in `examples/starter/package.json`, and the placeholder in `.github/ISSUE_TEMPLATE/bug_report.yml`.
-4. If the eyebrow changed, recapture `docs/assets/hero.png` and `apps/docs/public/og.png` (see `docs/assets/README.md`). Steps 3 and 4 have no test guarding them.
+1. Review the generated PR and polish the root `CHANGELOG.md` notes if they need an editor; replace `unreleased` with the publish date when it is known (and correct it if it slipped).
+2. Confirm the PR is green. `docs/assets/hero.png` and `apps/docs/public/og.png` do not carry a version, so a release never requires recapturing them; recapture only when the visible home-page copy or composition changes (see `docs/assets/README.md`).
+
+One CI exception: `Build examples/starter` probes npm for the version in `packages/motet-ui/package.json` and skips its install/build while that version is unpublished — the version PR, and the merge push before the publish finishes, are exactly that window. Every other check always runs, including `pnpm version:check`; the starter install/build runs normally again on the next push once the release is out.
 
 ## Commits and pull requests
 
