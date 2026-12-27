@@ -1,6 +1,6 @@
 # Motet
 
-> React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+> React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 >
 > Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer).
 >

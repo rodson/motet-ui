@@ -58,6 +58,12 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
               <GitHubMark className="h-4 w-4" />
               {copy.github}
             </a>
+            <a
+              href="https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-fd-border px-6 text-sm font-medium text-fd-foreground transition-colors hover:bg-fd-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+            >
+              {copy.starter}
+            </a>
           </div>
           <InstallSnippet copy={copy.install} className="mt-7 w-full max-w-[40rem]" />
         </div>

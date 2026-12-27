@@ -4,9 +4,11 @@
 
 ### One agent turn, seven kinds of parts.
 
-React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 
 A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. `process` parts nest `agent` steps under `children` and use `waiting` as a step status; steering sent while a turn runs arrives as an `interjection` part. Motet renders what you give it: no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+
+**Bring your own runtime.** Streaming, persistence and agent state stay in your app; Motet draws the turn and the console around them.
 
 **The chat and the console, in one voice.** Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Every rule lives inside `.motet`, with a defined override order.
 
@@ -14,7 +16,7 @@ A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `proc
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[Live docs & demo](https://rodson.github.io/motet-ui/en/docs/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](./examples/starter/) · [Changelog](./CHANGELOG.md)
+[Live docs & demo](https://rodson.github.io/motet-ui/en/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [Changelog](./CHANGELOG.md)
 
 ![The Motet docs home page in the Obsidian theme: the headline “One agent turn, seven kinds of parts.”, the install command, and the top of a live demo with a plan list](./docs/assets/hero.png)
 
@@ -67,7 +69,7 @@ Want to see a whole app before installing? [The starter](./examples/starter/) ru
 ## Why Motet
 
 - **One agent turn, drawn from parts.** A `ChatMessage` takes typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. Process steps nest `agent` steps in `children` and use `waiting` as a status; an `interjection` part is steering sent while the turn runs. The host decides what a part means; Motet renders it.
-- **Two halves, one kit.** The chat surface and the console around it share one dependency, one token set and one set of keyboard rules: message parts sit beside usage meters, data tables and API key management.
+- **Two halves, one kit.** The chat surface and the console around it come from one package, one token set and one set of keyboard rules: message parts sit beside usage meters, data tables and API key management.
 - **Stays out of your CSS.** Every rule is scoped to `.motet`. Base styles sit below your utilities, so `className` wins; hover and focus styles give way to the same variant on the element `className` reaches. Works with plain CSS or Tailwind v4.
 - **Pick how you own it.** Install the compiled package with one stylesheet (no Tailwind required), or copy the source in with the shadcn CLI and edit it like your own code. Both render the same DOM.
 - **Replies that read like replies.** Assistant text is Markdown with GFM out of the box: fenced code goes to `CodeBlock`, tables, task lists and strikethrough work, and single newlines survive; user text stays plain. `renderText` takes over both roles when you want a renderer of your own. `CodeBlock` has a small built-in tokenizer for common languages, and a `highlight` slot for Shiki, Prism or whatever you already use.
@@ -156,7 +158,10 @@ Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) cover
 
 ## Showcase
 
-Apps and sites built with Motet. The list is currently empty.
+Apps and sites built with Motet. These are the runnable examples in this repository; the list grows as people share what they built.
+
+- [Starter](./examples/starter/) — a chat surface and a console in the browser, all seven part kinds, no API key or server. [Run it on StackBlitz](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter).
+- [AI SDK chat](./examples/ai-sdk-chat/) — the same view layer behind a real model, using `useChat` and the optional `motet-ui/ai-sdk` mapper; the API key stays on its tiny Node server.
 
 Built something with Motet? Open an issue with a link and we'll add it to a showcase.
 

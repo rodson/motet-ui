@@ -25,6 +25,8 @@ export interface HomeCopy {
   lede: string
   detail: string
   getStarted: string
+  /** Label for the one-click starter, the shortest path to a running app. */
+  starter: string
   github: string
   docs: string
   install: { npm: string; shadcn: string; copy: string; copied: string; label: string }
@@ -65,6 +67,11 @@ const FOUNDATION = [
   'DropdownMenu',
   'Skeleton',
   'Avatar',
+  'SurfaceCard',
+  'Typography',
+  'BrandGlyph',
+  'MotetMark',
+  'MotetProvider',
 ]
 const AI = [
   'ChatMessage',
@@ -88,15 +95,19 @@ const CONSOLE = [
   'Pagination',
   'Breadcrumbs',
   'EmptyState',
+  'RequestLog',
+  'TraceTimeline',
+  'Playground',
 ]
 
 const en: HomeCopy = {
-  eyebrow: 'v0.7 · MIT · React 18 and 19',
+  eyebrow: 'MIT · React 18 and 19',
   title: 'One agent turn, seven kinds of parts.',
   lede: 'One turn is made of seven typed parts: text, process, plan, artifact, interjection, file and sources.',
   detail:
-    'The chat and the console, in one voice. One dependency, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
+    'The chat and the console, in one voice. One package, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
   getStarted: 'Get started',
+  starter: 'Run the starter',
   github: 'GitHub',
   docs: 'Docs',
   install: { npm: 'npm', shadcn: 'shadcn', copy: 'Copy', copied: 'Copied', label: 'Install' },
@@ -168,11 +179,12 @@ const en: HomeCopy = {
 }
 
 const zh: HomeCopy = {
-  eyebrow: 'v0.7 · MIT · React 18 / 19',
+  eyebrow: 'MIT · React 18 / 19',
   title: '一次 agent 回合，七种片段。',
   lede: '一轮消息由七种带类型的片段拼成：text、process、plan、artifact、interjection、file 和 sources。',
-  detail: '对话界面与控制台，用同一种声音说话。一个依赖、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
+  detail: '对话界面与控制台，用同一种声音说话。一个包、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
   getStarted: '开始使用',
+  starter: '运行示例',
   github: 'GitHub',
   docs: '文档',
   install: { npm: 'npm', shadcn: 'shadcn', copy: '复制', copied: '已复制', label: '安装' },

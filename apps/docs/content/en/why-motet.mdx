@@ -3,7 +3,7 @@ title: Why Motet
 description: The problem Motet solves, its boundaries and trade-offs, and when it is the wrong choice.
 ---
 
-Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet gives **both** halves one dependency, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — `motet-ui/ai-sdk` is an optional adapter entry, and all CSS is scoped to `.motet`.
+Most AI products end up with two front ends: the chat people talk to, and the console where developers manage keys, usage and logs. They are usually built at different times, from different kits, and end up looking like two products. Motet gives **both** halves one package, one set of `--mt-*` tokens and one set of keyboard rules. It is a component library, not a runtime — `motet-ui/ai-sdk` is an optional adapter entry, and all CSS is scoped to `.motet`.
 
 This page is about scope and trade-offs, including [when to use which kit](#comparison). For the parts, props and live previews, see the [component groups](./index.mdx#whats-included) and the [AI SDK guide](./ai-sdk.mdx).
 
@@ -22,7 +22,7 @@ The claim is not "more components" or "better primitives". It is that both halve
 
 ## Trade-offs [#trade-offs]
 
-- **One dependency** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
+- **One package** for both halves, which share the `--mt-*` tokens, type scale, motion and keyboard rules. CSS is scoped to `.motet`.
 - **No adapter in the core.** The [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper) ships `toMotetParts`; the host installs `ai` (optional peer). Motet makes no network requests and the core entries have no AI SDK dependency; [the agent runtimes guide](./agent-runtimes.mdx#custom-mapper) shows how a host writes its own mapper.
 - **What you give up:** no chat runtime, no message persistence or agent state. Those come from your chat runtime, your own storage, and the `renderText` slot when a reply needs a renderer other than the built-in one. See [When Motet is the wrong choice](#when-not).
 
@@ -39,7 +39,7 @@ The claim is not "more components" or "better primitives". It is that both halve
 Each kit covers a different slice of an AI app. These lines say when to use which.
 
 - **[AI SDK Elements](https://elements.ai-sdk.dev/overview) (Vercel).** Use it when your app already uses its registry components with the AI SDK. Use Motet when the chat surface and the console should come from one package on one token set.
-- **[shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements).** Use it when your app is on shadcn/ui and you want its patterns for agentic interfaces. Use Motet when you want the chat and console groups from one dependency.
+- **[shadcn/ui AI Elements](https://ui.shadcn.com/docs/ai-elements).** Use it when your app is on shadcn/ui and you want its patterns for agentic interfaces. Use Motet when you want the chat and console groups from one package.
 - **[assistant-ui](https://www.assistant-ui.com/docs).** Use it when you want the chat UI and a runtime that connects its components to your AI backend. Use Motet when your runtime already exists and you need a view layer for chat and console.
 - **[prompt-kit](https://www.prompt-kit.com/).** Use it when you assemble chat components on a shadcn/ui setup through the shadcn CLI. Use Motet when you want the npm route, a compiled stylesheet scoped to `.motet`, or registry copies that render the same DOM.
 - **General component libraries** such as [shadcn/ui](https://ui.shadcn.com/docs). Use them when you need broad primitives and will draw the chat-specific parts yourself. Use Motet when the chat and console parts should come from one kit.

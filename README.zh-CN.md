@@ -4,17 +4,19 @@
 
 ### 一次 agent 回合，七种片段。
 
-面向 AI 对话界面与开发者控制台的 React 组件。一个依赖，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
+面向 AI 对话界面与开发者控制台的 React 组件。一个包，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
 
 `ChatMessage` 用七种带类型的片段画出一轮消息：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 片段通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待中的步骤状态；回合进行中发出的引导消息以 `interjection` 片段呈现。Motet 只渲染你传入的数据：库自身不发网络请求（`sources` 片段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
 
-**对话界面与控制台，用同一种声音说话。** 两半共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。所有规则都限定在 `.motet` 内，覆盖顺序有明确定义。
+**运行时由你自带。** 流式输出、持久化和 agent 状态都留在你的应用里；Motet 只把这一轮回合和外围控制台画出来。
+
+**对话界面与控制台，用同一种声音说话。** 两半来自同一个包，共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。所有规则都限定在 `.motet` 内，覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![许可证](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[在线文档与演示](https://rodson.github.io/motet-ui/zh/docs/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](./examples/starter/) · [更新日志](./CHANGELOG.md)
+[在线文档与演示](https://rodson.github.io/motet-ui/zh/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [更新日志](./CHANGELOG.md)
 
 ![Obsidian 主题下的 Motet 文档首页：标题“One agent turn, seven kinds of parts.”、安装命令，以及带计划列表的实时演示上半部分](./docs/assets/hero.png)
 
@@ -67,7 +69,7 @@ import { ChatMessage } from '@/components/motet/chat-message'
 ## 为什么用 Motet
 
 - **一轮 agent 回合，由片段拼成。** `ChatMessage` 接收七种带类型的片段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。过程步骤通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待状态；回合进行中发出的引导消息对应 `interjection` 片段。片段的含义由宿主决定，Motet 只负责渲染。
-- **两块界面，一套组件。** 对话界面与围绕它的控制台共用一个依赖、一组令牌和一套键盘规则：消息片段与用量条、数据表格、API 密钥管理并列。
+- **两块界面，一套组件。** 对话界面与围绕它的控制台来自同一个包，共用一组令牌和一套键盘规则：消息片段与用量条、数据表格、API 密钥管理并列。
 - **不侵入你的 CSS。** 所有样式都限定在 `.motet` 内。基础样式位于工具类之下，`className` 可以覆盖；悬停、聚焦样式在工具类之上，对 `className` 所在元素写同一变体即可替换。纯 CSS 或 Tailwind v4 都能用。
 - **两种拥有方式。** 安装编译好的包，只需引入一个样式表（不要求 Tailwind）；或者用 shadcn CLI 把源码复制进项目，当成自己的代码改。两种方式渲染出的 DOM 完全相同。
 - **回复直接可读。** 助手文本开箱即按 Markdown（GFM）渲染：围栏代码块交给 `CodeBlock`，表格、任务列表和删除线都支持，单个换行也会保留；用户文本保持纯文本。想换渲染器时用 `renderText` 接管两种角色；`CodeBlock` 自带常见语言的轻量分词高亮，另有 `highlight` 插槽接入 Shiki、Prism 等你已有的高亮库。
@@ -156,7 +158,10 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 ## 用 Motet 做的东西
 
-这里列出用 Motet 做的应用和网站，目前还是空的。
+这里列出用 Motet 做的应用和网站；目前是仓库里可直接运行的两个示例，之后会随着大家分享的作品补充。
+
+- [Starter](./examples/starter/) —— 浏览器里同时演示对话界面与控制台、七种片段，不需要 API key 或服务端。[在 StackBlitz 直接运行](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)。
+- [AI SDK chat](./examples/ai-sdk-chat/) —— 同一套视图层接真实模型，用 `useChat` 和可选的 `motet-ui/ai-sdk` 映射器；API key 只留在小型 Node 服务端。
 
 用 Motet 做了东西？开个 issue 贴个链接，我们会收进展示区。
 
