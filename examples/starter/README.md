@@ -7,6 +7,19 @@ the same `--mt-*` tokens. Switch between the two with `Tabs`.
 No API key, no backend, no network calls, no `ai` package, no Tailwind setup. The chat
 answer is a short scripted progression driven by one `setTimeout` in `src/ChatView.tsx`.
 
+## What the chat shows
+
+`Conversation` holds the thread, and `ChatMessage` renders all seven `ChatMessagePart`
+kinds from local constants: `process`, `plan`, `text`, `file`, `artifact`,
+`interjection` and `sources`. The script reveals them in that order, with one
+`status: 'waiting'` step for exporting a report.
+
+The approval card (`ToolApproval`, returned from `renderStepDetail` for that waiting
+step) and the message action bar (regenerate, edit, feedback, `‹ 1/2 ›` branch
+navigation) are **host-owned local state** in `ChatView.tsx`: approving or denying
+only lets the single timer continue, and the other actions only change local values.
+No decision, feedback or branch is sent anywhere. `PromptComposer` stays local too.
+
 ## Run it
 
 ```bash
@@ -59,11 +72,14 @@ from `motet-ui/ai-sdk`, then follow the
 2. [Render the chat](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#chat) — `useChat` + `ChatMessage` + `PromptComposer`, `streaming` from `status`.
 3. [The route handler](https://rodson.github.io/motet-ui/en/docs/ai-sdk/#route) — `convertToModelMessages` + `streamText` + `toUIMessageStreamResponse`.
 
-In `src/ChatView.tsx`, replace `partsAt(tick)` and the `setTimeout` with
-`toMotetParts(message)` from `useChat()`, and pass
+In `src/ChatView.tsx`, replace the local part constants, `partsAt(tick, branchIndex)`
+and the `setTimeout` with `toMotetParts(message)` from `useChat()`, and pass
 `streaming={status === 'submitted' || status === 'streaming'}` to the last assistant
-message. The console tab needs no changes: its `MetricCard`, `UsageQuotaBar`,
-`ApiKeyInput`, `AlertBanner` and `DataTable` already use the same tokens.
+message. Keep the host-owned callbacks — `renderStepDetail` for approvals, and
+`onRegenerate` / `onEdit` / `onFeedback` / `branch` for the action bar — but have them
+talk to your own app state instead of local `useState`. The console tab needs no changes: its
+`MetricCard`, `UsageQuotaBar`, `ApiKeyInput`, `AlertBanner` and `DataTable` already use
+the same tokens.
 
 ## Where things live
 
@@ -71,6 +87,6 @@ message. The console tab needs no changes: its `MetricCard`, `UsageQuotaBar`,
 | --- | --- |
 | `src/main.tsx` | Imports `motet-ui/styles.css` once, mounts `<App />`. |
 | `src/App.tsx` | `<MotetProvider theme="obsidian">` + `Tabs` switching views. |
-| `src/ChatView.tsx` | `ChatMessage` parts, scripted streaming, `PromptComposer`. |
+| `src/ChatView.tsx` | Seven `ChatMessage` parts, `Conversation`, `ToolApproval`, message actions, scripted streaming, `PromptComposer`. |
 | `src/ConsoleView.tsx` | Static console components. |
 | `src/app.css` | A dozen plain-CSS layout rules; library styles do the rest. |

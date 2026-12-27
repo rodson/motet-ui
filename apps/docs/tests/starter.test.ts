@@ -59,3 +59,37 @@ it('examples/starter/src makes no network calls or adapter imports', () => {
     expect(text, `${file} imports the AI SDK adapter`).not.toContain('motet-ui/ai-sdk')
   }
 })
+
+describe('examples/starter/src/ChatView.tsx shows the published API', () => {
+  const chatView = () => read('src/ChatView.tsx')
+
+  it('declares all seven ChatMessage part kinds', () => {
+    for (const kind of ['text', 'process', 'plan', 'artifact', 'interjection', 'file', 'sources']) {
+      expect(chatView(), `missing the ${kind} part`).toContain(`type: '${kind}'`)
+    }
+  })
+
+  it('wraps the thread in Conversation and returns ToolApproval for a waiting step', () => {
+    const text = chatView()
+    expect(text).toContain('<Conversation')
+    expect(text).toContain("status: 'waiting'")
+    expect(text).toContain('<ToolApproval')
+    expect(text).toContain('renderStepDetail=')
+  })
+
+  it('drives the message action bar from host-owned local state', () => {
+    const text = chatView()
+    for (const prop of ['onRegenerate=', 'onEdit=', 'feedback=', 'onFeedback=', 'branch=']) {
+      expect(text, `missing ${prop}`).toContain(prop)
+    }
+    expect(text).toContain('MessageBranch')
+    expect(text).toMatch(/count:\s*2\b/)
+  })
+
+  it('keeps the composer and one scripted timer', () => {
+    const text = chatView()
+    expect(text).toContain('<PromptComposer')
+    expect(text).toContain('useState(')
+    expect(text.match(/\bsetTimeout\(/g) ?? []).toHaveLength(1)
+  })
+})
