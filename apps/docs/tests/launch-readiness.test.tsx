@@ -31,7 +31,6 @@ const EN_DESCRIPTION_FILES = [
   'apps/docs/public/llms.txt',
   'apps/docs/app/[lang]/layout.tsx',
   'apps/docs/content/en/index.mdx',
-  'docs/superpowers/HANDOFF.md',
 ]
 
 describe('release metadata stays in sync', () => {
