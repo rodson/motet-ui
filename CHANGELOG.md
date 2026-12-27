@@ -2,6 +2,14 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.8.1 — unreleased
+
+Release notes for 0.8.1; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Fixed
+
+- Harden the console group's presentation without changing props or exports.
+
 ## 0.8.0 — 2026-12-27
 
 Agent turns gain presentation-only capabilities for message actions, conversation scrolling and tool approval, and the library grows to 42 components. All new props are additive: the host owns the message list, state and decisions, and no runtime, state manager, network layer, adapter or AI SDK dependency is added to the core entries.
