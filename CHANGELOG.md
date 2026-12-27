@@ -2,9 +2,9 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
-## 0.8.1 — unreleased
+## 0.8.1 — 2026-12-27
 
-Release notes for 0.8.1; edit this paragraph and replace `unreleased` with the publish date before merging.
+Console tables now expose grid semantics, timeline labels follow their plot's container, tooltips carry status icons, and the three console components share one label picker. No props or exports change; a `label-copy` registry lib item ships for shadcn installs.
 
 ### Fixed
 
