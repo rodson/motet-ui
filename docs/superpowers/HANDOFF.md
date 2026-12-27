@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-- `main` 与 `origin/main` 在批次起手时同为 `236a095`（Version Packages PR #20 的合并点）；此前积压的 34 个代码提交加交接文档更新共 35 个已 push，发布流程已完成。本批从 `chore/post-release-starter` 的 `7ea7ca2` 出发，按流程本地合并回 `main` 后再 push。
+- 批次起手时 `main` 与 `origin/main` 同为 `236a095`（Version Packages PR #20 的合并点）；此前积压的 34 个代码提交加交接文档更新共 35 个已 push，发布流程已完成。本批从 `chore/post-release-starter` 的 `7ea7ca2` 出发，6 个提交（`7ea7ca2`..`9900741`）已本地合并回 `main` 并 push；现 `main` 与 `origin/main` 同为 `9900741`。
 - 组件 42 个（20 foundation / 9 AI / 13 console）；registry 65 项（含 index 共 66 个 JSON）；组件页 42；静态文档页 106。
 - 校验基线：`pnpm typecheck`、`pnpm lint`、`pnpm test`（库 775 / registry 45 / docs 883，新增 starter 契约测试）、`pnpm registry:build`、`pnpm --filter docs build`（`check-export.mjs` OK：106 docs pages / 66 registry files / 43 advertised）、`pnpm --filter docs test` 全绿；外加 `examples/starter` 的独立安装 + `pnpm build` 验证。
 - npm latest = `motet-ui@0.8.0`，tag `motet-ui@0.8.0` 已存在；**0.8.0 已发布**（`349dbda` 的 Version Packages PR #20 合并为 `236a095` 后 `pnpm release` 发布）。原 5 条 changeset（`p0-presentation-components`、`p1-internal-behavior-fixes`、`p2a-foundation-primitives`、`p2b-provider-labels`、`p2a2-console-visualization`）已全部消费，`.changeset/` 只剩 `config.json`；本批不新增 changeset。
@@ -85,7 +85,6 @@ P2 系列（a/b/c/d/a2）、minor 清理批与 2026-12-27 的"0.8.0 发布后同
 
 ## 待办（需要本人在有权限的环境操作）
 
-0. push：批次起手时 `main` 与 `origin/main` 同为 `236a095`，此前积压的 34 个代码提交加交接文档更新共 35 个已 push；Version Packages PR #20（`349dbda`）已合并为 `236a095`，`pnpm release` 已发布 0.8.0，不再有"先 push 才能发版"的前提。后续本地批次合并回 `main` 后照常 `git push origin main`；曾在远端凭据/网络环境出现的 TLS 协议版本错误由本人在可用环境处理。
 1. GitHub 描述：`gh repo edit` 曾返回 `HTTP 403: Resource not accessible by personal access token`。用有 repo 元数据写权限的凭据执行：
    `gh repo edit rodson/motet-ui --description "React components for AI chat surfaces and developer consoles. One dependency, scoped CSS, no chat runtime; an optional AI SDK adapter entry."`
    该文案与 `packages/motet-ui/package.json` 的 `description` 一致；改完用 `gh repo view rodson/motet-ui --json description` 复核。没有任何代码/测试/构建依赖它。
