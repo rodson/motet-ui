@@ -137,7 +137,8 @@ const normaliseSelector = (selector) => collapse(selector).replace(/"/g, "'")
 
 /**
  * Picks the parts of `base.css` a shadcn app has no other source for: every
- * `@keyframes`, the standalone `motet-*` classes, and the portal wrapper rule.
+ * `@keyframes`, the standalone `motet-*` classes, the portal wrapper rule, and
+ * the `@media` / `@container` blocks holding standalone `motet-*` classes.
  * Rules scoped to the `.motet` root (fonts, scrollbars, default colours) are
  * the npm package's theming mechanism and stay out: in a shadcn app the app's
  * own base layer owns them. A rule that fits neither group is an error, so a
@@ -174,8 +175,10 @@ export function cssFromBase(css) {
           `base.css: '${selectors.join(', ')}' is neither a standalone .motet-* rule nor scoped to the .motet root`,
         )
       }
-    } else if (node.type === 'atrule' && node.name === 'media') {
-      const query = `@media ${collapse(node.params)}`
+    } else if (node.type === 'atrule' && (node.name === 'media' || node.name === 'container')) {
+      // Both at-rules hold only standalone .motet-* classes; the theme item
+      // ships them as nested css keys (e.g. '@container (min-width: 28rem)').
+      const query = `@${node.name} ${collapse(node.params)}`
       const rules = layer[query] ?? {}
       node.each((child) => {
         const selectors = child.type === 'rule' ? child.selectors.map(collapse) : []

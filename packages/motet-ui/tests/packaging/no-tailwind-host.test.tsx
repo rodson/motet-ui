@@ -70,7 +70,7 @@ describe('built package without a Tailwind host', () => {
     expect(getComputedStyle(headerRow).backgroundColor).not.toBe('rgba(0, 0, 0, 0)')
     expect(getComputedStyle(headerRow).borderBottomStyle).toBe('solid')
     expect(getComputedStyle(within(headerRow).getByRole('columnheader')).textAlign).toBe('left')
-    expect(getComputedStyle(screen.getByRole('table')).borderCollapse).toBe('collapse')
+    expect(getComputedStyle(screen.getByRole('grid')).borderCollapse).toBe('collapse')
   })
 
   it('styles the portaled overlays through their own .motet root', async () => {

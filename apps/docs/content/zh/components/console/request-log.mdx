@@ -20,6 +20,7 @@ import { PROPS } from '../props/console'
 
 ```tsx
 import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+// 仅用于展示：`useState`、`openDetail` 由你的应用提供，不由 Motet 提供。
 
 const entries: RequestLogEntry[] = [
   { id: 'r-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: '{"model":"gpt-4o"}' },
@@ -57,8 +58,8 @@ const [filter, setFilter] = useState<RequestLogFilter>('all')
 ## 无障碍 [#accessibility]
 
 - 筛选行是 `role="group"`，名称由 `filterLabel` 提供；标签是带 `aria-pressed` 的按钮。
-- 日志是原生 `<table>`，表头为 `<th scope="col">`，名称来自 `labels`。表格本身没有无障碍名称，因为 `aria-label` 等展开属性落在外层 `<div>` 上：请自行为周围区域命名。
-- 每行都有 `tabindex="0"` 与 `aria-selected`。点击行，或在聚焦的行上按 Enter、Space，即可选中。行不是 `role="button"`，所以请在自己的界面里说明选中后会显示什么。
+- 日志是带 `role="grid"` 的原生 `<table>`，表头为 `<th scope="col">`，名称来自 `labels`。表格本身没有无障碍名称，因为 `aria-label` 等展开属性落在外层 `<div>` 上：请自行为周围区域命名。
+- 每行都有 `tabindex="0"` 与 `aria-selected`；正是 grid 角色让读屏软件读出这一状态。点击行，或在聚焦的行上按 Enter、Space，即可选中。行不是 `role="button"`，所以请在自己的界面里说明选中后会显示什么。
 - 状态 chip 为 `role="img"`，`aria-label` 由状态列标题与状态词组成；图标是 `aria-hidden`。状态词始终可见，并使用 `--mt-text-*`。
 - 详情行是 `<pre>` 中的文本，不是 live region；`…` 标记同样是纯文本，且只在详情被裁剪时出现。选中变化不会自动播报，如有需要请在 `onSelect` 中处理。
 

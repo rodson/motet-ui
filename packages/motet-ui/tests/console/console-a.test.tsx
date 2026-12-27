@@ -52,7 +52,7 @@ describe('DataTable', () => {
   it('renders the empty state with zero rows', () => {
     render(<DataTable rows={[]} columns={columns} />)
     expect(screen.getByText('No matching records')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('grid')).toBeNull()
   })
 
   it('renders a custom emptyState', () => {
@@ -169,6 +169,10 @@ describe('DataTable', () => {
       />,
     )
     const all = screen.getByRole('checkbox', { name: 'Select all rows on this page' })
+    // aria-selected is exposed on rows of a grid, not of a plain table.
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getAllByRole('row').slice(1).every((row) => row.hasAttribute('aria-selected'))).toBe(true)
     expect(all).toHaveAttribute('aria-checked', 'false')
     await user.click(screen.getByRole('checkbox', { name: 'Select row r1' }))
     expect(onRowClick).not.toHaveBeenCalled()

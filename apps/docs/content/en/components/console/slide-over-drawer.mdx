@@ -21,6 +21,7 @@ Open the request, read it, retry it or close it with Escape. The panel covers th
 ```tsx
 import { SlideOverDrawer } from 'motet-ui/console'
 import { Badge, Button } from 'motet-ui/foundation'
+// Display only: these host values (`selected`, `setSelected`, `retry`, `RequestDetails`) come from your app, not from Motet.
 
 <SlideOverDrawer
   open={selected !== null}
@@ -44,6 +45,8 @@ Opening a drawer from a table row is the common case: keep the selected row in s
 For a navigation panel, pass `side="left"` and `hideHeader`: the backdrop aligns to the left, the built-in title row and close button go away, and the body loses its padding so the host's own list fills the panel. `title` is still required — it becomes the dialog's accessible name. `backdropClassName` adds classes to the portalled backdrop, which makes responsive hiding possible (`className` does the same for the panel):
 
 ```tsx
+// Display only: these host values (`menuOpen`, `setMenuOpen`, `SidebarNav`) come from your app, not from Motet.
+
 <SlideOverDrawer
   open={menuOpen}
   onClose={() => setMenuOpen(false)}

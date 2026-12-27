@@ -301,7 +301,7 @@ function DataTableInner<T extends { id: string }>(
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)]">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table role="grid" className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--mt-border-subtle)] bg-[var(--mt-bg-elevated)]">
                   {selectable && (

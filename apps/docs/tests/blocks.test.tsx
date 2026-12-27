@@ -147,7 +147,7 @@ describe('blocks', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('92%')
       expect(screen.getByText('1.28M')).toBeInTheDocument()
       expect(screen.getAllByRole('progressbar')).toHaveLength(3)
-      expect(screen.getByRole('table')).toBeInTheDocument()
+      expect(screen.getByRole('grid')).toBeInTheDocument()
     })
 
     it('dismisses the banner', () => {

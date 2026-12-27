@@ -31,7 +31,7 @@ const entries: RequestLogEntry[] = [
 
 // The detail pane is a second <tr> without tabindex; only data rows are counted.
 const bodyRows = () =>
-  within(screen.getByRole('table'))
+  within(screen.getByRole('grid'))
     .getAllByRole('row')
     .filter((row) => row.matches('tr[tabindex]'))
 const rowFor = (timestamp: string) => {
@@ -44,7 +44,9 @@ describe('RequestLog', () => {
   it('renders a semantic table with timestamp, method and status for every entry', () => {
     render(<RequestLog entries={entries} />)
 
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+    // aria-selected is only exposed on rows of a grid, never of a plain table.
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getAllByRole('columnheader')).toHaveLength(6)
     expect(bodyRows()).toHaveLength(4)
     for (const entry of entries) {
@@ -81,7 +83,7 @@ describe('RequestLog', () => {
     expect(toolbar).not.toBeNull()
     const group = within(toolbar as HTMLElement).getByRole('group', { name: 'Filter by status' })
     expect(within(group).getAllByRole('button')).toHaveLength(5)
-    expect((toolbar as HTMLElement).compareDocumentPosition(screen.getByRole('table')) &
+    expect((toolbar as HTMLElement).compareDocumentPosition(screen.getByRole('grid')) &
       Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -117,7 +119,7 @@ describe('RequestLog', () => {
     await user.click(screen.getByRole('button', { name: 'Error' }))
     expect(screen.getByRole('button', { name: 'Error' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('No matching requests')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('grid')).toBeNull()
     expect(screen.queryByText('12:00:01')).toBeNull()
   })
 
@@ -141,8 +143,8 @@ describe('RequestLog', () => {
     expect(rowFor('12:00:01')).toHaveAttribute('aria-selected', 'true')
     expect(rowFor('12:00:02')).toHaveAttribute('aria-selected', 'false')
     // The open detail pane is an extra row, not an extra selectable data row.
-    expect(within(screen.getByRole('table')).getByText('Detail')).toBeInTheDocument()
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(6)
+    expect(within(screen.getByRole('grid')).getByText('Detail')).toBeInTheDocument()
+    expect(within(screen.getByRole('grid')).getAllByRole('row')).toHaveLength(6)
     expect(bodyRows()).toHaveLength(4)
     expect(bodyRows().every((row) => row.hasAttribute('tabindex'))).toBe(true)
   })
@@ -229,7 +231,7 @@ describe('RequestLog', () => {
     render(<RequestLog entries={[]} emptyLabel="没有请求" />)
 
     expect(screen.getByText('没有请求')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('grid')).toBeNull()
   })
 
   it('uses component labels for filters and status text', () => {

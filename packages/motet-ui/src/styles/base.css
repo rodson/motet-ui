@@ -387,11 +387,18 @@
 }
 
 /* TraceTimeline's plot can be ~170px wide after the 128px label column, so
- * five absolutely positioned, unmeasured tick labels collide there. The two
- * intermediate labels step aside below 40rem (0 / 50 / 100 stay, with the
- * table twin carrying every value); the one direct label goes with them
- * rather than painting over its own bar. Gridlines and readouts are untouched,
- * and no label uses overflow clipping. */
+ * five absolutely positioned, unmeasured tick labels collide there. Each plot
+ * and the axis row below it are their own inline-size container; the two
+ * intermediate labels step aside when that plot is under 28rem (0 / 50 / 100
+ * stay, with the table twin carrying every value). The one direct label goes
+ * with them rather than painting over its own bar. 28rem is roughly the plot
+ * width the old 40rem viewport breakpoint gave (viewport minus the 128px label
+ * column, the gap and page padding), so a wide viewport with a narrow host
+ * container now hides them too. Gridlines and readouts are untouched, and no
+ * label uses overflow clipping. */
+.motet-plot-container {
+  container-type: inline-size;
+}
 .motet-axis-tick-detail {
   display: none;
 }
@@ -399,13 +406,16 @@
   display: none;
 }
 
-@media (min-width: 40rem) {
+@container (min-width: 28rem) {
   .motet-axis-tick-detail {
     display: inline;
   }
   .motet-axis-direct-label {
     display: inline;
   }
+}
+
+@media (min-width: 40rem) {
   .motet-stack-row {
     flex-direction: row;
     align-items: center;

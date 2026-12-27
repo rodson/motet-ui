@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { cn } from '../../lib/utils'
+import { labelCopy } from '../../lib/label-copy'
 
 export type RequestLogStatus = 'success' | 'warning' | 'error' | 'running'
 export type RequestLogFilter = RequestLogStatus | 'all'
@@ -84,10 +85,6 @@ const DEFAULT_LABELS: Required<RequestLogLabels> = {
   truncated: 'requests shown',
 }
 
-function text(labels: RequestLogLabels | undefined, key: keyof RequestLogLabels): string {
-  return labels?.[key] ?? DEFAULT_LABELS[key]
-}
-
 const FILTERS: { value: RequestLogFilter; key: keyof RequestLogLabels }[] = [
   { value: 'all', key: 'filterAll' },
   { value: 'success', key: 'filterSuccess' },
@@ -154,6 +151,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
     defaultValue: '',
     onChange: (next) => onSelect?.(next),
   })
+  const text = labelCopy(labels, DEFAULT_LABELS)
 
   const filtered = useMemo(
     () => (statusFilter === 'all' ? entries : entries.filter((entry) => entry.status === statusFilter)),
@@ -161,14 +159,14 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
   )
   // A log can be long: draw a bounded number of rows and a bounded detail pane.
   const visible = filtered.slice(0, MAX_VISIBLE_ROWS)
-  const statusColumn = text(labels, 'columnStatus')
+  const statusColumn = text('columnStatus')
   const headers: { key: keyof RequestLogLabels; label: string }[] = [
-    { key: 'columnTime', label: text(labels, 'columnTime') },
-    { key: 'columnMethod', label: text(labels, 'columnMethod') },
-    { key: 'columnPath', label: text(labels, 'columnPath') },
+    { key: 'columnTime', label: text('columnTime') },
+    { key: 'columnMethod', label: text('columnMethod') },
+    { key: 'columnPath', label: text('columnPath') },
     { key: 'columnStatus', label: statusColumn },
-    { key: 'columnLatency', label: text(labels, 'columnLatency') },
-    { key: 'columnTokens', label: text(labels, 'columnTokens') },
+    { key: 'columnLatency', label: text('columnLatency') },
+    { key: 'columnTokens', label: text('columnTokens') },
   ]
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, id: string) => {
@@ -184,7 +182,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
       <div className="motet-toolbar-row flex justify-between gap-3">
         <div
           role="group"
-          aria-label={text(labels, 'filterLabel')}
+          aria-label={text('filterLabel')}
           className="flex flex-wrap items-center gap-1"
         >
           {FILTERS.map(({ value, key }) => {
@@ -203,7 +201,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                     : 'bg-[var(--mt-bg-surface)] text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',
                 )}
               >
-                {text(labels, key)}
+                {text(key)}
               </button>
             )
           })}
@@ -217,7 +215,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)]">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
+            <table role="grid" className="w-full border-collapse text-left">
               <thead>
                 <tr className="border-b border-[var(--mt-border-subtle)] bg-[var(--mt-bg-elevated)]">
                   {headers.map(({ key: column, label }) => (
@@ -240,7 +238,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                   const detailText = entry.detail?.slice(0, MAX_DETAIL_LENGTH)
                   const detailClipped = (entry.detail?.length ?? 0) > MAX_DETAIL_LENGTH
                   const { Icon, bg, icon, key } = STATUS[entry.status]
-                  const statusText = text(labels, key)
+                  const statusText = text(key)
                   return (
                     <Fragment key={entry.id}>
                       <tr
@@ -309,7 +307,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                         <tr>
                           <td colSpan={6} className="bg-[var(--mt-bg-elevated)] px-4 py-3">
                             <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--mt-text-tertiary)]">
-                              {text(labels, 'detailLabel')}
+                              {text('detailLabel')}
                             </div>
                             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-[var(--mt-text-primary)]">
                               {detailClipped
@@ -328,7 +326,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
 
           {filtered.length > visible.length && (
             <div className="border-t border-[var(--mt-border-subtle)] px-4 py-2.5 text-[11px] text-[var(--mt-text-tertiary)]">
-              {visible.length} / {filtered.length} {text(labels, 'truncated')}
+              {visible.length} / {filtered.length} {text('truncated')}
             </div>
           )}
         </div>

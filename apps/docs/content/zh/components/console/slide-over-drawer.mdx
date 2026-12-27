@@ -21,6 +21,7 @@ import { PROPS } from '../props/console'
 ```tsx
 import { SlideOverDrawer } from 'motet-ui/console'
 import { Badge, Button } from 'motet-ui/foundation'
+// 仅用于展示：`selected`、`setSelected`、`retry`、`RequestDetails` 由你的应用提供，不由 Motet 提供。
 
 <SlideOverDrawer
   open={selected !== null}
@@ -44,6 +45,8 @@ import { Badge, Button } from 'motet-ui/foundation'
 做导航面板时传 `side="left"` 和 `hideHeader`：遮罩朝左对齐，内置标题行与关闭按钮消失，正文也不再有内边距，宿主自己的列表可以铺满面板。`title` 仍是必填的，它作为对话框的无障碍名称。`backdropClassName` 给 portal 遮罩追加类名，配合 `className` 可以让面板和遮罩按断点隐藏：
 
 ```tsx
+// 仅用于展示：`menuOpen`、`setMenuOpen`、`SidebarNav` 由你的应用提供，不由 Motet 提供。
+
 <SlideOverDrawer
   open={menuOpen}
   onClose={() => setMenuOpen(false)}

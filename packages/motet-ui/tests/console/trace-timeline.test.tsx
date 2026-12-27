@@ -94,6 +94,20 @@ describe('TraceTimeline', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
   })
 
+  it('puts the status-token icon beside the tooltip status word, with the word still visible', async () => {
+    const user = userEvent.setup()
+    const { container } = render(<TraceTimeline spans={spans} />)
+
+    await user.hover(hitFor(container, 's2')!)
+    const tooltip = screen.getByRole('tooltip')
+    const word = within(tooltip).getByText(/Error/)
+    expect(word.className).toContain('--mt-text-')
+    const icon = tooltip.querySelector('[aria-hidden="true"]')
+    expect(icon).not.toBeNull()
+    expect(icon!.outerHTML).toContain('--mt-status-danger')
+    expect(tooltip.querySelector('img')).toBeNull()
+  })
+
   it('gives every mark a hit area of at least 24px in both directions', () => {
     const { container } = render(
       <div className="motet">
@@ -159,13 +173,20 @@ describe('TraceTimeline', () => {
     }
 
     // The responsive switch rides on namespaced classes in base.css (Ruling 78),
-    // so registry copies get it from the generated theme item too.
+    // so registry copies get it from the generated theme item too. The query is
+    // measured on each plot's width, not on the viewport.
     const base = readFileSync(join(process.cwd(), 'src/styles/base.css'), 'utf8')
     expect(base).toMatch(/\.motet-axis-tick-detail\s*\{[^}]*display:\s*none/)
     expect(base).toMatch(/\.motet-axis-direct-label\s*\{[^}]*display:\s*none/)
-    const wide = base.match(/@media \(min-width: 40rem\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
+    expect(base).toMatch(/\.motet-plot-container\s*\{[^}]*container-type:\s*inline-size/)
+    const wide = base.match(/@container \(min-width: 28rem\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? ''
     expect(wide).toMatch(/\.motet-axis-tick-detail\s*\{[^}]*display:\s*inline/)
     expect(wide).toMatch(/\.motet-axis-direct-label\s*\{[^}]*display:\s*inline/)
+    expect(base).not.toMatch(/@media \(min-width: 40rem\)\s*\{[\s\S]*?\.motet-axis-/)
+    // Both the per-span plots and the axis row are their own inline-size containers.
+    const plots = Array.from(container.querySelectorAll<HTMLElement>('.motet-plot-container'))
+    expect(plots.length).toBeGreaterThan(1)
+    expect(container.querySelector('[data-mt-axis]')).toHaveClass('motet-plot-container')
   })
 
   it('keeps all five gridlines inside the plot edge', () => {
@@ -261,10 +282,12 @@ describe('TraceTimeline', () => {
   it('renders a table-view twin carrying every value, with status icon + text', () => {
     const { container } = render(<TraceTimeline spans={spans} view="table" />)
 
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+    // The twin is a grid so aria-selected on a row is exposed to screen readers.
+    expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getAllByRole('columnheader')).toHaveLength(5)
     expect(screen.queryByRole('tooltip')).toBeNull()
-    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const rows = within(screen.getByRole('grid')).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(3)
     for (const span of spans) {
       const row = rows.find((r) => within(r).queryByText(span.label))!
@@ -314,7 +337,7 @@ describe('TraceTimeline', () => {
     await user.click(screen.getByRole('button', { name: 'Table' }))
     expect(onViewChange).toHaveBeenCalledWith('table')
     expect(screen.getByRole('button', { name: 'Chart' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('grid')).toBeNull()
 
     await user.click(hitFor(container, 's2')!)
     expect(onSelectSpan).toHaveBeenCalledWith('s2')
@@ -329,7 +352,7 @@ describe('TraceTimeline', () => {
     await user.click(hitFor(container, 's3')!)
     expect(hitFor(container, 's3')).toHaveAttribute('aria-pressed', 'true')
     await user.click(screen.getByRole('button', { name: 'Table' }))
-    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.getByRole('grid')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -338,7 +361,7 @@ describe('TraceTimeline', () => {
     const onSelectSpan = vi.fn()
     render(<TraceTimeline spans={spans} view="table" onSelectSpan={onSelectSpan} />)
 
-    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const rows = within(screen.getByRole('grid')).getAllByRole('row').slice(1)
     rows[2].focus()
     await user.keyboard('{Enter}')
     expect(onSelectSpan).toHaveBeenCalledWith('s3')
@@ -356,8 +379,8 @@ describe('TraceTimeline', () => {
     empty.unmount()
 
     const emptyTable = render(<TraceTimeline spans={[]} view="table" emptyLabel="没有跨度" />)
-    expect(screen.getByRole('table')).toBeInTheDocument()
-    expect(within(screen.getByRole('table')).getByText('没有跨度')).toBeInTheDocument()
+    expect(screen.getByRole('grid')).toBeInTheDocument()
+    expect(within(screen.getByRole('grid')).getByText('没有跨度')).toBeInTheDocument()
     emptyTable.unmount()
 
     const single = render(<TraceTimeline spans={[{ id: 'only', label: 'Only', startMs: 0, durationMs: 10 }]} />)
@@ -420,7 +443,7 @@ describe('TraceTimeline', () => {
     expect(container.textContent).toContain('50 / 200')
     await user.click(screen.getByRole('button', { name: 'Table' }))
 
-    const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+    const rows = within(screen.getByRole('grid')).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(200)
     for (const span of many) {
       const row = rows.find((r) => within(r).queryByText(span.label))!

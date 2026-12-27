@@ -143,7 +143,7 @@ describe('console previews', () => {
     it('custom empty state', () => {
       render(<previews.DataTableEmpty />)
       expect(screen.getByText('Nothing logged yet')).toBeInTheDocument()
-      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByRole('grid')).toBeNull()
     })
   })
 
@@ -514,12 +514,12 @@ describe('console previews', () => {
       fireEvent.click(all)
       expect(logTimes()).toHaveLength(5)
 
-      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      const errorRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
       fireEvent.click(errorRow)
       expect(errorRow).toHaveAttribute('aria-selected', 'true')
       expect(screen.getByText('429 Too Many Requests')).toBeInTheDocument()
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-3')
-      const runningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:36'))!
+      const runningRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:36'))!
       fireEvent.keyDown(runningRow, { key: 'Enter' })
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-4')
     })
@@ -527,7 +527,7 @@ describe('console previews', () => {
     it('clears the stale caption when a filter hides the selected row', () => {
       render(<RequestLogDemo />)
       const group = screen.getByRole('group', { name: 'Filter by status' })
-      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      const errorRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
       fireEvent.click(errorRow)
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('req-3')
       fireEvent.click(within(group).getByRole('button', { name: 'Warning' }))
@@ -535,7 +535,7 @@ describe('console previews', () => {
       expect(errorRow).not.toBeInTheDocument()
       expect(screen.getByTestId('request-log-note')).not.toHaveTextContent('req-3')
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('Select a row to see its detail.')
-      const warningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
+      const warningRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
       fireEvent.click(warningRow)
       expect(screen.getByText('Approaching the rate limit')).toBeInTheDocument()
     })
@@ -551,7 +551,7 @@ describe('console previews', () => {
       expect(screen.queryByRole('button', { name: 'All' })).toBeNull()
       expect(container.textContent).toContain('状态')
 
-      const warningRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
+      const warningRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:33'))!
       fireEvent.click(warningRow)
       expect(screen.getByText('详情')).toBeInTheDocument()
       expect(screen.getByText('接近速率限制')).toBeInTheDocument()
@@ -559,7 +559,7 @@ describe('console previews', () => {
       // Technical identifiers and protocol text stay in Latin script in both locales.
       fireEvent.click(within(screen.getByRole('group', { name: '按状态筛选' })).getByRole('button', { name: '全部' }))
       expect(screen.getByTestId('request-log-note')).toHaveTextContent('选中一行可查看详情。')
-      const errorRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
+      const errorRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('12:04:35'))!
       fireEvent.click(errorRow)
       expect(screen.getByText('429 Too Many Requests')).toBeInTheDocument()
     })
@@ -620,7 +620,7 @@ describe('console previews', () => {
       fireEvent.click(within(group).getByRole('button', { name: 'Table' }))
       expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('Table')
       expect(container.querySelectorAll('[data-mt-span-id]')).toHaveLength(0)
-      const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
+      const rows = within(screen.getByRole('grid')).getAllByRole('row').slice(1)
       expect(rows).toHaveLength(4)
       for (const [label, start, duration, meta] of [
         ['Retrieve', '0 ms', '120 ms', 'docs'],
@@ -634,7 +634,7 @@ describe('console previews', () => {
         expect(within(row).getByText(meta)).toBeInTheDocument()
       }
       fireEvent.click(within(group).getByRole('button', { name: 'Chart' }))
-      expect(screen.queryByRole('table')).toBeNull()
+      expect(screen.queryByRole('grid')).toBeNull()
       expect(container.querySelectorAll('[data-mt-span-id]')).toHaveLength(4)
     })
 
@@ -644,10 +644,10 @@ describe('console previews', () => {
       expect(hit(container, 'tool')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('tool')
       fireEvent.click(within(screen.getByRole('group', { name: 'View' })).getByRole('button', { name: 'Table' }))
-      const row = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('Render'))!
+      const row = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('Render'))!
       fireEvent.keyDown(row, { key: 'Enter' })
       expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('render')
-      const toolRow = within(screen.getByRole('table')).getAllByRole('row').find((r) => r.textContent?.includes('Tool call'))!
+      const toolRow = within(screen.getByRole('grid')).getAllByRole('row').find((r) => r.textContent?.includes('Tool call'))!
       fireEvent.keyDown(toolRow, { key: ' ' })
       expect(screen.getByTestId('trace-timeline-note')).toHaveTextContent('tool')
     })

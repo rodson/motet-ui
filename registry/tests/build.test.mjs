@@ -88,11 +88,20 @@ describe('coverage', () => {
 
   it('ships internal libs as registry:lib items, and no utils item', async () => {
     const items = await readItems()
-    for (const name of ['portal', 'focus-trap', 'layer-stack', 'use-paint-layer', 'position', 'use-controllable-state']) {
+    for (const name of ['portal', 'focus-trap', 'layer-stack', 'use-paint-layer', 'position', 'use-controllable-state', 'label-copy']) {
       expect(items[name]?.type, name).toBe('registry:lib')
       expect(items[name].categories).toEqual(['lib'])
     }
     expect(items).not.toHaveProperty('utils')
+  })
+
+  it('shares one label-copy helper with the three console components', async () => {
+    const items = await readItems()
+    expect(items['label-copy'].files[0].content).toContain('export function labelCopy')
+    for (const name of ['request-log', 'playground', 'trace-timeline']) {
+      expect(items[name].registryDependencies, name).toContain(`${BASE_URL}/r/label-copy.json`)
+      expect(items[name].files[0].content, name).toContain('@/lib/motet/label-copy')
+    }
   })
 
   it('keeps DEFAULT_STARTERS inside its component file', async () => {
@@ -290,10 +299,19 @@ describe('tokens and styles', () => {
         '.motet-reveal-inline-flex, .motet-reveal-inline',
         '.motet-display-type',
         '.motet-lead-indent',
+        '.motet-plot-container',
+        '@container (min-width: 28rem)',
         '@media (min-width: 40rem)',
         '@media (min-width: 64rem)',
       ].sort(),
     ))
+    expect(layer['.motet-plot-container']).toEqual({ 'container-type': 'inline-size' })
+    expect(layer['@container (min-width: 28rem)']).toEqual({
+      '.motet-axis-tick-detail': { display: 'inline' },
+      '.motet-axis-direct-label': { display: 'inline' },
+    })
+    expect(layer['@media (min-width: 40rem)']).not.toHaveProperty('.motet-axis-tick-detail')
+    expect(layer['@media (min-width: 40rem)']).not.toHaveProperty('.motet-axis-direct-label')
     expect(layer['@media (min-width: 40rem)']['.motet-stack-row']).toEqual({
       'flex-direction': 'row',
       'align-items': 'center',

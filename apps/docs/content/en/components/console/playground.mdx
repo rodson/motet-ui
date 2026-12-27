@@ -20,6 +20,7 @@ Switch the status in the row above, then use Run and Reset to see which actions 
 
 ```tsx
 import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+// Display only: these host values (`useState`, `PromptComposer`, `run`) come from your app, not from Motet.
 
 const [status, setStatus] = useState<PlaygroundStatus>('idle')
 const [output, setOutput] = useState<string>()

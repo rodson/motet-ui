@@ -20,6 +20,7 @@ import { PROPS } from '../props/console'
 
 ```tsx
 import { DataTable, type DataTableColumn } from 'motet-ui/console'
+// 仅用于展示：`rows`、`setSelected` 由你的应用提供，不由 Motet 提供。
 
 interface Row { id: string; model: string; latency: number }
 
@@ -46,6 +47,8 @@ const columns: DataTableColumn<Row>[] = [
 `filters` 只负责绘制标签并告诉你哪一个处于选中状态，它本身不会过滤任何数据：请把 `activeFilter` 放在自己的状态里，并传入对应的 `rows`，预览里就是这么做的。搜索和点击标签都会让表格回到第 1 页。
 
 ```tsx
+// 仅用于展示：`useState`、`rows`、`columns` 由你的应用提供，不由 Motet 提供。
+
 const [status, setStatus] = useState('all')
 const visible = status === 'all' ? rows : rows.filter((r) => r.status === status)
 
@@ -86,9 +89,9 @@ const visible = status === 'all' ? rows : rows.filter((r) => r.status === status
 
 ## 无障碍 [#accessibility]
 
-- 渲染的是原生 `<table>`，表头为 `<th scope="col">`。表格本身没有无障碍名称，因为 `aria-label` 等属性会落在外层 `<div>` 上：请自行为它周围的区域命名（例如用标题加上包裹元素的 `aria-labelledby`）。
+- 渲染的是带 `role="grid"` 的原生 `<table>`，表头为 `<th scope="col">`。表格本身没有无障碍名称，因为 `aria-label` 等属性会落在外层 `<div>` 上：请自行为它周围的区域命名（例如用标题加上包裹元素的 `aria-labelledby`）。
 - 可排序的表头里是真正的 `<button>`，Enter 和 Space 都能触发排序。`<th>` 带有 `aria-sort`：`none`、`ascending` 或 `descending`。没有设置 `sortable` 的列不带 `aria-sort`。每次点击会让一列依次经过升序、降序、关闭（恢复你传入的顺序）；排序另一列会重置前一列。箭头图标为 `aria-hidden`。
-- 选择框是 `<button role="checkbox">`，带 `aria-checked`，名称为“Select row”加上行的 id，表头里的则是“Select all rows on this page”。当本页只有部分行被选中时，表头的复选框为 `aria-checked="mixed"`。Space 和 Enter 都可切换。这些名称是英文的，不能修改。每个 `<tr>` 还会带上 `aria-selected`，但普通表格并不会让所有读屏软件都读出它，所以真正报告状态的是复选框。
+- 选择框是 `<button role="checkbox">`，带 `aria-checked`，名称为“Select row”加上行的 id，表头里的则是“Select all rows on this page”。当本页只有部分行被选中时，表头的复选框为 `aria-checked="mixed"`。Space 和 Enter 都可切换。这些名称是英文的，不能修改。每个 `<tr>` 还会带上 `aria-selected`，grid 角色让读屏软件读出这一状态；真正用于操作的仍是复选框。
 - “N rows selected”选择栏不是 live region，辅助技术不会被告知它的出现或变化。如果这很重要，请在 `onSelectionChange` 里自行播报数量。
 - 搜索框的名称来自 `searchPlaceholder`；其“Clear search”按钮的名称是英文的。筛选标签是带 `aria-pressed` 的按钮。
 - 设置 `onRowClick` 后，行为 `tabindex="0"`。在聚焦的行上按 Enter 会调用它，Space 不会。点击复选框所在的单元格不会触发它，但你在其他单元格里渲染的按钮，其点击会冒泡到行上：请在那里调用 `stopPropagation()`。行本身不是 `role="button"`，所以如果点击的作用不够明显，请在单独的一列里提供“查看”之类的按钮。

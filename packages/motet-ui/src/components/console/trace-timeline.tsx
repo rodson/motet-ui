@@ -4,6 +4,7 @@ import { AlertCircle, Check, Loader2 } from 'lucide-react'
 import { forwardRef, useId, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { useControllableState } from '../../lib/use-controllable-state'
 import { cn } from '../../lib/utils'
+import { labelCopy, type LabelCopy } from '../../lib/label-copy'
 
 export type TraceSpanStatus = 'done' | 'error' | 'running'
 export type TraceTimelineView = 'chart' | 'table'
@@ -63,10 +64,6 @@ const DEFAULT_LABELS: Required<TraceTimelineLabels> = {
   columnStatus: 'Status',
   columnMeta: 'Meta',
   truncated: 'spans shown',
-}
-
-function text(labels: TraceTimelineLabels | undefined, key: keyof TraceTimelineLabels): string {
-  return labels?.[key] ?? DEFAULT_LABELS[key]
 }
 
 // Status tokens paint only the icon / chip; the word always wears a text token.
@@ -143,19 +140,19 @@ function geometry(span: TraceSpan, total: number): Geometry {
   return { left, end, width: Math.max(0, end - left) }
 }
 
-function statusWord(span: TraceSpan, labels?: TraceTimelineLabels): string {
-  return span.status ? text(labels, STATUS[span.status].key) : '—'
+function statusWord(span: TraceSpan, text: LabelCopy<keyof TraceTimelineLabels>): string {
+  return span.status ? text(STATUS[span.status].key) : '—'
 }
 
 /** The one status marker: a status-token icon plus a text-token word. */
 function StatusChip({
   span,
-  labels,
+  text,
 }: {
   span: TraceSpan
-  labels?: TraceTimelineLabels
+  text: LabelCopy<keyof TraceTimelineLabels>
 }) {
-  const word = statusWord(span, labels)
+  const word = statusWord(span, text)
   if (!span.status) {
     return <span className="text-[11px] text-[var(--mt-text-tertiary)]">{word}</span>
   }
@@ -163,7 +160,7 @@ function StatusChip({
   return (
     <span
       role="img"
-      aria-label={`${text(labels, 'statusLabel')}: ${word}`}
+      aria-label={`${text('statusLabel')}: ${word}`}
       className={cn('inline-flex items-center gap-1 rounded-full px-1.5 py-0.5', bg)}
     >
       <Icon className={cn('h-3 w-3', icon)} aria-hidden="true" />
@@ -202,6 +199,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
   const [focusedId, setFocusedId] = useState<string | null>(null)
   const activeId = hoveredId ?? focusedId
   const tooltipId = useId()
+  const text = labelCopy(labels, DEFAULT_LABELS)
 
   // The chart is bounded; the table twin below draws every span.
   const visible = spans.slice(0, MAX_VISIBLE_SPANS)
@@ -214,6 +212,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
   // A short `durationMs` is a minimum window, never a silent clip of the marks.
   const total = Math.max(1, provided, derivedTotal)
   const activeSpan = visible.find((span) => span.id === activeId)
+  const activeStatus = activeSpan?.status ? STATUS[activeSpan.status] : undefined
   // Selective direct label: one number, for the selection or the longest span.
   const labelled =
     visible.find((span) => span.id === selectedId) ??
@@ -232,17 +231,17 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
   }
 
   const headers: { key: keyof TraceTimelineLabels; label: string }[] = [
-    { key: 'columnLabel', label: text(labels, 'columnLabel') },
-    { key: 'columnStart', label: text(labels, 'columnStart') },
-    { key: 'columnDuration', label: text(labels, 'columnDuration') },
-    { key: 'columnStatus', label: text(labels, 'columnStatus') },
-    { key: 'columnMeta', label: text(labels, 'columnMeta') },
+    { key: 'columnLabel', label: text('columnLabel') },
+    { key: 'columnStart', label: text('columnStart') },
+    { key: 'columnDuration', label: text('columnDuration') },
+    { key: 'columnStatus', label: text('columnStatus') },
+    { key: 'columnMeta', label: text('columnMeta') },
   ]
 
   return (
     <div ref={ref} className={cn('flex flex-col gap-3 w-full', className)} {...props}>
       <div className="motet-toolbar-row flex justify-between gap-3">
-        <div role="group" aria-label={text(labels, 'viewLabel')} className="flex flex-wrap items-center gap-1">
+        <div role="group" aria-label={text('viewLabel')} className="flex flex-wrap items-center gap-1">
           {(['chart', 'table'] as const).map((option) => (
             <button
               key={option}
@@ -257,7 +256,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                   : 'bg-[var(--mt-bg-surface)] text-[var(--mt-text-secondary)] border-[var(--mt-border-default)] hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)]',
               )}
             >
-              {text(labels, option)}
+              {text(option)}
             </button>
           ))}
         </div>
@@ -265,7 +264,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
 
       {view === 'table' ? (
         <div className="overflow-x-auto rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)]">
-          <table className="w-full border-collapse text-left">
+          <table role="grid" className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--mt-border-subtle)] bg-[var(--mt-bg-elevated)]">
                 {headers.map(({ key, label }) => (
@@ -328,7 +327,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                       {displayMs(span.durationMs)}
                     </td>
                     <td className={cellPad}>
-                      <StatusChip span={span} labels={labels} />
+                      <StatusChip span={span} text={text} />
                     </td>
                     <td className={cn('text-[11px] break-words text-[var(--mt-text-secondary)]', cellPad)}>
                       {span.meta ?? '—'}
@@ -356,9 +355,9 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
               <div key={span.id} className="flex min-h-7 items-stretch gap-3">
                 <div className="flex w-32 shrink-0 min-w-0 flex-col justify-center gap-0.5 py-1">
                   <span className="text-[11px] break-words text-[var(--mt-text-primary)]">{span.label}</span>
-                  <StatusChip span={span} labels={labels} />
+                  <StatusChip span={span} text={text} />
                 </div>
-                <div className="relative flex-1 min-w-0 min-h-7">
+                <div className="motet-plot-container relative flex-1 min-w-0 min-h-7">
                   {/* Solid 1px hairlines, one step off the surface, on one shared axis.
                       The last one sits inside the plot instead of drawing 1px past it. */}
                   {TICKS.map((tick) => (
@@ -400,7 +399,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                     type="button"
                     data-mt-hit-id={span.id}
                     aria-pressed={selected}
-                    aria-label={`${span.label}, ${displayMs(span.startMs)} start, ${displayMs(span.durationMs)} duration, ${statusWord(span, labels)}`}
+                    aria-label={`${span.label}, ${displayMs(span.startMs)} start, ${displayMs(span.durationMs)} duration, ${statusWord(span, text)}`}
                     aria-describedby={active ? tooltipId : undefined}
                     onClick={() => setSelectedId(span.id)}
                     onMouseEnter={() => setHoveredId(span.id)}
@@ -421,7 +420,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
             <div className="w-32 shrink-0" />
             <div
               data-mt-axis
-              className="relative h-5 min-w-0 flex-1 font-mono text-[11px] tabular-nums text-[var(--mt-text-secondary)]"
+              className="motet-plot-container relative h-5 min-w-0 flex-1 font-mono text-[11px] tabular-nums text-[var(--mt-text-secondary)]"
             >
               {/* Five ticks stay in the DOM, but the 25% / 75% labels are
                   deprioritized on narrow plots; 0 / 50 / 100 and the table twin
@@ -452,8 +451,14 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
                 <span className="text-[11px] break-words text-[var(--mt-text-secondary)]">
                   {activeSpan.label}
                 </span>
-                <span className="text-[11px] text-[var(--mt-text-tertiary)]">
-                  {`${statusWord(activeSpan, labels)}${activeSpan.meta ? ` · ${activeSpan.meta}` : ''}`}
+                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--mt-text-tertiary)]">
+                  {activeStatus && (
+                    <activeStatus.Icon
+                      className={cn('h-3 w-3 shrink-0', activeStatus.icon)}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {`${statusWord(activeSpan, text)}${activeSpan.meta ? ` · ${activeSpan.meta}` : ''}`}
                 </span>
               </div>
             )}
@@ -464,7 +469,7 @@ export const TraceTimeline = forwardRef<HTMLDivElement, TraceTimelineProps>(func
       {/* Only the chart is bounded; the table twin has every row. */}
       {view === 'chart' && spans.length > visible.length && (
         <div className="text-[11px] text-[var(--mt-text-tertiary)]">
-          {visible.length} / {spans.length} {text(labels, 'truncated')}
+          {visible.length} / {spans.length} {text('truncated')}
         </div>
       )}
     </div>

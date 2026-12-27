@@ -20,6 +20,7 @@ Hover or focus a bar for its values, then switch to Table to read every span as 
 
 ```tsx
 import { TraceTimeline, type TraceSpan } from 'motet-ui/console'
+// Display only: these host values (`view`, `setView`) come from your app, not from Motet.
 
 const spans: TraceSpan[] = [
   { id: 's-1', label: 'Retrieve', startMs: 0, durationMs: 120, status: 'done' },
@@ -51,9 +52,9 @@ The registry item also installs `motet-theme` and the `use-controllable-state` l
 ## Accessibility [#accessibility]
 
 - The view toggle is a `role="group"` named by `viewLabel`; Chart and Table are buttons with `aria-pressed`. Uncontrolled it starts on `'chart'`.
-- Each chart mark has its own transparent `<button>` hit area at least 24px wide and tall, with an `aria-label` of the label, start, duration and status word, plus `aria-pressed` when selected. Hover and keyboard focus share one tooltip: `role="tooltip"`, linked through `aria-describedby`, with the duration and start first, then the label and status/meta. The tooltip is not the only way to read any value — the table view or the mark's accessible name carries the same information.
+- Each chart mark has its own transparent `<button>` hit area at least 24px wide and tall, with an `aria-label` of the label, start, duration and status word, plus `aria-pressed` when selected. Hover and keyboard focus share one tooltip: `role="tooltip"`, linked through `aria-describedby`, with the duration and start first, then the label and status/meta. The tooltip's status word carries the same status-token icon as the chip, `aria-hidden`, so the word stays in `--mt-text-*` and status is not colour-only. The tooltip is not the only way to read any value — the table view or the mark's accessible name carries the same information.
 - Status chips are `role="img"` with an `aria-label` made from `statusLabel` and the word; the icon is `aria-hidden` and the word stays visible in `--mt-text-*`, so status is not colour-only.
-- The table view is a native `<table>` with `<th scope="col">` headers from `labels`. Rows are `tabindex="0"` with `aria-selected`; Enter or Space on a focused row selects it. The table has no name of its own: name the surrounding region yourself.
+- The table view is a native `<table>` with `role="grid"` and `<th scope="col">` headers from `labels`. Rows are `tabindex="0"` with `aria-selected`, exposed by the grid role; Enter or Space on a focused row selects it. The table has no name of its own: name the surrounding region yourself.
 - Gridlines and axis ticks are decorative text, with `aria-hidden` on the lines. Changing the view does not move focus or announce itself.
 
 ## Notes [#notes]

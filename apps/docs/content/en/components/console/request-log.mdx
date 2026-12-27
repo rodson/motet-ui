@@ -20,6 +20,7 @@ Pick a status pill to filter the log; select a row to read its detail as plain t
 
 ```tsx
 import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+// Display only: these host values (`useState`, `openDetail`) come from your app, not from Motet.
 
 const entries: RequestLogEntry[] = [
   { id: 'r-1', timestamp: '12:04:31', method: 'POST', path: '/v1/chat', status: 'success', latencyMs: 842, tokens: 612, detail: '{"model":"gpt-4o"}' },
@@ -57,8 +58,8 @@ The registry item also installs `motet-theme` and the `use-controllable-state` l
 ## Accessibility [#accessibility]
 
 - The filter row is a `role="group"` named by `filterLabel`; its pills are buttons with `aria-pressed`.
-- The log is a native `<table>` with `<th scope="col">` headers from `labels`. It has no accessible name of its own, because `aria-label` and other spread props land on the wrapper `<div>`: name the surrounding region yourself.
-- Rows are `tabindex="0"` with `aria-selected`. Clicking a row, or pressing Enter or Space on the focused row, selects it. Rows are not `role="button"`, so describe what a selection reveals in your own UI.
+- The log is a native `<table>` with `role="grid"` and `<th scope="col">` headers from `labels`. It has no accessible name of its own, because `aria-label` and other spread props land on the wrapper `<div>`: name the surrounding region yourself.
+- Rows are `tabindex="0"` with `aria-selected`; the grid role is what exposes that state to screen readers. Clicking a row, or pressing Enter or Space on the focused row, selects it. Rows are not `role="button"`, so describe what a selection reveals in your own UI.
 - The status chip is `role="img"` with an `aria-label` made from the status column heading and the status word; its icon is `aria-hidden`. The word stays visible in `--mt-text-*`.
 - The detail row is text in a `<pre>`, not a live region; the `…` marker is plain text there too, shown only when the detail was clipped. Nothing announces a new selection; do that in `onSelect` if it matters.
 

@@ -20,6 +20,7 @@ import { PROPS } from '../props/console'
 
 ```tsx
 import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+// 仅用于展示：`useState`、`PromptComposer`、`run` 由你的应用提供，不由 Motet 提供。
 
 const [status, setStatus] = useState<PlaygroundStatus>('idle')
 const [output, setOutput] = useState<string>()

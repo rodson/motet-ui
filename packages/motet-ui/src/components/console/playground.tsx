@@ -3,6 +3,7 @@
 import { AlertCircle, Check, CircleDashed, Loader2, Play, RotateCcw } from 'lucide-react'
 import { forwardRef, useId, type HTMLAttributes, type ReactNode } from 'react'
 import { cn } from '../../lib/utils'
+import { labelCopy } from '../../lib/label-copy'
 import { Button } from '../foundation/button'
 
 export type PlaygroundStatus = 'idle' | 'running' | 'done' | 'error'
@@ -44,10 +45,6 @@ const DEFAULT_LABELS: Required<PlaygroundLabels> = {
   statusError: 'Error',
   outputLabel: 'Output',
   emptyOutput: 'No output yet',
-}
-
-function text(labels: PlaygroundLabels | undefined, key: keyof PlaygroundLabels): string {
-  return labels?.[key] ?? DEFAULT_LABELS[key]
 }
 
 // Status tokens paint only the chip and icon; the word always wears a text token.
@@ -98,9 +95,10 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
   ref,
 ) {
   const titleId = useId()
+  const text = labelCopy(labels, DEFAULT_LABELS)
   const { Icon, bg, icon, key } = STATUS[status]
-  const statusWord = text(labels, key)
-  const statusLabel = text(labels, 'statusLabel')
+  const statusWord = text(key)
+  const statusLabel = text('statusLabel')
 
   return (
     <div
@@ -142,12 +140,12 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
 
       <div
         role="region"
-        aria-label={text(labels, 'outputLabel')}
+        aria-label={text('outputLabel')}
         aria-busy={status === 'running' || undefined}
         className="min-h-24 flex-1 px-4 py-3 text-[13px] text-[var(--mt-text-primary)]"
       >
         {output ?? (
-          <span className="text-[var(--mt-text-tertiary)]">{text(labels, 'emptyOutput')}</span>
+          <span className="text-[var(--mt-text-tertiary)]">{text('emptyOutput')}</span>
         )}
       </div>
 
@@ -157,7 +155,7 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
           onClick={() => onRun?.()}
           leftIcon={<Play className="h-3.5 w-3.5" aria-hidden="true" />}
         >
-          {text(labels, 'run')}
+          {text('run')}
         </Button>
         <Button
           size="sm"
@@ -165,7 +163,7 @@ export const Playground = forwardRef<HTMLDivElement, PlaygroundProps>(function P
           onClick={() => onReset?.()}
           leftIcon={<RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
         >
-          {text(labels, 'reset')}
+          {text('reset')}
         </Button>
       </div>
     </div>
