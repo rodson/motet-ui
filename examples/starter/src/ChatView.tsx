@@ -52,6 +52,20 @@ const WAITING_STEP: ProcessStep = {
   // A body makes the step expandable, so renderStepDetail can show the card.
   detail: 'Waiting for the host decision',
 }
+// The host decision writes back to the step itself, so no stale "Waiting" row
+// survives the decision. `detail` keeps the row expandable once settled.
+function exportStep(approval: Decision): ProcessStep {
+  if (approval === 'pending') return WAITING_STEP
+  return {
+    ...WAITING_STEP,
+    status: approval === 'approved' ? 'done' : 'error',
+    meta: approval === 'approved' ? 'approved by host' : 'denied by host',
+    detail:
+      approval === 'approved'
+        ? 'Approved by the host; usage-report.md was written.'
+        : 'Denied by the host; no report was written.',
+  }
+}
 const SUMMARY_STEP: ProcessStep = {
   id: 'summarise',
   kind: 'agent',
@@ -61,15 +75,30 @@ const SUMMARY_STEP: ProcessStep = {
     { id: 'write', kind: 'edit', label: 'usage-report.md' },
   ],
 }
-const FINAL_STEPS: ProcessStep[] = [...REASONED, DONE_TOOL, WAITING_STEP, SUMMARY_STEP]
+function summaryStep(approval: Decision): ProcessStep {
+  if (approval !== 'denied') return SUMMARY_STEP
+  return { ...SUMMARY_STEP, children: SUMMARY_STEP.children?.filter((child) => child.id !== 'write') }
+}
+function finalSteps(approval: Decision): ProcessStep[] {
+  return [...REASONED, DONE_TOOL, exportStep(approval), summaryStep(approval)]
+}
 
-const PLAN: ChatMessagePart = {
-  type: 'plan',
-  steps: [
-    { id: 'p1', label: 'Limit to the last 7 days', status: 'completed' },
-    { id: 'p2', label: 'Group requests by key', status: 'completed' },
-    { id: 'p3', label: 'Export the report', status: 'in_progress' },
-  ],
+// A denial is not a hidden approval: the plan's export item reflects it too.
+function planPart(approval: Decision): ChatMessagePart {
+  return {
+    type: 'plan',
+    steps: [
+      { id: 'p1', label: 'Limit to the last 7 days', status: 'completed' },
+      { id: 'p2', label: 'Group requests by key', status: 'completed' },
+      approval === 'denied'
+        ? { id: 'p3', label: 'Export the report (denied)', status: 'pending' }
+        : {
+            id: 'p3',
+            label: 'Export the report',
+            status: approval === 'approved' ? 'completed' : 'in_progress',
+          },
+    ],
+  }
 }
 const FILE: ChatMessagePart = {
   type: 'file',
@@ -113,14 +142,16 @@ const TEXT_START = 7
 
 // One scripted progression: process steps (including a waiting approval), a
 // plan, streamed text, a file, an artifact, an interjection, then sources.
-function partsAt(tick: number, branchIndex: number): ChatMessagePart[] {
+function partsAt(tick: number, branchIndex: number, approval: Decision): ChatMessagePart[] {
+  // Denying the export suppresses its scripted output.
+  const report = approval === 'denied' ? [] : [ARTIFACT]
   if (tick >= TICKS) {
     return [
-      processPart(FINAL_STEPS, 'done'),
-      PLAN,
+      processPart(finalSteps(approval), 'done'),
+      planPart(approval),
       { type: 'text', text: ANSWER_TEXTS[branchIndex] },
       FILE,
-      ARTIFACT,
+      ...report,
       INTERJECTION,
       SOURCES,
     ]
@@ -128,16 +159,16 @@ function partsAt(tick: number, branchIndex: number): ChatMessagePart[] {
   const steps: ProcessStep[] = []
   if (tick >= 1) steps.push(...(tick < 3 ? [CHECKING] : REASONED))
   if (tick >= 3) steps.push(tick < 4 ? RUNNING_TOOL : DONE_TOOL)
-  if (tick >= APPROVAL_TICK) steps.push(WAITING_STEP)
-  if (tick >= 6) steps.push(SUMMARY_STEP)
+  if (tick >= APPROVAL_TICK) steps.push(exportStep(approval))
+  if (tick >= 6) steps.push(summaryStep(approval))
   const parts: ChatMessagePart[] = steps.length ? [processPart(steps, 'running')] : []
-  if (tick >= 6) parts.push(PLAN)
+  if (tick >= 6) parts.push(planPart(approval))
   if (tick >= TEXT_START) {
     const text = ANSWER_TEXTS[branchIndex]
     const shown = Math.ceil(((tick - TEXT_START) / (TICKS - TEXT_START)) * text.length)
     parts.push({ type: 'text', text: text.slice(0, shown) })
   }
-  if (tick >= 10) parts.push(FILE, ARTIFACT)
+  if (tick >= 10) parts.push(FILE, ...report)
   if (tick >= 12) parts.push(INTERJECTION)
   return parts
 }
@@ -189,7 +220,7 @@ export function ChatView() {
 
   return (
     <section className="stack" aria-label="Chat surface">
-      <Conversation className="panel" style={{ maxHeight: 520 }} deps={[tick, question, branchIndex]}>
+      <Conversation className="panel" style={{ maxHeight: 520 }} deps={[tick, question, branchIndex, approval]}>
         <ChatMessage
           id="user"
           role="user"
@@ -200,10 +231,10 @@ export function ChatView() {
           id="assistant"
           role="assistant"
           modelName="motet-demo"
-          parts={partsAt(tick, branchIndex)}
+          parts={partsAt(tick, branchIndex, approval)}
           streaming={streaming}
           renderStepDetail={(step) =>
-            step.status === 'waiting' ? (
+            step.id === 'export' ? (
               <ToolApproval
                 title="export_report"
                 description="Write usage-report.md. The decision stays in local state."
@@ -232,7 +263,7 @@ export function ChatView() {
       />
       <p className="note">
         Scripted turns only. Expand the waiting step to decide, then use the message actions. Swap
-        partsAt(tick, branchIndex) for toMotetParts(message) from useChat() to go live.
+        partsAt(tick, branchIndex, approval) for toMotetParts(message) from useChat() to go live.
       </p>
     </section>
   )

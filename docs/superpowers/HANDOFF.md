@@ -1,12 +1,12 @@
 # 交接文档：Motet 后续批次（2026-12-27）
 
-这份文档给"在另一台电脑上继续推进"的人和 agent 看。本文件随 `main` 一起推送，所以 `git pull` 后这里是自包含的起点；写这份更新时 `main` 与 `origin/main` 同步在 `236a095`，此前积压的提交已 push，Release workflow 已发布 `motet-ui@0.8.0`，最近的"发布后同步 + starter"批次也已完成（见"当前状态"与"已完成批次"）。
+这份文档给"在另一台电脑上继续推进"的人和 agent 看。本文件随 `main` 一起推送，所以 `git pull` 后这里是自包含的起点；本批起手时 `main` 与 `origin/main` 同步在 `236a095`，此前积压的提交已 push，Release workflow 已发布 `motet-ui@0.8.0`，最近的"发布后同步 + starter"批次也已完成（见"当前状态"与"已完成批次"）。
 
 ## 当前状态
 
 - `main` 与 `origin/main` 在批次起手时同为 `236a095`（Version Packages PR #20 的合并点）；此前积压的 34 个代码提交加交接文档更新共 35 个已 push，发布流程已完成。本批从 `chore/post-release-starter` 的 `7ea7ca2` 出发，按流程本地合并回 `main` 后再 push。
 - 组件 42 个（20 foundation / 9 AI / 13 console）；registry 65 项（含 index 共 66 个 JSON）；组件页 42；静态文档页 106。
-- 校验基线：`pnpm typecheck`、`pnpm lint`、`pnpm test`（库 775 / registry 45 / docs 882，新增 starter 契约测试）、`pnpm registry:build`、`pnpm --filter docs build`（`check-export.mjs` OK：106 docs pages / 66 registry files / 43 advertised）、`pnpm --filter docs test` 全绿；外加 `examples/starter` 的独立安装 + `pnpm build` 验证。
+- 校验基线：`pnpm typecheck`、`pnpm lint`、`pnpm test`（库 775 / registry 45 / docs 883，新增 starter 契约测试）、`pnpm registry:build`、`pnpm --filter docs build`（`check-export.mjs` OK：106 docs pages / 66 registry files / 43 advertised）、`pnpm --filter docs test` 全绿；外加 `examples/starter` 的独立安装 + `pnpm build` 验证。
 - npm latest = `motet-ui@0.8.0`，tag `motet-ui@0.8.0` 已存在；**0.8.0 已发布**（`349dbda` 的 Version Packages PR #20 合并为 `236a095` 后 `pnpm release` 发布）。原 5 条 changeset（`p0-presentation-components`、`p1-internal-behavior-fixes`、`p2a-foundation-primitives`、`p2b-provider-labels`、`p2a2-console-visualization`）已全部消费，`.changeset/` 只剩 `config.json`；本批不新增 changeset。
 - 根 `CHANGELOG.md` 已补 `## 0.8.0 — 2026-12-27` 发布说明，en/zh changelog 页写 `**0.8.0**`；`examples/starter` 声明 `^0.8.0` 并已真实安装验证，演示全部 7 种 part，无 lockfile。
 - GitHub 仓库描述仍停在最旧的文案（`gh repo edit` 被 403 挡住，见"待办"）；star / fork 数在发布后未复核。
@@ -38,13 +38,15 @@ cd motet-ui
 pnpm install --frozen-lockfile
 pnpm --filter motet-ui build   # dist/ 被 gitignore，docs 测试解析 motet-ui/ai-sdk 前必须构建
 pnpm typecheck && pnpm lint && pnpm test && pnpm registry:build && pnpm --filter docs build && pnpm --filter docs test
+# starter 独立安装 / 构建（照 CI，不在 workspace 内）；生成的 lockfile 不提交
+(cd examples/starter && pnpm install --ignore-workspace --no-frozen-lockfile && pnpm build && rm -f pnpm-lock.yaml)
 ```
 
 环境：Node 22、pnpm 10.34.3（`.mise.toml` 已钉）。项目规则在 `AGENTS.md` 并随仓库走。本机用的 superpowers 插件在 `~/.tclaude`，不随 git 走；没有插件也能照 `AGENTS.md` + 计划文件推进，只是少了 `superpowers:brainstorming` / `writing-plans` / `subagent-driven-development` 的流程约束。
 
 ## 不会随 git 走的东西
 
-- `.superpowers/sdd/`（gitignore）：各批的 SDD ledger、任务报告、review packages、rulings。P2-c / P2-d / P2-a2 与 minor 清理批的 workspace 都已按流程删除，账本备份在仓库外的 `/tmp/p2c-sdd-progress.md`、`/tmp/p2d-sdd-progress.md`、`/tmp/p2a2-sdd-progress.md`、`/tmp/p2a2-cleanup-sdd-progress.md`；主仓 `.superpowers/sdd/` 只剩两个 2026-12-15 的旧目录，本批账本在 `.superpowers/sdd/2026-12-27-post-release-starter/`，同样不随 git 走。
+- `.superpowers/sdd/`（gitignore）：各批的 SDD ledger、任务报告、review packages、rulings。P2-c / P2-d / P2-a2 与 minor 清理批的 workspace 都已按流程删除，账本备份在仓库外的 `/tmp/p2c-sdd-progress.md`、`/tmp/p2d-sdd-progress.md`、`/tmp/p2a2-sdd-progress.md`、`/tmp/p2a2-cleanup-sdd-progress.md`；主仓 `motet-ui/.superpowers/sdd/` 只剩两个 2026-12-15 的旧目录，本批账本在 `.claude/worktrees/post-release-exec/.superpowers/sdd/2026-12-27-post-release-starter/`（即 `post-release-exec` worktree 内），同样不随 git 走。
 - `/tmp/motet-p1-final-rollup.txt`、`/tmp/motet-p2a-final-rollup.txt`、`/tmp/motet-p2b-final-rollup.txt`：三批 deferred minor 的汇总，曾在上上版交接文档的本机 `/tmp` 下；**当前机器上已不存在**，P2-d 已用 git 历史 + 当前代码重建了可核实的那部分。
 - `.claude/worktrees/p2c-exec`、`p2d-exec`、`p2a2-exec`、`p2a2-cleanup-exec`、`post-release-exec`（对应分支同名 `worktree-*` 前缀，合并回 main 后按平台归属保留）、`node_modules`、`/tmp/motet-capture`（截图/录屏用的仓库外脚本）。
 - 原会话上下文：每批"独立 brainstorming → 设计确认 → 计划 → subagent-driven 执行（每任务独立 review）→ 整分支 review → 本地合并回 main"的工作方式，以及 `EnterWorktree` 从 `origin/main` 建工作区后需 `git merge --ff-only <本地基线>` 快进（本地 main 曾长期领先远端；P2-c 起手时两者相同，仍快进到 `chore/p2c-runtime-recipes` 的 `5967bbf`；0.8.0 发布后 `main` 与 `origin/main` 同为 `236a095`，本批快进到 `chore/post-release-starter` 的 `7ea7ca2`）。

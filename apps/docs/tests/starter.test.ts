@@ -32,7 +32,7 @@ describe('examples/starter/package.json', () => {
 
     const versions = { ...pkg().dependencies, ...pkg().devDependencies }
     for (const [name, range] of Object.entries(versions)) {
-      expect(range, `${name} uses a local file alias`).not.toMatch(/^file:/)
+      expect(range, `${name} uses a local or workspace alias`).not.toMatch(/^(file|link|workspace):/)
     }
   })
 })
@@ -51,10 +51,13 @@ it('examples/starter/README.md keeps the zero-setup promises', () => {
 })
 
 it('examples/starter/src makes no network calls or adapter imports', () => {
-  const files = readdirSync(join(STARTER, 'src')).filter((file) => /\.(ts|tsx)$/.test(file))
+  // Recursive: a future src/components/*.tsx must not escape these guards.
+  const files = readdirSync(join(STARTER, 'src'), { recursive: true, encoding: 'utf8' })
+    .map((file) => join('src', file))
+    .filter((file) => /\.(ts|tsx)$/.test(file))
   expect(files.length).toBeGreaterThan(0)
   for (const file of files) {
-    const text = read('src', file)
+    const text = read(file)
     expect(text, `${file} calls fetch`).not.toContain('fetch(')
     expect(text, `${file} imports the AI SDK adapter`).not.toContain('motet-ui/ai-sdk')
   }
@@ -69,12 +72,19 @@ describe('examples/starter/src/ChatView.tsx shows the published API', () => {
     }
   })
 
-  it('wraps the thread in Conversation and returns ToolApproval for a waiting step', () => {
+  it('wraps the thread in Conversation and returns ToolApproval for the waiting step', () => {
     const text = chatView()
     expect(text).toContain('<Conversation')
     expect(text).toContain("status: 'waiting'")
     expect(text).toContain('<ToolApproval')
     expect(text).toContain('renderStepDetail=')
+  })
+
+  it('settles the waiting step from the host decision', () => {
+    const text = chatView()
+    expect(text).toContain("step.id === 'export'")
+    expect(text).toMatch(/status:\s*approval === 'approved' \? 'done' : 'error'/)
+    expect(text).toContain("approval === 'denied'")
   })
 
   it('drives the message action bar from host-owned local state', () => {
@@ -84,6 +94,8 @@ describe('examples/starter/src/ChatView.tsx shows the published API', () => {
     }
     expect(text).toContain('MessageBranch')
     expect(text).toMatch(/count:\s*2\b/)
+    expect(text).toContain('status={approval}')
+    expect(text).toMatch(/tick\s*>=\s*APPROVAL_TICK\s*&&\s*approval\s*===\s*'pending'/)
   })
 
   it('keeps the composer and one scripted timer', () => {
@@ -91,5 +103,6 @@ describe('examples/starter/src/ChatView.tsx shows the published API', () => {
     expect(text).toContain('<PromptComposer')
     expect(text).toContain('useState(')
     expect(text.match(/\bsetTimeout\(/g) ?? []).toHaveLength(1)
+    expect(text).not.toContain('setInterval(')
   })
 })
