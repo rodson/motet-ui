@@ -82,7 +82,10 @@ export function ApiKeyInput({
             type="button"
             onClick={() => setRevealed((r) => !r)}
             className={iconButton}
-            aria-label={revealed ? 'Hide API key' : 'Reveal API key'}
+            aria-label={labelText(
+              revealed ? providerLabels.hideApiKey : providerLabels.revealApiKey,
+              revealed ? DEFAULT_MOTET_LABELS.hideApiKey : DEFAULT_MOTET_LABELS.revealApiKey,
+            )}
           >
             {revealed ? (
               <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />

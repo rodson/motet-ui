@@ -309,7 +309,7 @@ const renderStepDetail = (step: ProcessStep) =>
 />
 ```
 
-- `renderStepDetail` 只对可展开步骤调用，也就是带 `detail` 或 `sections` 的步骤；返回 `undefined` 会保留时间线自己的主体。
+- `renderStepDetail` 对可展开步骤调用，也就是带 `detail` 或 `sections` 的步骤；`waiting` 步骤即使没有主体也会调用该插槽，因此宿主返回的卡片能让这一行变得可展开。返回 `undefined` 会保留时间线自己的主体。
 - `ToolApproval` 只通过 `onApprove` / `onDeny` 上报点击；两个回调都要传，否则待决定按钮会被禁用。`answerApproval` 是宿主代码：把决定写回你自己的 runtime（用 `useChat` 时就是 `addToolApprovalResponse`），并在之后的渲染里给出步骤的新 `status`。这里的组件都不会调用工具、发起请求或修改映射函数。
 - 卡片的 `status="approved"` / `status="denied"` 只显示结果文字，没有按钮。`labels` 的值是 `ReactNode`，但非字符串覆盖仍保留英文 `aria-label`，因为无障碍名称必须是字符串。
 

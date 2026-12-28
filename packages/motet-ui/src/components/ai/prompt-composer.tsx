@@ -10,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { cn } from '../../lib/utils'
 import { AttachmentChip } from './attachment-chip'
 import { AttachmentThumbnail, isImagePreview } from './attachment-thumbnail'
@@ -131,6 +132,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       )
       return false
     })
+    const providerLabels = useMotetLabels()
     const showExtraModes = extraModeChips.length > 0
     const showPicker = models !== undefined && onModelChange !== undefined
     const showAttachments = attachments !== undefined && onAttach !== undefined
@@ -199,7 +201,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          aria-label="Message"
+          aria-label={labelText(providerLabels.message, DEFAULT_MOTET_LABELS.message)}
           className="w-full resize-none bg-transparent text-[14.5px] leading-relaxed text-[var(--mt-text-primary)] placeholder:text-[var(--mt-text-tertiary)] focus:outline-none max-h-[180px]"
         />
 
@@ -220,7 +222,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 <button
                   type="button"
                   onClick={() => inputRef.current?.click()}
-                  aria-label="Attach files"
+                  aria-label={labelText(providerLabels.attachFiles, DEFAULT_MOTET_LABELS.attachFiles)}
                   className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-transparent text-[var(--mt-text-secondary)] transition-all duration-150 cursor-pointer hover:bg-[var(--mt-bg-hover)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
                 >
                   <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
@@ -290,7 +292,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 type="button"
                 onClick={onStop}
                 className={cn(primaryButton, 'h-9 w-9')}
-                aria-label="Stop generating"
+                aria-label={labelText(providerLabels.stopGenerating, DEFAULT_MOTET_LABELS.stopGenerating)}
               >
                 <Square className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               </button>
@@ -300,7 +302,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                 disabled={!canSend}
                 onClick={onSubmit}
                 className={cn(primaryButton, 'h-9 w-9 disabled:opacity-45 disabled:pointer-events-none')}
-                aria-label="Send message"
+                aria-label={labelText(providerLabels.sendMessage, DEFAULT_MOTET_LABELS.sendMessage)}
               >
                 <ArrowUp className="h-4 w-4 stroke-[2.25]" aria-hidden="true" />
               </button>
