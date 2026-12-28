@@ -584,3 +584,29 @@ describe('state variants rank above host utilities (Rulings 83 and 92)', () => {
     expect(layerOfClass('max-[600px]:hidden')).toEqual(['components.motet'])
   })
 })
+
+describe('reduced motion', () => {
+  it('stops every built-in motet animation under prefers-reduced-motion', async () => {
+    const { root } = await shippedPromise
+    const guarded: string[] = []
+    let blocks = 0
+    root.walkAtRules('media', (atRule) => {
+      if (atRule.params.replace(/\s+/g, ' ') !== '(prefers-reduced-motion: reduce)') return
+      blocks++
+      atRule.walkRules((rule) => {
+        if (layerOf(rule) !== 'components.motet-base') return
+        guarded.push(...rule.selectors)
+        rule.walkDecls('animation', (decl) => expect(decl.value).toBe('none'))
+      })
+    })
+    expect(blocks, 'no reduced-motion block in the base layer').toBeGreaterThan(0)
+    expect(guarded).toEqual(
+      expect.arrayContaining([
+        '.motet-text-shimmer',
+        '.motet-streaming-cursor',
+        '.motet-animate-voice-bar',
+        '.motet-animate-fade-in',
+      ]),
+    )
+  })
+})

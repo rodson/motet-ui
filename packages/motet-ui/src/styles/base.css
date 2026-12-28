@@ -443,3 +443,24 @@
     align-items: center;
   }
 }
+
+/* Readers who ask for reduced motion get the static state, not a looping one.
+   Only standalone .motet-* selectors: cssFromBase copies these rules into the
+   registry theme item, whose media blocks allow nothing else. */
+@media (prefers-reduced-motion: reduce) {
+  .motet-text-shimmer {
+    animation: none;
+  }
+
+  .motet-streaming-cursor {
+    animation: none;
+  }
+
+  .motet-animate-voice-bar {
+    animation: none;
+  }
+
+  .motet-animate-fade-in {
+    animation: none;
+  }
+}
