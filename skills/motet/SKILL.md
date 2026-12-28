@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
+Motet is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no adapter in the core entries (no AI SDK dependency for the default install), and no library-initiated network requests — the sole browser-loaded image is a host-supplied `CitationSource.favicon` http(s) URL on a `sources` part. `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -52,11 +52,15 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of every item (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of every item (`$schema`, `name`, `homepage`, `version`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+
+## Upgrading
+
+Motet is on `0.x`: until 1.0, a minor release may change or remove public props and exports. Read `CHANGELOG.md` (its "Removed" section) and `SECURITY.md`'s supported version lines before bumping; pin an exact version if an API change would break your app. On the npm route run `pnpm update motet-ui --latest` (the caret range a normal install writes does not reach the next 0.x minor). Registry copies are source you own: `pnpm update` does not touch them, so re-add every installed item with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite` (and the same for each other item, enumerated by the index) and review the diffs together; shared theme tokens and lib helpers are overwritten, so mixing releases is unsupported. The index's `version` says which npm release those files came from, and there is no automatic migration. See `https://rodson.github.io/motet-ui/en/docs/getting-started/#upgrading` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/getting-started/#upgrading`).
 
 ## AI SDK messages
 
-`ChatMessage` takes an ordered `parts` array of seven kinds: `text`, `process` (a collapsible `ProcessTimeline` of thinking, tool, skill and nested `agent` steps), `plan` (a `PlanList` whose steps may carry an `assignee`), `artifact`, `interjection` (a user message sent mid-turn, queued or delivered), `file` and `sources`. `ProcessStep` also accepts `children` for nested steps (capped at `MAX_STEP_DEPTH`) and a `waiting` status. To render AI SDK UI messages, install `ai` (`ai@7.1` or newer, an optional peer of Motet) and import `toMotetParts` from `motet-ui/ai-sdk`:
+`ChatMessage` takes an ordered `parts` array of seven kinds: `text`, `process` (a collapsible `ProcessTimeline` of thinking, tool, skill and nested `agent` steps), `plan` (a `PlanList` whose steps may carry an `assignee`), `artifact`, `interjection` (a user message sent mid-turn, queued or delivered), `file` and `sources`. `ProcessStep` also accepts `children` for nested steps (capped at `MAX_STEP_DEPTH`) and a `waiting` status. To render AI SDK UI messages, install `ai` (optional peer `^7.1.5`) and import `toMotetParts` from `motet-ui/ai-sdk`:
 
 ```sh
 pnpm add ai
@@ -74,7 +78,7 @@ For any other agent runtime there is no adapter to install: fold its events into
 
 ## Chat UI
 
-Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text and interjections stay plain, and `renderText` overrides text parts in both roles (not interjections). Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
+Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text and interjections stay plain, and `renderText` overrides text parts in both roles (not interjections). `CodeBlock` has a small built-in tokenizer for common languages; syntax highlighting for anything else goes through its `highlight` slot.
 
 Four host-owned capabilities sit around the turn: `ChatMessage` message actions (regenerate, edit, feedback, branches), its error state with retry, `Conversation` (a sticky-scroll `role="log"` container for a host-owned message list), and `ToolApproval` (an approve/deny card returned from `renderStepDetail` for a `waiting` step). Write the decision back to your own state.
 

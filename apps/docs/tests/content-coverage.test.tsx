@@ -456,11 +456,11 @@ describe('AI SDK adapter guide', () => {
   const MAPPER = {
     en: [
       'The entry exports `toMotetParts(message, options?)`',
-      'put into a single `process` part at the front of the message',
+      'put into one `process` part between `interjection` and `text`',
     ],
     zh: [
       '该入口导出 `toMotetParts(message, options?)`',
-      '放进消息最前面的一个 `process` 分段',
+      '放进 `interjection` 与 `text` 之间的一个 `process` 分段',
     ],
   } as const
 
@@ -511,5 +511,20 @@ describe('MotetProvider nested labels', () => {
     expect(zh).not.toMatch(/\binstead of inheriting\b|\bA nested provider\b/i)
     const han = (FALLBACK.zh.match(/\p{Script=Han}/gu) ?? []).length
     expect(han / FALLBACK.zh.length, 'the zh fallback sentence is not Chinese').toBeGreaterThan(0.3)
+  })
+})
+
+describe('zh block frontmatter', () => {
+  it('translates every block title instead of copying English', () => {
+    const dir = join(CONTENT, 'zh', 'blocks')
+    const pages = mdxPages(dir)
+    expect(pages.length).toBeGreaterThan(0)
+    for (const page of pages) {
+      const text = readFileSync(join(dir, `${page}.mdx`), 'utf8')
+      const title = text.match(/^title:\s*(.+)$/m)?.[1] ?? ''
+      expect(title, `content/zh/blocks/${page}.mdx`).toMatch(/\p{Script=Han}/u)
+      const en = readFileSync(join(CONTENT, 'en', 'blocks', `${page}.mdx`), 'utf8').match(/^title:\s*(.+)$/m)?.[1]
+      expect(title, `content/zh/blocks/${page}.mdx copies the en title`).not.toBe(en)
+    }
   })
 })

@@ -148,9 +148,13 @@ Three [blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/) put 
 - Every component renders on the server without touching `window`, and every module is marked `'use client'`.
 - Components carry roles and labels; tabs, menus and sliders take arrow keys; dialogs trap focus and close on Escape; focus rings are visible.
 
+## Upgrading
+
+Motet is on `0.x`: a minor release may change or remove public props and exports before 1.0. Read [CHANGELOG.md](./CHANGELOG.md) and the [upgrading guide](https://rodson.github.io/motet-ui/en/docs/getting-started/#upgrading) before bumping; [SECURITY.md](./SECURITY.md) lists the supported version lines. On the npm route use `pnpm update motet-ui --latest` (the caret range a normal install writes does not reach the next 0.x minor); shadcn registry copies are source you own, so re-add every installed item with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite` (and the same for each other item) and review the diff together, since shared theme tokens are overwritten.
+
 ## Documentation
 
-The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
+The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The machine-readable [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json) and [llms.txt](https://rodson.github.io/motet-ui/llms.txt) are there for coding agents. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
 
 ## Contributing
 

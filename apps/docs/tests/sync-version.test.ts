@@ -142,6 +142,19 @@ describe('sync-version --write', () => {
     expect(read('CHANGELOG.md')).toBe(polished)
   })
 
+  it('a patch bump keeps the previous minor, not its own, as the unsupported row', () => {
+    put('packages/motet-ui/package.json', '{"name":"motet-ui","version":"0.8.1"}\n')
+    put('packages/motet-ui/CHANGELOG.md', PACKAGE_CHANGELOG_FIXTURE.replace(`## ${NEXT}`, '## 0.8.1'))
+    put('CHANGELOG.md', `# Changelog\n\n## 0.8.0 — 2026-12-27\n\n## 0.7.0 — 2026-12-24\n`)
+
+    expect(run('--write').status).toBe(0)
+    const security = read('SECURITY.md')
+    expect(security).toContain('| 0.8.x | Yes |')
+    expect(security).toContain('| 0.7.x | No |')
+    expect(security).not.toContain('| 0.8.x | No |')
+    expect(run('--check').status).toBe(0)
+  })
+
   it('a major bump keeps the last released minor as the unsupported row', () => {
     put('packages/motet-ui/package.json', '{"name":"motet-ui","version":"1.0.0"}\n')
     put('packages/motet-ui/CHANGELOG.md', PACKAGE_CHANGELOG_FIXTURE.replace(`## ${NEXT}`, '## 1.0.0'))

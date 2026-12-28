@@ -26,7 +26,7 @@ import { AiSdkMessage } from '@/components/previews/guides'
 | `rules.tool` 返回的 `parts`          | 一个 `plan` 与一个 `artifact` 分段               | `PlanList` / `ArtifactCard` |
 | `step-start`、`data-<name>` 等 | 无                              | 不渲染                               |
 
-适配器最多生成一个 `process` 分段，放在文本之前；消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，并保持流中顺序。工具规则若声明了 `plan` 或 `artifact` 分段，适配器会把它们各合并成一个，放在 `file` 分段之后、`process` 分段之前。`steering-message` 片段按流中顺序变成 `interjection` 分段，排在 `plan` / `artifact` 之后、`process` 之前。因此顺序是 `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`，没有的分段自然略过。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
+适配器最多生成一个 `process` 分段，位于文本之前；用 `rules.answer` 选中答案时只生成该答案对应的一个 `text` 分段，否则消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，并保持流中顺序。工具规则若声明了 `plan` 或 `artifact` 分段，适配器会把它们各合并成一个，放在 `file` 分段之后、`process` 分段之前。`steering-message` 片段按流中顺序变成 `interjection` 分段，排在 `plan` / `artifact` 之后、`process` 之前。因此顺序是 `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`，没有的分段自然略过。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
 默认情况下，一个 `steering-message` 片段会由其中非空的文本片段（以空行连接）生成一个 `delivered` 的 `interjection`。其中的文件与其他非文本内容会被丢弃。缺失或格式不合法的 `id`（超出 1–200 个字母、数字、`_`、`.`、`:` 或 `-`）会替换为稳定的 `interjection-<partIndex>`；重复的 id 只保留第一个。
 
@@ -68,7 +68,7 @@ const rules: MotetPartRules = {
 export const partsFor = (message: Parameters<typeof toMotetParts>[0]) => toMotetParts(message, { rules })
 ```
 
-- 步骤按流中顺序收集，最后放进消息最前面的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
+- 步骤按流中顺序收集，放进 `interjection` 与 `text` 之间的一个 `process` 分段。该分段的 `status` 始终是 `done`：是否仍在进行由 `ChatMessage` 的 `streaming` 决定，所以被中断或失败的流不会让过程块一直卡在展开状态。
 - `durationSeconds` 取自 `options.thoughtFor`、`rules.duration` 或消息元数据里的 `thoughtFor` 字段，后者由[路由处理函数](#route)填入。两者都没有时为 `null`，头部只显示 “Done”，不带时长。
 - `source-url` 片段会汇总成末尾一个去重、只放行 http(s) 的 `sources` 分段，由 `ChatMessage` 渲染成可交互的「N sources」浮层；`file` 片段会变成放在最前面的 `file` 分段，由 `ChatMessage` 画成带文件名与媒体类型的附件条目，且从不加载 `url`。`data-*` 片段不绘制。
 - `rules.tool` 除了 `steps` 与 `sources`，还可以返回 `parts?: ChatMessagePart[]`。适配器只绘制其中的 `plan` 与 `artifact` 分支：每个 `plan` 分段都是可见计划的完整快照（`updatePlan` 的结果本就携带整份计划），以最后一个为准，被移除或替换的步骤不会残留，空快照会清空计划；产物按首次出现顺序汇总成一个 `artifact` 分段，同 id 以后到的结果为准。空数组不产生分段。`parts` 里的 `text`、`process`、`sources`、`file` 分支不绘制——这些分段的组装仍归适配器，所以 `sources` 始终在最后。

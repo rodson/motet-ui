@@ -453,7 +453,7 @@ describe('TraceTimeline', () => {
       expect(within(row).getByText('Done')).toBeInTheDocument()
     }
     expect(container.textContent).not.toContain('50 / 200')
-  })
+  }, 15_000) // 200 rows × 4 queries: slow under a concurrent `pnpm test` run
 
   it('uses component labels for the view toggle and status words', () => {
     render(

@@ -47,6 +47,12 @@ describe('item shape', () => {
     expect(names).toEqual([...names].sort())
   })
 
+  it('stamps the index with the package version', async () => {
+    const index = await readIndex()
+    const pkg = await readJson(join(SRC_DIR, '../package.json'))
+    expect(index.version).toBe(pkg.version)
+  })
+
   it('inlines every file and gives it an explicit target inside the motet namespaces', async () => {
     for (const [name, item] of Object.entries(await readItems())) {
       for (const file of item.files ?? []) {

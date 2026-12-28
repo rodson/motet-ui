@@ -205,6 +205,26 @@ import { ChatMessage, ProcessTimeline } from 'motet-ui/ai'
 import { DataTable } from 'motet-ui/console'
 ```
 
+## 升级 [#upgrading]
+
+Motet 目前是 `0.x`。在 1.0 之前，次版本可能改动或删除公开属性与导出；升级前先看[更新日志](https://rodson.github.io/motet-ui/zh/docs/changelog/)，并在 [SECURITY.md](https://github.com/rodson/motet-ui/blob/main/SECURITY.md) 里确认受支持的版本行。破坏性改动列在 `CHANGELOG.md` 的 "Removed" 一节。如果你的应用无法承受 API 变化，就锁定精确版本。
+
+npm 路线更新包时要加 `--latest`：普通安装写入的是 `^0.8.1`，这个范围到不了下一个 0.x 次版本，而 `pnpm update` 只会留在范围内。
+
+```bash
+pnpm update motet-ui --latest
+```
+
+样式表入口和组件导入在版本之间不变，`import 'motet-ui/styles.css'` 仍然只需设置一次。
+
+registry 复制的是你自己拥有的源码，`pnpm update` 不会碰它们。`https://rodson.github.io/motet-ui/r/registry.json` 索引带有 `version` 字段，说明这批文件是从哪个 npm 版本生成的。升级时把已安装的每个条目都加 `--overwrite` 重新装一次，并检查项目里的 diff；索引列出了全部条目。请一起重装：安装过程也会覆盖共享的 `motet-theme` 令牌和 `lib/motet/` 辅助模块，因此不支持混用不同版本。
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite
+```
+
+CLI 会一并安装该条目的依赖。registry 副本没有自动迁移。
+
 ## 下一步 [#next-steps]
 
 <Cards>

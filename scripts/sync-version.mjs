@@ -44,12 +44,13 @@ if (!/^\d+\.\d+\.\d+(?:[-+].+)?$/.test(version ?? '')) fail(`${packagePath} has 
 const [major, minorNumber] = version.split('.').map(Number)
 const minor = `${major}.${minorNumber}`
 
-/** The newest *published* line in the root changelog, so a major bump (1.0.0
- * after 0.8.0) names the last real release instead of an invented 0.9.x. */
+/** The newest *published* minor other than this one, so a patch release (0.8.1
+ * after 0.8.0) and a major bump (1.0.0 after 0.8.0) both name the last real
+ * release line instead of an invented or duplicated one. */
 function previousMinorFromHistory() {
   const changelog = existsSync(path('CHANGELOG.md')) ? read('CHANGELOG.md') : ''
   const versions = [...changelog.matchAll(/^##\s+(\d+)\.(\d+)\.(\d+)[^\n]*$/gm)]
-  const older = versions.find((match) => `${match[1]}.${match[2]}.${match[3]}` !== version)
+  const older = versions.find((match) => `${match[1]}.${match[2]}` !== minor)
   return older ? `${older[1]}.${older[2]}` : null
 }
 const bold = `**${version}**`
