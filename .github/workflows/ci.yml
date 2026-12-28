@@ -4,12 +4,16 @@ on:
   pull_request:
   push:
     branches: [main, 'feat/**']
+  # Release and Pages call this workflow before publishing or deploying.
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # github.workflow is the caller's name for reusable calls, so a CI run and
+  # its Release/Pages copies never cancel each other on the same ref.
+  group: ci-${{ github.ref }}-${{ github.workflow }}
   cancel-in-progress: true
 
 jobs:

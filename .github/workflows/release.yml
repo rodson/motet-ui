@@ -7,13 +7,20 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  # Same checks as the push/PR CI run, including pnpm version:check and the
+  # docs build; a red check must never publish a release.
+  check:
+    uses: ./.github/workflows/ci.yml
+
   release:
+    needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
