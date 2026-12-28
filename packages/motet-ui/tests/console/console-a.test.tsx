@@ -499,3 +499,50 @@ describe('console boundary guards', () => {
     expect(onPageChange).toHaveBeenCalledWith(1)
   })
 })
+
+describe('DataTable controlled search and sort', () => {
+  it('takes its query from the host and reports each change', async () => {
+    const user = userEvent.setup()
+    const onQueryChange = vi.fn()
+    const { rerender } = render(
+      <DataTable
+        rows={rows}
+        columns={columns}
+        query=""
+        onQueryChange={onQueryChange}
+        searchFilter={(r, q) => r.name.toLowerCase().includes(q)}
+      />,
+    )
+    await user.type(screen.getByRole('textbox'), 'b')
+    expect(onQueryChange).toHaveBeenLastCalledWith('b')
+    expect(names()).toEqual(['Charlie', 'Alpha', 'Bravo'])
+
+    rerender(
+      <DataTable
+        rows={rows}
+        columns={columns}
+        query="bra"
+        onQueryChange={onQueryChange}
+        searchFilter={(r, q) => r.name.toLowerCase().includes(q)}
+      />,
+    )
+    expect(names()).toEqual(['Bravo'])
+  })
+
+  it('reports sort transitions and honours a controlled sortKey', async () => {
+    const user = userEvent.setup()
+    const onSortChange = vi.fn()
+    const { rerender } = render(
+      <DataTable rows={rows} columns={columns} defaultSortKey="name" onSortChange={onSortChange} />,
+    )
+    expect(names()).toEqual(['Alpha', 'Bravo', 'Charlie'])
+    const header = screen.getByRole('columnheader', { name: /Name/ })
+    await user.click(within(header).getByRole('button'))
+    expect(onSortChange).toHaveBeenLastCalledWith('name', 'desc')
+    expect(names()).toEqual(['Charlie', 'Bravo', 'Alpha'])
+
+    rerender(<DataTable rows={rows} columns={columns} sortKey={null} onSortChange={onSortChange} />)
+    expect(header).toHaveAttribute('aria-sort', 'none')
+    expect(names()).toEqual(['Charlie', 'Alpha', 'Bravo'])
+  })
+})

@@ -57,6 +57,9 @@ export interface RequestLogProps
   onStatusFilterChange?: (next: RequestLogFilter) => void
   emptyLabel?: ReactNode
   labels?: RequestLogLabels
+  /** Host-owned detail body for the selected row; `clippedText` is the bounded plain text.
+   * Returning nothing keeps the built-in `<pre>`. */
+  renderDetail?: (entry: RequestLogEntry, clippedText: string) => ReactNode
 }
 
 const MAX_VISIBLE_ROWS = 50
@@ -136,6 +139,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
     onStatusFilterChange,
     emptyLabel = 'No requests',
     labels,
+  renderDetail,
     className,
     ...props
   },
@@ -237,6 +241,7 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                   const selected = entry.id === selectedId
                   const detailText = entry.detail?.slice(0, MAX_DETAIL_LENGTH)
                   const detailClipped = (entry.detail?.length ?? 0) > MAX_DETAIL_LENGTH
+                  const clippedDetail = detailClipped ? `${detailText}${DETAIL_CLIPPED_MARKER}` : (detailText ?? '')
                   const { Icon, bg, icon, key } = STATUS[entry.status]
                   const statusText = text(key)
                   return (
@@ -309,11 +314,11 @@ export const RequestLog = forwardRef<HTMLDivElement, RequestLogProps>(function R
                             <div className="mb-1 text-[11px] font-medium uppercase tracking-wider text-[var(--mt-text-tertiary)]">
                               {text('detailLabel')}
                             </div>
-                            <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-[var(--mt-text-primary)]">
-                              {detailClipped
-                                ? `${detailText}${DETAIL_CLIPPED_MARKER}`
-                                : detailText}
-                            </pre>
+                            {renderDetail?.(entry, clippedDetail) ?? (
+                              <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words font-mono text-xs text-[var(--mt-text-primary)]">
+                                {clippedDetail}
+                              </pre>
+                            )}
                           </td>
                         </tr>
                       )}

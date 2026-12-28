@@ -256,3 +256,32 @@ describe('RequestLog', () => {
     expect(() => renderToString(<RequestLog entries={entries} />)).not.toThrow()
   })
 })
+
+describe('RequestLog renderDetail', () => {
+  it('renders a host-owned body with the clipped text, falling back to the built-in pre', () => {
+    const long = 'x'.repeat(2000) + 'TAIL'
+    const entry: RequestLogEntry = {
+      id: 'long',
+      timestamp: '12:00:01',
+      method: 'GET',
+      status: 'success',
+      latencyMs: 1,
+      detail: long,
+    }
+    const renderDetail = vi.fn((current: RequestLogEntry, clippedText: string) => (
+      <div data-testid="custom-detail">
+        {current.id}:{clippedText.length}
+      </div>
+    ))
+    const { container, rerender } = render(
+      <RequestLog entries={[entry]} selectedId="long" renderDetail={renderDetail} />,
+    )
+    expect(screen.getByTestId('custom-detail')).toHaveTextContent('long:2002')
+    expect(renderDetail).toHaveBeenCalledWith(entry, 'x'.repeat(2000) + '\n…')
+    expect(container.querySelector('pre')).toBeNull()
+
+    rerender(<RequestLog entries={[entry]} selectedId="long" renderDetail={() => undefined} />)
+    expect(container.querySelector('pre')!.textContent).toBe('x'.repeat(2000) + '\n…')
+    expect(screen.queryByTestId('custom-detail')).toBeNull()
+  })
+})

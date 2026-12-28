@@ -39,6 +39,12 @@ export interface DataTableProps<T extends { id: string }>
   searchPlaceholder?: string
   /** The search box is rendered only when this is provided. */
   searchFilter?: (row: T, query: string) => boolean
+  query?: string
+  defaultQuery?: string
+  onQueryChange?: (query: string) => void
+  sortKey?: string | null
+  defaultSortKey?: string | null
+  onSortChange?: (sortKey: string | null, direction: 'asc' | 'desc') => void
   /** Filter pills are UI only: filter `rows` yourself in `onFilterChange`. */
   filters?: DataTableFilterPill[]
   activeFilter?: string
@@ -67,6 +73,12 @@ function DataTableInner<T extends { id: string }>(
     columns,
     searchPlaceholder = 'Search records…',
     searchFilter,
+    query: queryProp,
+    defaultQuery,
+    onQueryChange,
+    sortKey: sortKeyProp,
+    defaultSortKey,
+    onSortChange,
     filters,
     activeFilter: activeFilterProp,
     defaultActiveFilter = 'all',
@@ -91,9 +103,16 @@ function DataTableInner<T extends { id: string }>(
 ) {
   // Guard a host-supplied pageSize: 0 / NaN would make totalPages infinite.
   const safePageSize = Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 10
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useControllableState<string>({
+    value: queryProp,
+    defaultValue: defaultQuery ?? '',
+    onChange: onQueryChange,
+  })
   const providerLabels = useMotetLabels()
-  const [sortKey, setSortKey] = useState<string | null>(null)
+  const [sortKey, setSortKey] = useControllableState<string | null>({
+    value: sortKeyProp,
+    defaultValue: defaultSortKey ?? null,
+  })
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [selectedIds, setSelectedIds] = useControllableState<string[]>({
     value: selectedIdsProp,
@@ -149,10 +168,13 @@ function DataTableInner<T extends { id: string }>(
     if (sortKey !== key) {
       setSortKey(key)
       setSortDir('asc')
+      onSortChange?.(key, 'asc')
     } else if (sortDir === 'asc') {
       setSortDir('desc')
+      onSortChange?.(key, 'desc')
     } else {
       setSortKey(null)
+      onSortChange?.(null, 'asc')
     }
   }
 
