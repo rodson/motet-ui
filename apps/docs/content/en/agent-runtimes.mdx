@@ -3,7 +3,7 @@ title: Agent runtimes
 description: Map events from any agent runtime onto ChatMessage parts, write a host-owned mapper and see what stays outside the library.
 ---
 
-import { RuntimeRecipesTurn } from '@/components/previews/guides'
+import { RuntimeRecipesTurn, RuntimeReducerDemo } from '@/components/previews/guides'
 
 `ChatMessage` draws typed parts, not the messages of a particular runtime. A host folds the events its runtime emits into those parts; the only adapter Motet ships is the [optional `motet-ui/ai-sdk` entry](./ai-sdk.mdx#mapper). This guide fixes the mapping contract, shows a small host-side mapper and states the boundary.
 
@@ -73,6 +73,12 @@ export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessage
 ```
 
 - Seed `parts` with `{ type: 'process', status: 'running', durationSeconds: null, steps: [] }` when the turn starts, then call `parts = appendEvent(parts, event)` for every event the stream yields and pass `parts` to `ChatMessage`.
+Step through the events below to watch the reducer build the turn: the tool row arrives, settles, and the text deltas join one `text` part. The event loop, the parts array and these controls are host code in the preview, not library exports.
+
+<Preview>
+  <RuntimeReducerDemo />
+</Preview>
+
 - Text deltas accumulate into one `text` part. A `tool-result` finds its step by `id`, so a result that arrives late still lands on the right row.
 - Steps with `detail` or `sections` are expandable; if you pass `renderStepDetail`, returning `undefined` keeps the timeline's own body.
 - Motet sends no requests, stores no messages and starts no clock. The reducer, the event loop and the stream are yours.
