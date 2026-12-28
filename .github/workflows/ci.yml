@@ -33,6 +33,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm version:check
+      - run: pnpm workflows:check
       - run: pnpm --filter motet-ui test:packaging
       - run: pnpm --filter motet-ui build
       - run: pnpm registry:build
