@@ -323,6 +323,12 @@ describe('tokens and styles', () => {
       'align-items': 'center',
     })
     expect(layer['@media (min-width: 64rem)']['.motet-toolbar-row']).toMatchObject({ 'flex-direction': 'row' })
+    expect(layer['@media (prefers-reduced-motion: reduce)']).toMatchObject({
+      '.motet-text-shimmer': { animation: 'none' },
+      '.motet-streaming-cursor': { animation: 'none' },
+      '.motet-animate-voice-bar': { animation: 'none' },
+      '.motet-animate-fade-in': { animation: 'none' },
+    })
     expect(layer['.motet-streaming-cursor']).toMatchObject({
       animation: 'motet-cursor-pulse 0.9s ease-in-out infinite',
       'background-color': 'var(--mt-text-primary)',
