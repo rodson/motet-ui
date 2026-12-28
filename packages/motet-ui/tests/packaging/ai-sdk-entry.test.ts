@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -22,5 +22,26 @@ describe('ai-sdk entry bundle', () => {
 
   it('keeps the root declarations free of the adapter', () => {
     expect(dist('index.d.ts')).not.toMatch(/ai-sdk|\b(?:from|import)\s*['"]ai['"]/)
+  })
+})
+
+describe('core bundle boundary', () => {
+  it('proves the import pattern catches a real ai import', () => {
+    expect(`export { toMotetParts } from 'ai'`).toMatch(AI_IMPORT)
+    expect(`const ai = require('ai')`).toMatch(AI_IMPORT)
+    expect('const aiText = "assistant"').not.toMatch(AI_IMPORT)
+  })
+
+  it('keeps ai out of every core chunk and declaration', () => {
+    const distDir = join(process.cwd(), 'dist')
+    const files = readdirSync(distDir).filter((name) => {
+      if (name.startsWith('ai-sdk.')) return false
+      return /^chunk-.*\.js$/.test(name) || /\.(cjs|d\.ts|d\.cts)$/.test(name)
+    })
+    expect(files.length, 'no core chunks or declarations found in dist/').toBeGreaterThan(0)
+    expect(files.filter((name) => /^chunk-.*\.js$/.test(name)).length).toBeGreaterThan(0)
+    for (const file of files) {
+      expect(readFileSync(join(distDir, file), 'utf8'), file).not.toMatch(AI_IMPORT)
+    }
   })
 })
