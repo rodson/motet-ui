@@ -89,6 +89,8 @@ function DataTableInner<T extends { id: string }>(
   }: DataTableProps<T>,
   ref: React.ForwardedRef<HTMLDivElement>,
 ) {
+  // Guard a host-supplied pageSize: 0 / NaN would make totalPages infinite.
+  const safePageSize = Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 10
   const [query, setQuery] = useState('')
   const providerLabels = useMotetLabels()
   const [sortKey, setSortKey] = useState<string | null>(null)
@@ -131,11 +133,11 @@ function DataTableInner<T extends { id: string }>(
     })
   }, [filtered, sortKey, sortDir, columns])
 
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
+  const totalPages = Math.max(1, Math.ceil(sorted.length / safePageSize))
   const safePage = Math.min(Math.max(page, 1), totalPages)
   const paginated = useMemo(
-    () => sorted.slice((safePage - 1) * pageSize, safePage * pageSize),
-    [sorted, safePage, pageSize],
+    () => sorted.slice((safePage - 1) * safePageSize, safePage * safePageSize),
+    [sorted, safePage, safePageSize],
   )
 
   const visibleIds = paginated.map((r) => r.id)
@@ -190,7 +192,7 @@ function DataTableInner<T extends { id: string }>(
                 aria-label={searchPlaceholder}
                 onChange={(e) => {
                   setQuery(e.target.value)
-                  setPage(1)
+                  if (page !== 1) setPage(1)
                 }}
                 placeholder={searchPlaceholder}
                 className="w-full bg-transparent text-xs text-[var(--mt-text-primary)] placeholder:text-[var(--mt-text-tertiary)] focus:outline-none"
@@ -222,7 +224,7 @@ function DataTableInner<T extends { id: string }>(
                     aria-pressed={active}
                     onClick={() => {
                       setActiveFilter(pill.value)
-                      setPage(1)
+                      if (page !== 1) setPage(1)
                     }}
                     className={cn(
                       'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors cursor-pointer',
@@ -415,7 +417,7 @@ function DataTableInner<T extends { id: string }>(
               page={safePage}
               pageCount={totalPages}
               totalItems={sorted.length}
-              pageSize={pageSize}
+              pageSize={safePageSize}
               onPageChange={setPage}
             />
           </div>

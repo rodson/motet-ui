@@ -26,7 +26,7 @@ import { AiSdkMessage } from '@/components/previews/guides'
 | `rules.tool` 返回的 `parts`          | 一个 `plan` 与一个 `artifact` 分段               | `PlanList` / `ArtifactCard` |
 | `step-start`、`data-<name>` 等 | 无                              | 不渲染                               |
 
-适配器最多生成一个 `process` 分段，位于文本之前；用 `rules.answer` 选中答案时只生成该答案对应的一个 `text` 分段，否则消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，并保持流中顺序。工具规则若声明了 `plan` 或 `artifact` 分段，适配器会把它们各合并成一个，放在 `file` 分段之后、`process` 分段之前。`steering-message` 片段按流中顺序变成 `interjection` 分段，排在 `plan` / `artifact` 之后、`process` 之前。因此顺序是 `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`，没有的分段自然略过。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
+适配器最多生成一个 `process` 分段，位于文本之前；用 `rules.answer` 选中答案时只生成该答案对应的一个 `text` 分段，否则消息里每个文本片段各生成一个 `text` 分段。`file` 片段排在最前面，并保持流中顺序。工具规则若声明了 `plan` 或 `artifact` 分段，适配器会把它们各合并成一个，放在 `file` 分段之后、`process` 分段之前。`steering-message` 片段按流中顺序变成 `interjection` 分段，排在 `plan` / `artifact` 之后、`process` 之前。默认顺序是 `file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`，没有的分段自然略过。传 `preserveOrder: true` 可改为按各整块在 `message.parts` 中的位置摆放：单个 `process` 与 `sources` 分段仍然汇总整轮，`text` 分段各自保持原位。既没有推理也没有工具调用的一轮不会产生 `process` 分段，只剩文本。
 
 默认情况下，一个 `steering-message` 片段会由其中非空的文本片段（以空行连接）生成一个 `delivered` 的 `interjection`。其中的文件与其他非文本内容会被丢弃。缺失或格式不合法的 `id`（超出 1–200 个字母、数字、`_`、`.`、`:` 或 `-`）会替换为稳定的 `interjection-<partIndex>`；重复的 id 只保留第一个。
 
@@ -44,17 +44,19 @@ import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
 export { toMotetParts, type ChatUIMessage }
 ```
 
-该入口导出 `toMotetParts(message, options?)`、[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`），以及 `MotetPartRules` / `ToolPartMapping` / `ToMotetPartsOptions` 类型。可选项有两个：
+该入口导出 `toMotetParts(message, options?)`、[路由处理函数](#route)使用的 `ChatUIMessage` 别名（即 `UIMessage<{ thoughtFor?: number }>`），以及 `MotetPartRules` / `ToolPartMapping` / `ToMotetPartsOptions` 类型。可选项有三个：
 
 | `options` 键 | 作用 |
 | --- | --- |
 | `thoughtFor` | 覆盖从消息元数据读取的推理时长 |
 | `rules` | 宿主自己的内容策略：`reasoning`、`tool`、`answer`、`url`、`duration`、`interjection` |
+| `preserveOrder` | 按流中位置摆放装配后的整块，而不是固定顺序；默认 `false` |
 
 - 适配器内部先用 `isToolUIPart` 判断工具片段，因为它们的 `type` 是 `tool-<name>`，而不是固定的字符串。
 - 默认每个 `reasoning` 片段变成标签为 “Thinking” 的 `thinking` 步骤，每个工具片段变成一个标签为工具标题或名称的步骤。`rules.reasoning` 与 `rules.tool` 可以替换这些决定；`rules.tool` 还能从工具输出里返回引用来源或声明 `parts`，返回空 `steps` 表示「不绘制」。
 - `steering-message` 片段（回合运行期间发出的用户消息）会变成 `interjection` 分段。`rules.interjection(part)` 可以替换这个决定：返回另一个 `interjection` 分段，或返回 `undefined` 跳过；其他分段类型不会绘制。适配器仍会丢弃空文本、为缺失或不合法的 id 生成稳定 id，并按 id 去重。
 - 默认每个文本片段都变成 `text` 分段。`rules.answer(texts)` 则给出唯一作为回答的文本下标：之前的非空文本按流中顺序变成同一个过程分段里的 `note` 步骤，后面只输出回答。没有真实步骤的一轮仍是纯文本，note 也不显示。
+- 开启 `preserveOrder` 后，整块取最先贡献它的片段下标（`process` 取第一个步骤，`sources` 取第一条引用，`plan` 取第一份快照）；下标相同的分段仍按固定顺序排列，`rules.answer`、`rules.duration`、URL 校验与去重在两种模式下行为一致。
 - 宿主若把耗时记在自己的元数据字段上，传 `rules.duration(metadata)`；`rules.url(url)` 在校验与去重前规范化 URL。规则不会绕过适配器「只放行 http(s) 且去重」的 sources 分段。
 
 ```ts title="lib/chat-parts.ts"

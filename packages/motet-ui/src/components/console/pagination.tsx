@@ -24,7 +24,10 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
   const showRange = typeof totalItems === 'number' && typeof pageSize === 'number'
   const start = showRange ? (totalItems === 0 ? 0 : (page - 1) * pageSize + 1) : 0
   const end = showRange ? Math.min(page * pageSize, totalItems) : 0
-  const pages = Array.from({ length: Math.max(pageCount, 0) }, (_, i) => i + 1)
+  // A host can compute pageCount from an unvalidated pageSize; never let a
+  // non-finite count reach Array.from (it throws and blanks the whole table).
+  const count = Number.isFinite(pageCount) ? Math.max(0, Math.floor(pageCount)) : 0
+  const pages = Array.from({ length: count }, (_, i) => i + 1)
 
   return (
     <nav
@@ -79,7 +82,7 @@ export const Pagination = forwardRef<HTMLElement, PaginationProps>(function Pagi
 
         <button
           type="button"
-          disabled={page >= pageCount}
+          disabled={page >= count}
           onClick={() => onPageChange(page + 1)}
           className={edgeButton}
           aria-label={labelText(providerLabels.nextPage, DEFAULT_MOTET_LABELS.nextPage)}

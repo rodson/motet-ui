@@ -465,3 +465,37 @@ describe('DataTable controlled', () => {
     expect(screen.getByRole('checkbox', { name: 'Select row r2' })).toHaveAttribute('aria-checked', 'false')
   })
 })
+
+describe('console boundary guards', () => {
+  it('falls back to a usable page size instead of an infinite page count', () => {
+    expect(() => render(<DataTable rows={rows} columns={columns} pageSize={0} />)).not.toThrow()
+    expect(screen.getByText('Charlie')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Next page' })).toBeDisabled()
+  })
+
+  it('does not build an infinite page list from a non-finite pageCount', () => {
+    expect(() =>
+      render(<Pagination page={1} pageCount={Infinity} onPageChange={() => {}} />),
+    ).not.toThrow()
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '1' })).toBeNull()
+  })
+
+  it('reports the reset to page 1 once while the reader types a query', async () => {
+    const user = userEvent.setup()
+    const onPageChange = vi.fn()
+    render(
+      <DataTable
+        rows={rows}
+        columns={columns}
+        pageSize={2}
+        defaultPage={2}
+        onPageChange={onPageChange}
+        searchFilter={(r, q) => r.name.toLowerCase().includes(q)}
+      />,
+    )
+    await user.type(screen.getByRole('textbox'), 'bra')
+    expect(onPageChange).toHaveBeenCalledTimes(1)
+    expect(onPageChange).toHaveBeenCalledWith(1)
+  })
+})
