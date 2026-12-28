@@ -2,6 +2,18 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.11.0 — unreleased
+
+Release notes for 0.11.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Added
+
+- Extend `MotetLabels` with ten optional keys for visible words and templated accessible names: `previewAttachment`, `removeAttachment`, `selectAllRowsOnPage`, `selectRow`, `rowSelected`, `rowsSelected`, `sourceOne`, `sourcesMany`, `waiting` and `resetFilters`. Components compose plural and interpolated strings from short words or prefixes, so a host translation needs no formatter API and `MotetLabels` stays a map of React nodes. English defaults, DOM, per-component override priority and the non-string `labelText` fallback are unchanged.
+
+### Fixed
+
+- Add `motion-reduce:animate-none` to the six `animate-spin` / `animate-ping` class strings (Badge, Button, BrandGlyph, PlanList, ProcessTimeline). Tailwind compiles the guard into the `components.motet` layer for the npm route and into the host's utilities for registry copies, complementing the built-in keyframes guard from 0.10.1.
+
 ## 0.10.1 — unreleased
 
 Release notes for 0.10.1; edit this paragraph and replace `unreleased` with the publish date before merging.
