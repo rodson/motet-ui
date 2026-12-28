@@ -3,7 +3,7 @@ title: 接入 agent 运行时
 description: 把任意 agent 运行时的事件映射成 ChatMessage 分段，自己写一个宿主侧 mapper，并看清哪些事不属于组件库。
 ---
 
-import { RuntimeRecipesTurn } from '@/components/previews/guides'
+import { RuntimeRecipesTurn, RuntimeReducerDemo } from '@/components/previews/guides'
 
 `ChatMessage` 绘制的是有类型的分段，不是某个 runtime 的消息格式。宿主把自己拿到的事件折叠进这些分段；Motet 唯一的适配入口是[可选的 `motet-ui/ai-sdk`](./ai-sdk.mdx#mapper)。本页给出映射契约、一小段宿主侧 mapper，以及边界说明。
 
@@ -73,6 +73,12 @@ export function appendEvent(parts: ChatMessagePart[], event: Event): ChatMessage
 ```
 
 - 回合开始时把 `parts` 初始化成 `{ type: 'process', status: 'running', durationSeconds: null, steps: [] }`；流里每来一个事件就执行 `parts = appendEvent(parts, event)`，再把 `parts` 传给 `ChatMessage`。
+逐个推进下面的事件，就能看到 reducer 如何拼出这一轮：工具步骤先出现、随后结算，两段文本增量合并成一个 `text` 分段。这个 preview 里的事件循环、`parts` 数组和控件都是宿主代码，不是组件库的导出。
+
+<Preview>
+  <RuntimeReducerDemo />
+</Preview>
+
 - 文本增量累积进同一个 `text` 分段；`tool-result` 按 `id` 查找步骤，晚到的结果也能回到对应行。
 - 带 `detail` 或 `sections` 的步骤才可展开；传入 `renderStepDetail` 时返回 `undefined`，就保留时间线自带的主体。
 - Motet 不发请求、不保存消息、也不启动计时器。reducer、事件循环与流都由宿主负责。

@@ -336,6 +336,7 @@ describe('Agent runtimes guide', () => {
     const page = guide(lang)
     for (const marker of [
       'RuntimeRecipesTurn',
+      'RuntimeReducerDemo',
       '[#contract]',
       '[#custom-mapper]',
       '[#boundaries]',

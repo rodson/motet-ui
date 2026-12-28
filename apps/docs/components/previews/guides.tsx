@@ -22,7 +22,7 @@ import {
   type ProcessStep,
 } from 'motet-ui'
 import { toMotetParts, type ChatUIMessage } from 'motet-ui/ai-sdk'
-import type { CSSProperties, JSX } from 'react'
+import { useState, type CSSProperties, type JSX } from 'react'
 import { useDocsLang, type DocsLang } from '@/components/docs/strings'
 
 /* ------------------------------------------------------------------------ */
@@ -398,6 +398,122 @@ export function RuntimeRecipesTurn(): JSX.Element {
           return undefined
         }}
       />
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------------ */
+/* Agent runtimes: the guide's host-owned reducer, running on scripted events */
+/* ------------------------------------------------------------------------ */
+
+type RuntimeEvent =
+  | { type: 'text-delta'; text: string }
+  | { type: 'tool-start'; id: string; name: string; args: string }
+  | { type: 'tool-result'; id: string; output: string; error?: string }
+
+/** The reducer printed in content/{en,zh}/agent-runtimes.mdx, kept as host code. */
+function appendEvent(parts: ChatMessagePart[], event: RuntimeEvent): ChatMessagePart[] {
+  if (event.type === 'text-delta') {
+    const at = parts.findIndex((part) => part.type === 'text')
+    if (at < 0) return [...parts, { type: 'text', text: event.text }]
+    const text = parts[at] as Extract<ChatMessagePart, { type: 'text' }>
+    return parts.map((part, index) => (index === at ? { ...text, text: text.text + event.text } : part))
+  }
+  const at = parts.findIndex((part) => part.type === 'process')
+  if (at < 0) return parts
+  const process = parts[at] as Extract<ChatMessagePart, { type: 'process' }>
+  const steps: ProcessStep[] = process.steps.map((step) => ({ ...step }))
+  if (event.type === 'tool-start') {
+    steps.push({
+      id: event.id,
+      kind: 'toolCall',
+      label: event.name,
+      badge: event.name,
+      meta: event.args,
+      status: 'running',
+    })
+  } else {
+    const i = steps.findIndex((step) => step.id === event.id)
+    if (i >= 0) {
+      steps[i] = { ...steps[i], status: event.error ? 'error' : 'done', detail: event.error ?? event.output }
+    }
+  }
+  return parts.map((part, index) => (index === at ? { ...process, steps } : part))
+}
+
+interface RuntimeReducerCopy {
+  events: RuntimeEvent[]
+  next: string
+  reset: string
+  progress: (at: number, total: number) => string
+}
+
+const RUNTIME_REDUCER: Record<DocsLang, RuntimeReducerCopy> = {
+  en: {
+    events: [
+      { type: 'tool-start', id: 'query', name: 'query_usage', args: 'last 7 days' },
+      { type: 'tool-result', id: 'query', output: 'production 1,284,019 requests' },
+      { type: 'text-delta', text: 'The production key ' },
+      { type: 'text-delta', text: 'made the most requests.' },
+    ],
+    next: 'Next event',
+    reset: 'Reset',
+    progress: (at, total) => `${at} / ${total} events`,
+  },
+  zh: {
+    events: [
+      { type: 'tool-start', id: 'query', name: 'query_usage', args: '最近 7 天' },
+      { type: 'tool-result', id: 'query', output: 'production 1,284,019 次请求' },
+      { type: 'text-delta', text: '这周请求最多的是 ' },
+      { type: 'text-delta', text: 'production 密钥。' },
+    ],
+    next: '下一个事件',
+    reset: '重置',
+    progress: (at, total) => `${at} / ${total} 个事件`,
+  },
+}
+
+const seedParts = (): ChatMessagePart[] => [
+  { type: 'process', status: 'running', durationSeconds: null, steps: [] },
+]
+
+/**
+ * Steps through a scripted event stream with the host's own reducer; nothing
+ * here belongs to the library and no runtime, timer or request is involved.
+ */
+export function RuntimeReducerDemo(): JSX.Element {
+  const t = RUNTIME_REDUCER[useDocsLang()]
+  const [at, setAt] = useState(0)
+  const [parts, setParts] = useState<ChatMessagePart[]>(seedParts)
+  const done = at === t.events.length
+
+  return (
+    <div className="flex w-full max-w-xl flex-col gap-3">
+      <div className="flex items-center gap-2">
+        <Button
+          size="sm"
+          disabled={done}
+          onClick={() => {
+            setParts((current) => appendEvent(current, t.events[at]))
+            setAt(at + 1)
+          }}
+        >
+          {t.next}
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={at === 0}
+          onClick={() => {
+            setParts(seedParts())
+            setAt(0)
+          }}
+        >
+          {t.reset}
+        </Button>
+        <span className="text-xs text-[var(--mt-text-tertiary)]">{t.progress(at, t.events.length)}</span>
+      </div>
+      <ChatMessage id="runtime-reducer-answer" role="assistant" parts={parts} streaming={!done} />
     </div>
   )
 }
