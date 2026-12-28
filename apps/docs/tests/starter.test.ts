@@ -107,3 +107,16 @@ describe('examples/starter/src/ChatView.tsx shows the published API', () => {
     expect(text).not.toContain('setInterval(')
   })
 })
+
+describe('examples/ai-sdk-chat uses the live local build', () => {
+  const EXAMPLE = join(ROOT, 'examples/ai-sdk-chat')
+  const readExample = (file: string) => readFileSync(join(EXAMPLE, file), 'utf8')
+
+  it('links the local package so a rebuild needs no reinstall', () => {
+    const pkg = JSON.parse(readExample('package.json')) as { dependencies: Record<string, string> }
+    expect(pkg.dependencies['motet-ui']).toBe('link:../../packages/motet-ui')
+    const readme = readExample('README.md')
+    expect(readme).toContain('link:../../packages/motet-ui')
+    expect(readme).not.toContain('pnpm copies a `file:` dependency')
+  })
+})

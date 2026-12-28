@@ -18,7 +18,7 @@ proxies `/api/chat` to the local server on port 8787.
 ## Run it
 
 From a clone of this repository, first build the library at the **repository root**: the
-example's `file:../../packages/motet-ui` dependency resolves to its generated `dist/`.
+example's `link:../../packages/motet-ui` dependency resolves to its generated `dist/`.
 
 ```bash
 pnpm install --frozen-lockfile   # repository root, once per clone
@@ -43,11 +43,10 @@ server exits immediately with a clear error instead of failing on the first requ
 
 `--ignore-workspace` is required because the directory sits under the monorepo root;
 `--no-frozen-lockfile` is needed on CI (where `CI=true` makes pnpm require a lockfile) and
-is harmless locally, since this example has no lockfile. Use pnpm here: the repository's
-workspace build supplies `dist/`, and npm does not install the dependencies of a `file:`
-directory. After changing the library, rebuild it at the repository root and
-run the install command again: pnpm copies a `file:` dependency at install time, so the
-example keeps the previous build until you reinstall.
+is harmless locally, since this example has no lockfile. Use pnpm here: `link:` is a pnpm
+protocol, and the repository's workspace build supplies `dist/`. After changing the library,
+rebuild it at the repository root; the dependency is a symlink to `packages/motet-ui`, so the
+example sees the new build immediately and no reinstall is needed.
 
 Optional env vars:
 
