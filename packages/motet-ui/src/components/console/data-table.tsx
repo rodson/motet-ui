@@ -57,6 +57,8 @@ export interface DataTableProps<T extends { id: string }>
   bulkActions?: (selectedIds: string[], clearSelection: () => void) => ReactNode
   toolbarRight?: ReactNode
   density?: 'comfortable' | 'compact'
+  /** 'scroll' (default) keeps nowrap cells and horizontal scrolling; 'wrap' fixes the table to its frame and wraps cells. */
+  layout?: 'scroll' | 'wrap'
   pageSize?: number
   page?: number
   defaultPage?: number
@@ -90,6 +92,7 @@ function DataTableInner<T extends { id: string }>(
     bulkActions,
     toolbarRight,
     density = 'comfortable',
+    layout = 'scroll',
     pageSize = 10,
     page: pageProp,
     defaultPage = 1,
@@ -191,6 +194,10 @@ function DataTableInner<T extends { id: string }>(
 
   const clearSelection = () => setSelectedIds([])
   const cellPad = density === 'compact' ? 'py-2 px-3' : 'py-3 px-4'
+  const wrap = layout === 'wrap'
+  // `wrap-anywhere` (unlike `break-words`) also shrinks the min-content size of
+  // unbroken tokens inside nested flex content, so `overflow-hidden` never clips them.
+  const cellWrap = wrap ? 'whitespace-normal wrap-anywhere' : 'whitespace-nowrap'
 
   const handleRowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: T) => {
     if (event.key === 'Enter' && event.target === event.currentTarget) {
@@ -326,8 +333,8 @@ function DataTableInner<T extends { id: string }>(
         ))
       ) : (
         <div className="overflow-hidden rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)]">
-          <div className="overflow-x-auto">
-            <table role="grid" className="w-full border-collapse text-left">
+          <div className={wrap ? 'overflow-hidden' : 'overflow-x-auto'}>
+            <table role="grid" className={cn('w-full border-collapse text-left', wrap && 'table-fixed')}>
               <thead>
                 <tr className="border-b border-[var(--mt-border-subtle)] bg-[var(--mt-bg-elevated)]">
                   {selectable && (
@@ -357,7 +364,8 @@ function DataTableInner<T extends { id: string }>(
                         }
                         style={col.width ? { width: col.width } : undefined}
                         className={cn(
-                          'text-[11px] font-medium uppercase tracking-wider text-[var(--mt-text-tertiary)] select-none whitespace-nowrap',
+                          'text-[11px] font-medium uppercase tracking-wider text-[var(--mt-text-tertiary)] select-none',
+                          cellWrap,
                           col.align === 'right' && 'text-right',
                           cellPad,
                         )}
@@ -421,7 +429,8 @@ function DataTableInner<T extends { id: string }>(
                         <td
                           key={col.key}
                           className={cn(
-                            'text-[13px] text-[var(--mt-text-primary)] whitespace-nowrap',
+                            'text-[13px] text-[var(--mt-text-primary)]',
+                            cellWrap,
                             col.align === 'right' && 'text-right',
                             cellPad,
                           )}

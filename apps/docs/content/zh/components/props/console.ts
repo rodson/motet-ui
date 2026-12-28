@@ -43,6 +43,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'bulkActions', type: '(selectedIds: string[], clearSelection: () => void) => ReactNode', description: '在有行被选中时出现的选择栏里渲染按钮。' },
     { name: 'toolbarRight', type: 'ReactNode', description: '工具栏右端的内容，例如导出按钮。' },
     { name: 'density', type: "'comfortable' | 'compact'", default: "'comfortable'", description: '单元格内边距。' },
+    { name: 'layout', type: "'scroll' | 'wrap'", default: "'scroll'", description: '表格如何适应容器宽度。`\'scroll\'` 让单元格保持单行并支持横向滚动；`\'wrap\'` 把表格固定到容器并让单元格内容（包括无空格的长字符串）换行，此时 `column.width` 决定真正的列宽。' },
     { name: 'pageSize', type: 'number', default: '10', description: '每页行数。内置的 `Pagination` 渲染在表格下方。' },
     { name: 'page', type: 'number', description: '当前页（从 1 开始），用于受控模式。会被限制在有效页数内。' },
     { name: 'defaultPage', type: 'number', default: '1', description: '非受控时的初始页。' },

@@ -65,6 +65,8 @@ const visible = status === 'all' ? rows : rows.filter((r) => r.status === status
 
 `density="compact"` tightens the cells. `onRowClick` makes every row clickable and focusable, for opening a detail view; focus a row and press Enter.
 
+`layout="wrap"` fits the table inside a narrow frame instead of scrolling: it fixes the table to the frame, wraps cell content and makes `width` on a column the real column width. The default `layout="scroll"` keeps cells on one line and scrolls horizontally when the columns are wider than the container.
+
 <Preview title="Compact, with onRowClick" className="items-start">
   <DataTableRowClick />
 </Preview>
@@ -99,7 +101,7 @@ The registry item also installs `button`, `empty-state` and `pagination`, which 
 
 ## Notes [#notes]
 
-- The table scrolls horizontally inside its frame when the columns are wider than the container; cells do not wrap.
+- `layout="scroll"` (the default) keeps cells on one line and scrolls the table horizontally inside its frame when the columns are wider than the container. With `layout="wrap"`, the table is fixed to the frame and cells wrap instead; use `wrap-anywhere` semantics so long unbroken strings break too, and set `width` on narrow columns so the remaining space goes where you want it. Content that still cannot fit is clipped by the frame, not scrolled.
 - Paging, sorting and searching all read `rows`, so a server-paged list needs its own table. The controlled `page` is clamped to the pages the current rows make.
 - Sorting does not change the page. If the reader is on page 3 and changes the sort, they stay on page 3 of the new order.
 - Selection is by `id` and spans pages and sorting. Rows that disappear from `rows` (a filter, a refresh) keep their id in the selection until you clear it, so the count can include rows that are not visible.

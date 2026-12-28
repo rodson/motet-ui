@@ -43,6 +43,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'bulkActions', type: '(selectedIds: string[], clearSelection: () => void) => ReactNode', description: 'Renders buttons in the selection bar that appears while something is selected.' },
     { name: 'toolbarRight', type: 'ReactNode', description: 'Content at the right end of the toolbar, such as an export button.' },
     { name: 'density', type: "'comfortable' | 'compact'", default: "'comfortable'", description: 'Cell padding.' },
+    { name: 'layout', type: "'scroll' | 'wrap'", default: "'scroll'", description: "How the table fits its frame. `'scroll'` keeps cells on one line and scrolls horizontally; `'wrap'` fixes the table to the frame and wraps cell content, including long unbroken tokens, so `column.width` sets the real column width." },
     { name: 'pageSize', type: 'number', default: '10', description: 'Rows per page. The built-in `Pagination` renders under the table.' },
     { name: 'page', type: 'number', description: 'Current page (1-based), for controlled use. Clamped to the available pages.' },
     { name: 'defaultPage', type: 'number', default: '1', description: 'Initial page when uncontrolled.' },

@@ -32,6 +32,38 @@ const names = () =>
     .map((r) => within(r).queryByText(/Alpha|Bravo|Charlie/)?.textContent)
 
 describe('DataTable', () => {
+  it('layout="wrap" fits the frame and wraps cells; default still scrolls', () => {
+    const { container, rerender } = render(<DataTable rows={rows} columns={columns} />)
+    const scrollFrame = () => screen.getByRole('grid').parentElement as HTMLElement
+    const firstCell = () => container.querySelector('td') as HTMLElement
+
+    expect(scrollFrame()).toHaveClass('overflow-x-auto')
+    expect(screen.getByRole('grid')).not.toHaveClass('table-fixed')
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveClass('whitespace-nowrap')
+    expect(firstCell()).toHaveClass('whitespace-nowrap')
+
+    rerender(<DataTable rows={rows} columns={[{ ...columns[0], width: '6rem' }]} layout="wrap" />)
+    expect(scrollFrame()).toHaveClass('overflow-hidden')
+    expect(scrollFrame()).not.toHaveClass('overflow-x-auto')
+    expect(screen.getByRole('grid')).toHaveClass('table-fixed')
+    expect(screen.getByRole('columnheader', { name: /Name/ })).toHaveClass('whitespace-normal', 'wrap-anywhere')
+    expect(screen.getByRole('columnheader', { name: /Name/ }).getAttribute('style')).toContain('width: 6rem')
+    expect(firstCell()).toHaveClass('whitespace-normal', 'wrap-anywhere')
+    expect(firstCell()).not.toHaveClass('break-words')
+    expect(within(screen.getByRole('columnheader', { name: /Name/ })).getByRole('button')).toBeInTheDocument()
+  })
+
+  it('layout="wrap" keeps the empty state and the pager', () => {
+    const { unmount } = render(<DataTable rows={[]} columns={columns} layout="wrap" />)
+    expect(screen.getByText('No matching records')).toBeInTheDocument()
+    expect(screen.queryByRole('grid')).toBeNull()
+    unmount()
+
+    const many = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `Name ${i}`, count: i }))
+    render(<DataTable rows={many} columns={columns} layout="wrap" pageSize={10} />)
+    expect(screen.getByRole('navigation', { name: 'Pagination' })).toBeInTheDocument()
+  })
+
   it('sorts by a sortable header and toggles aria-sort', async () => {
     const user = userEvent.setup()
     render(<DataTable rows={rows} columns={columns} />)

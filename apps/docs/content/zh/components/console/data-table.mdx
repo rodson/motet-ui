@@ -65,6 +65,8 @@ const visible = status === 'all' ? rows : rows.filter((r) => r.status === status
 
 `density="compact"` 让单元格更紧凑。`onRowClick` 让每一行都可点击、可聚焦，用于打开详情视图；聚焦某一行后按 Enter 即可。
 
+`layout="wrap"` 让表格适应较窄的容器而不出现横向滚动：表格固定在容器内、单元格内容换行，列的 `width` 就是真正的列宽。默认的 `layout="scroll"` 让单元格保持单行，列宽超过容器时横向滚动。
+
 <Preview title="紧凑密度，带 onRowClick" className="items-start">
   <DataTableRowClick />
 </Preview>
@@ -99,7 +101,7 @@ const visible = status === 'all' ? rows : rows.filter((r) => r.status === status
 
 ## 说明 [#notes]
 
-- 当列宽超过容器时，表格会在边框内横向滚动；单元格不会换行。
+- 默认的 `layout="scroll"` 让单元格保持单行，列宽超过容器时表格在边框内横向滚动。设置 `layout="wrap"` 后，表格固定在容器内、单元格内容改为换行（无空格的长字符串也会断开）；给较窄的列设置 `width`，剩余宽度就会留给其他列。仍然放不下的内容会被边框裁切，而不是滚动。
 - 分页、排序和搜索都读取 `rows`，所以服务端分页的列表需要自己的表格。受控的 `page` 会被限制在当前行数所构成的页数内。
 - 排序不会改变页码。读者在第 3 页时更改排序，仍停留在新顺序的第 3 页。
 - 选择以 `id` 为准，跨页、跨排序保留。已经从 `rows` 中消失的行（因筛选或刷新）仍留在选择中，直到你清除，所以计数里可能包含看不见的行。
