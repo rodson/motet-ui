@@ -156,6 +156,33 @@ describe('ChatMessage', () => {
     expect(header).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('keeps an expanded process step when a new part kind arrives before it', () => {
+    const process: ChatMessagePart = {
+      type: 'process',
+      status: 'running',
+      steps: [{ id: 's1', kind: 'search', label: 'Searched the web', detail: 'two results' }],
+    }
+    const { rerender } = render(<ChatMessage id="m" role="assistant" parts={[process]} />)
+    const header = screen.getByRole('button', { name: /Working/ })
+    const step = screen.getByRole('button', { name: /Searched the web/ })
+    fireEvent.click(step)
+    expect(screen.getByText('two results')).toBeInTheDocument()
+
+    rerender(
+      <ChatMessage
+        id="m"
+        role="assistant"
+        parts={[
+          { type: 'plan', steps: [{ id: 'p1', label: 'Scope the query', status: 'completed' }] },
+          process,
+        ]}
+      />,
+    )
+    expect(screen.getByRole('button', { name: /Working/ })).toBe(header)
+    expect(screen.getByRole('button', { name: /Searched the web/ })).toBe(step)
+    expect(screen.getByText('two results')).toBeInTheDocument()
+  })
+
   it('renders `content` the same as a single text part', () => {
     const a = render(<ChatMessage id="m" role="assistant" content="Hello there" />)
     const fromContent = a.container.innerHTML

@@ -472,6 +472,13 @@ describe('AI SDK adapter guide', () => {
     }
   })
 
+  it.each(LANGS)('%s documents the waiting-step slot exception', (lang) => {
+    const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
+    expect(guide).toContain(
+      lang === 'en' ? '`waiting` steps also call the slot' : '`waiting` 步骤即使没有主体也会调用该插槽',
+    )
+  })
+
   it.each(LANGS)('%s no longer carries the old mapData notice', (lang) => {
     const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
     expect(guide, `content/${lang}/ai-sdk.mdx`).not.toContain('mapData')
@@ -503,6 +510,12 @@ describe('MotetProvider nested labels', () => {
 
   it.each(LANGS)('%s documents the nested provider label fallback', (lang) => {
     expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(FALLBACK[lang])
+  })
+
+  it.each(LANGS)('%s states that aria-labels are covered by provider labels', (lang) => {
+    expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(
+      lang === 'en' ? 'aria-labels are part of the same map' : 'aria-label 也在同一份映射里',
+    )
   })
 
   it('zh states the fallback in Chinese, without copying the English sentence', () => {

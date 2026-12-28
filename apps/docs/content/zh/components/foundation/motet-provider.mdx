@@ -35,7 +35,7 @@ export function App() {
 
 根元素可以嵌套，且各自选择自己的主题。没有设置 `theme` 的嵌套根元素是 Obsidian，而不是父级的主题。未传 `labels` 的嵌套 Provider 会回落到英文默认值，不继承外层的 labels。主题与令牌的完整说明请见[主题](../../theming.mdx)。
 
-`labels` 为整个子树提供组件自带的简短文案与 `aria-label`。只传需要修改的键即可；导出的 `MotetLabels` 类型就是契约，未提供的键保留英文默认值。
+`labels` 为整个子树提供组件自带的简短文案与 `aria-label`。只传需要修改的键即可；导出的 `MotetLabels` 类型就是契约，未提供的键保留英文默认值。输入框与发送/停止等操作的读屏名、消息操作组、关闭预览按钮、密钥的显示/隐藏按钮也在覆盖范围内：aria-label 也在同一份映射里。
 
 ```tsx
 <MotetProvider labels={{ copy: '复制', approve: '批准', deny: '拒绝' }}>

@@ -309,7 +309,7 @@ const renderStepDetail = (step: ProcessStep) =>
 />
 ```
 
-- `renderStepDetail` is only called for expandable steps, that is, steps with a `detail` or `sections`. Returning `undefined` keeps the timeline's own body.
+- `renderStepDetail` is called for expandable steps, that is, steps with a `detail` or `sections`. `waiting` steps also call the slot even without a body, so a host-owned card makes the row expandable. Returning `undefined` keeps the timeline's own body.
 - `ToolApproval` only reports the click through `onApprove` / `onDeny`; pass both, since a pending button is disabled without its callback. `answerApproval` is host code: write the decision back to your own runtime (with `useChat`, that means `addToolApprovalResponse`) and render the step's next `status` on a later pass. No component here calls a tool, sends a request or changes the mapper.
 - `status="approved"` / `status="denied"` on the card show result text with no buttons. `labels` overrides are `ReactNode`, but a non-string override keeps the English `aria-label`, because an accessible name must be a string.
 

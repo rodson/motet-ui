@@ -1,7 +1,10 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ChatMessage } from '@/components/ai/chat-message'
+import { PromptComposer } from '@/components/ai/prompt-composer'
+import { AttachmentThumbnail } from '@/components/ai/attachment-thumbnail'
+import { ApiKeyInput } from '@/components/foundation/api-key-input'
 import { MotetProvider } from '@/components/foundation/provider'
 import type { MotetLabels as PublicMotetLabels } from '@/index'
 import { DEFAULT_MOTET_LABELS, useMotetLabels } from '@/lib/motet-labels'
@@ -35,6 +38,14 @@ const ENGLISH_LABELS: Required<PublicMotetLabels> = {
   clearSearch: 'Clear search',
   previousPage: 'Previous page',
   nextPage: 'Next page',
+  message: 'Message',
+  attachFiles: 'Attach files',
+  stopGenerating: 'Stop generating',
+  sendMessage: 'Send message',
+  messageActions: 'Message actions',
+  closePreview: 'Close preview',
+  hideApiKey: 'Hide API key',
+  revealApiKey: 'Reveal API key',
   noMatchingRecords: 'No matching records',
 }
 
@@ -167,5 +178,53 @@ describe('MotetProvider', () => {
     expect(html).toContain('复制')
     expect(html).toContain('好评')
     expect(html).not.toContain('labels=')
+  })
+})
+
+describe('provider aria labels', () => {
+  const labels: MotetLabels = {
+    message: '消息',
+    attachFiles: '附加文件',
+    stopGenerating: '停止生成',
+    sendMessage: '发送',
+    messageActions: '消息操作',
+    closePreview: '关闭预览',
+    revealApiKey: '显示密钥',
+    hideApiKey: '隐藏密钥',
+  }
+
+  it('overrides aria labels that used to be hardcoded', () => {
+    render(
+      <MotetProvider labels={labels}>
+        <PromptComposer value="" onChange={() => {}} onSubmit={() => {}} onAttach={() => {}} attachments={[]} />
+        <PromptComposer value="" onChange={() => {}} onSubmit={() => {}} onAttach={() => {}} attachments={[]} onStop={() => {}} isStreaming />
+        <ChatMessage id="m" role="assistant" content="Answer." onCopy={() => {}} />
+        <AttachmentThumbnail name="shot.png" url="data:image/png;base64,AAAA" />
+        <ApiKeyInput value="sk-test-1234567890abcdefWXYZ" />
+      </MotetProvider>,
+    )
+    expect(screen.getAllByRole('textbox', { name: '消息' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: '附加文件' })).toHaveLength(2)
+    expect(screen.getByRole('button', { name: '发送' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '停止生成' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: '消息操作' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '显示密钥' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Preview shot.png/ }))
+    expect(screen.getByRole('button', { name: '关闭预览' })).toBeInTheDocument()
+  })
+
+  it('keeps the English aria labels when no provider labels are given', () => {
+    render(
+      <div>
+        <PromptComposer value="" onChange={() => {}} onSubmit={() => {}} onAttach={() => {}} attachments={[]} />
+        <ChatMessage id="m" role="assistant" content="Answer." onCopy={() => {}} />
+        <ApiKeyInput value="sk-test-1234567890abcdefWXYZ" />
+      </div>,
+    )
+    expect(screen.getByRole('textbox', { name: 'Message' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Attach files' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reveal API key' })).toBeInTheDocument()
   })
 })

@@ -3,6 +3,7 @@
 import { FileImage, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { attachmentKind } from '../../lib/file-kind'
+import { DEFAULT_MOTET_LABELS, labelText, useMotetLabels } from '../../lib/motet-labels'
 import { useEscape } from '../../lib/use-escape'
 import { useFocusTrap } from '../../lib/focus-trap'
 import { MotetPortal } from '../../lib/portal'
@@ -93,6 +94,7 @@ function ImagePreview({ name, url, onClose }: { name: string; url?: string; onCl
 
 /** Mounts inside the portal, so its panel ref is set before the focus trap runs. */
 function PreviewPanel({ name, url, onClose }: { name: string; url?: string; onClose: () => void }) {
+  const providerLabels = useMotetLabels()
   const panelRef = useRef<HTMLDivElement>(null)
   const zIndex = usePaintLayer(true)
   useFocusTrap(true, panelRef)
@@ -122,7 +124,7 @@ function PreviewPanel({ name, url, onClose }: { name: string; url?: string; onCl
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close preview"
+            aria-label={labelText(providerLabels.closePreview, DEFAULT_MOTET_LABELS.closePreview)}
             className="inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
           >
             <X className="h-3.5 w-3.5" aria-hidden="true" />

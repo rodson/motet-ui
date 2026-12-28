@@ -35,6 +35,16 @@ export interface MotetLabels {
   clearSearch?: ReactNode
   previousPage?: ReactNode
   nextPage?: ReactNode
+  // Composer aria labels
+  message?: ReactNode
+  attachFiles?: ReactNode
+  stopGenerating?: ReactNode
+  sendMessage?: ReactNode
+  // Other aria labels
+  messageActions?: ReactNode
+  closePreview?: ReactNode
+  hideApiKey?: ReactNode
+  revealApiKey?: ReactNode
   // Empty state
   noMatchingRecords?: ReactNode
 }
@@ -67,6 +77,14 @@ export const DEFAULT_MOTET_LABELS = {
   clearSearch: 'Clear search',
   previousPage: 'Previous page',
   nextPage: 'Next page',
+  message: 'Message',
+  attachFiles: 'Attach files',
+  stopGenerating: 'Stop generating',
+  sendMessage: 'Send message',
+  messageActions: 'Message actions',
+  closePreview: 'Close preview',
+  hideApiKey: 'Hide API key',
+  revealApiKey: 'Reveal API key',
   noMatchingRecords: 'No matching records',
 } satisfies Required<MotetLabels>
 

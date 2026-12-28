@@ -295,9 +295,12 @@ function Row({
     />
   ) : undefined
   // Only steps with a body call the slot, so plain rows never render a chevron.
+  // A `waiting` step has no body of its own: the host's approval card is that
+  // body, so ask the slot before deciding whether the row can be expanded.
   const hasSections = (step.sections?.length ?? 0) > 0
-  const expandable = step.detail !== undefined || hasSections
-  const custom = expandable ? renderDetail?.(step) : undefined
+  const mayHaveCustom = step.detail !== undefined || hasSections || step.status === 'waiting'
+  const custom = mayHaveCustom ? renderDetail?.(step) : undefined
+  const expandable = step.detail !== undefined || hasSections || custom != null
   const sectionsBody =
     hasSections && custom == null ? (
       <div className="flex flex-col gap-2">

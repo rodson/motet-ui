@@ -370,12 +370,23 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 
   const lastTextIndex = parts.map((p) => p.type).lastIndexOf('text')
 
+  // A stream can insert a new part kind (plan, artifact, interjection) before
+  // existing ones. Key by kind and its nth occurrence so those blocks keep
+  // their local state instead of remounting on every index shift.
+  const seen = new Map<ChatMessagePart['type'], number>()
+  const partKeys = parts.map((part) => {
+    const nth = seen.get(part.type) ?? 0
+    seen.set(part.type, nth + 1)
+    return part.type === 'interjection' ? `interjection-${part.id}` : `${part.type}-${nth}`
+  })
+
   const renderPart = (part: ChatMessagePart, index: number): ReactNode => {
+    const key = partKeys[index]
     switch (part.type) {
       case 'text':
         return (
           <div
-            key={index}
+            key={key}
             className={cn(
               'text-[14.5px] leading-[1.72] text-[var(--mt-text-primary)]',
               streaming && index === lastTextIndex && 'motet-markdown-streaming',
@@ -387,12 +398,12 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         )
       case 'sources':
         return streaming || part.sources.length === 0 ? null : (
-          <SourcePopover key={index} sources={part.sources} />
+          <SourcePopover key={key} sources={part.sources} />
         )
       case 'process':
         return (
           <ProcessTimeline
-            key={index}
+            key={key}
             status={streaming ? 'running' : part.status}
             durationSeconds={part.durationSeconds ?? null}
             steps={part.steps}
@@ -406,16 +417,16 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         )
       case 'file':
         return isImagePreview(part) ? (
-          <AttachmentThumbnail key={index} name={part.filename ?? part.mediaType} url={part.url} />
+          <AttachmentThumbnail key={key} name={part.filename ?? part.mediaType} url={part.url} />
         ) : (
-          <FileChip key={index} part={part} onOpenFile={onOpenFile} />
+          <FileChip key={key} part={part} onOpenFile={onOpenFile} />
         )
       case 'plan':
-        return <PlanList key={index} steps={part.steps} />
+        return <PlanList key={key} steps={part.steps} />
       case 'artifact':
         return (
           <ArtifactCard
-            key={index}
+            key={key}
             artifacts={part.artifacts}
             onOpenArtifact={onOpenArtifact}
             onDownloadArtifact={onDownloadArtifact}
@@ -426,7 +437,7 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
         // while streaming, is plain text (never Markdown or HTML), and is not
         // part of the Copy action.
         return (
-          <div key={index} className="flex justify-end">
+          <div key={key} className="flex justify-end">
             <div
               data-mt-interjection-state={part.state}
               className="max-w-[82%] whitespace-pre-line rounded-[22px] rounded-br-md border border-[var(--mt-border-subtle)] bg-[var(--mt-bg-user-bubble)] px-4 py-2.5 text-left text-[14.5px] leading-relaxed text-[var(--mt-text-primary)]"
@@ -559,8 +570,13 @@ export const ChatMessage = forwardRef<HTMLDivElement, ChatMessageProps>(function
 
 /** The same group label for the action bars and the local editor's buttons. */
 function MessageActionsGroup({ className, children }: { className: string; children: ReactNode }) {
+  const providerLabels = useMotetLabels()
   return (
-    <div role="group" aria-label="Message actions" className={className}>
+    <div
+      role="group"
+      aria-label={labelText(providerLabels.messageActions, DEFAULT_MOTET_LABELS.messageActions)}
+      className={className}
+    >
       {children}
     </div>
   )

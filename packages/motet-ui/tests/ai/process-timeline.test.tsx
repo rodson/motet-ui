@@ -743,6 +743,25 @@ describe('waiting steps', () => {
     expect(row.querySelector('[data-mt-tool-status]')).toBeNull()
   })
 
+  it('shows a host-owned decision card on a waiting step with no body', () => {
+    render(
+      <ProcessTimeline
+        status="running"
+        durationSeconds={null}
+        steps={[waiting]}
+        defaultOpen
+        renderDetail={(step) =>
+          step.status === 'waiting' ? <strong data-testid="approval-card">Needs approval</strong> : undefined
+        }
+      />,
+    )
+    const row = screen.getByRole('button', { name: /deleteFile/ })
+    expect(row).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(row)
+    expect(screen.getByTestId('approval-card')).toHaveTextContent('Needs approval')
+    expect(screen.getByRole('region', { name: /deleteFile/ })).toHaveTextContent('Needs approval')
+  })
+
   it('renders no approve or deny controls', () => {
     render(<ProcessTimeline status="running" durationSeconds={null} steps={[waiting]} defaultOpen />)
     expect(screen.queryByRole('button', { name: /approve|deny/i })).toBeNull()
