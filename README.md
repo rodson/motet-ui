@@ -154,7 +154,7 @@ Motet is on `0.x`: a minor release may change or remove public props and exports
 
 ## Documentation
 
-The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
+The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The machine-readable [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json) and [llms.txt](https://rodson.github.io/motet-ui/llms.txt) are there for coding agents. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
 
 ## Contributing
 

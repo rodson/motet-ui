@@ -5,7 +5,7 @@ description: Install and use Motet, the presentation-only React component librar
 
 # Use Motet in a React project
 
-Motet is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no network requests, and no adapter in the core entries (no AI SDK dependency for the default install). `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
+Motet is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no adapter in the core entries (no AI SDK dependency for the default install), and no library-initiated network requests — the sole browser-loaded image is a host-supplied `CitationSource.favicon` http(s) URL on a `sources` part. `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
 
 ## Route 1: npm (no Tailwind CSS needed)
 
@@ -78,7 +78,7 @@ For any other agent runtime there is no adapter to install: fold its events into
 
 ## Chat UI
 
-Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text and interjections stay plain, and `renderText` overrides text parts in both roles (not interjections). Syntax highlighting goes through `CodeBlock`'s `highlight` slot.
+Assistant text renders as Markdown (GFM) by default — fenced code goes to `CodeBlock`, single newlines are kept, raw HTML is not parsed, images are dropped; user text and interjections stay plain, and `renderText` overrides text parts in both roles (not interjections). `CodeBlock` has a small built-in tokenizer for common languages; syntax highlighting for anything else goes through its `highlight` slot.
 
 Four host-owned capabilities sit around the turn: `ChatMessage` message actions (regenerate, edit, feedback, branches), its error state with retry, `Conversation` (a sticky-scroll `role="log"` container for a host-owned message list), and `ToolApproval` (an approve/deny card returned from `renderStepDetail` for a `waiting` step). Write the decision back to your own state.
 

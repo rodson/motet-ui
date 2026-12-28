@@ -31,10 +31,23 @@ export function generateStaticParams() {
   return source.generateParams()
 }
 
+const SITE = 'https://rodson.github.io/motet-ui'
+
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
   const { lang, slug } = await params
   const page = source.getPage(slug, lang)
   if (!page) notFound()
 
-  return { title: page.data.title, description: page.data.description }
+  // GitHub Pages serves the static export under /motet-ui; spell out absolute
+  // canonical and hreflang URLs so the two locales do not compete in search.
+  const route = slug?.length ? `${slug.join('/')}/` : ''
+  const url = (locale: string) => `${SITE}/${locale}/docs/${route}`
+  return {
+    title: page.data.title,
+    description: page.data.description,
+    alternates: {
+      canonical: url(lang),
+      languages: { en: url('en'), 'zh-CN': url('zh'), 'x-default': url('en') },
+    },
+  }
 }

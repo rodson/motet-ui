@@ -154,7 +154,7 @@ Motet 目前是 `0.x`：在 1.0 之前，次版本可能改动或删除公开属
 
 ## 文档
 
-文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了边界、取舍与不适用场景。
+文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。机器可读的 [shadcn registry 索引](https://rodson.github.io/motet-ui/r/registry.json)与 [llms.txt](https://rodson.github.io/motet-ui/llms.txt) 供 coding agent 使用。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了边界、取舍与不适用场景。
 
 ## 参与贡献
 

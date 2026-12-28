@@ -65,6 +65,8 @@ if (llms && !llms.includes(REGISTRY_INDEX_URL)) fail('llms.txt does not link the
 // Every MDX page under content/<lang>/ is exported as a page in its locale.
 const content = fileURLToPath(new URL('../content', import.meta.url))
 let docPages = 0
+let missingCanonical = 0
+let missingAlternates = 0
 for (const lang of ['en', 'zh']) {
   const dir = join(content, lang)
   for (const file of walk(dir).filter((path) => path.endsWith('.mdx'))) {
@@ -73,9 +75,14 @@ for (const lang of ['en', 'zh']) {
     const page = `${lang}/docs/${route}index.html`
     const html = read(page)
     if (html && !html.includes(`<html lang="${lang}"`)) fail(`${page} is missing <html lang="${lang}">`)
+    if (html && !html.includes('rel="canonical"')) missingCanonical++
+    // Next's static export writes `hrefLang`; HTML attribute names are case-insensitive.
+    if (html && !(/hreflang="en"/i.test(html) && /hreflang="zh-CN"/i.test(html))) missingAlternates++
     docPages++
   }
 }
+if (missingCanonical) fail(`${missingCanonical} exported docs pages are missing a canonical link`)
+if (missingAlternates) fail(`${missingAlternates} exported docs pages are missing en/zh-CN hreflang links`)
 
 // The shadcn registry, copied in by sync-registry.mjs: the index, the item the
 // guides install, and every item an exported page advertises a URL for.
@@ -91,6 +98,32 @@ if (registryIndex) {
   }
 }
 if (registryJson && !registryJson.version) fail('r/registry.json has no version')
+if (registryJson) {
+  // The index claims which npm release the copied source came from; a stale
+  // index would tell a host the wrong version to compare against.
+  const packageVersion = JSON.parse(
+    readFileSync(fileURLToPath(new URL('../../../packages/motet-ui/package.json', import.meta.url)), 'utf8'),
+  ).version
+  if (registryJson.version !== packageVersion) {
+    fail(`r/registry.json version ${JSON.stringify(registryJson.version)} does not match package version ${packageVersion}`)
+  }
+  for (const entry of registryJson.items ?? []) {
+    const path = join(out, 'r', `${entry.name}.json`)
+    if (!existsSync(path)) {
+      fail(`r/${entry.name}.json is missing`)
+      continue
+    }
+    try {
+      const item = JSON.parse(readFileSync(path, 'utf8'))
+      if (item.name !== entry.name) fail(`r/${entry.name}.json has name ${JSON.stringify(item.name)}`)
+    } catch {
+      fail(`r/${entry.name}.json is not JSON`)
+    }
+  }
+}
+if (llms && !llms.includes(`${REGISTRY_URL}{name}.json`)) {
+  fail('llms.txt does not advertise the @motet namespace at REGISTRY_URL')
+}
 if (chatMessage) {
   try {
     const item = JSON.parse(chatMessage)

@@ -2,9 +2,9 @@
 
 > React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
 >
-> Motet makes no network requests, and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer).
+> Motet makes no network requests (the sole exception is a browser-loaded `CitationSource.favicon` http(s) URL on a `sources` part), and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer).
 >
-> Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed; user text stays plain, and `renderText` overrides both. No syntax highlighter is bundled. Both halves — monochrome components in three groups (foundation, AI, console) — share one set of `--mt-*` tokens.
+> Assistant text renders as Markdown (GFM) by default with images dropped and raw HTML unparsed; user text stays plain, and `renderText` overrides both. No syntax highlighter is bundled; `CodeBlock` has a small built-in tokenizer for common languages and a `highlight` slot for the one you already use. Both halves — monochrome components in three groups (foundation, AI, console) — share one set of `--mt-*` tokens.
 >
 > `ChatMessage` draws one turn from seven kinds of typed parts — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with `agent` steps nested under `ProcessStep.children`, `waiting` as a step status, and steering as an `interjection`.
 >
@@ -39,6 +39,15 @@ Motet is on `0.x`: until 1.0, a minor release may change or remove public props 
 - [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的七种片段——文本、过程、计划、产物、插话、文件与来源，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
 - [接入 agent 运行时](https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/): 把任意 runtime 事件折叠成七种分段的映射契约、宿主自写 mapper、具名运行时的事件入口、文件 diff 与终端输出的步骤主体，以及不进组件库的边界。
 - [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
+
+## Optional
+
+- [ChatMessage](https://rodson.github.io/motet-ui/en/docs/components/ai/chat-message/): seven part kinds, message actions, editing, feedback, branches and a retryable error state.
+- [ProcessTimeline](https://rodson.github.io/motet-ui/en/docs/components/ai/process-timeline/): nested agent steps, waiting approvals and structured tool-call rows.
+- [RequestLog](https://rodson.github.io/motet-ui/en/docs/components/console/request-log/) and [TraceTimeline](https://rodson.github.io/motet-ui/en/docs/components/console/trace-timeline/): console views with their props and live previews.
+- [Blocks](https://rodson.github.io/motet-ui/en/docs/blocks/chat-page/): a chat page, a usage console and API key management built from the components.
+- [Changelog](https://rodson.github.io/motet-ui/en/docs/changelog/): every release, newest first, including removals.
+- [Contributing](https://rodson.github.io/motet-ui/en/docs/contributing/): setup and the checks CI runs.
 
 ## Registry and packages
 

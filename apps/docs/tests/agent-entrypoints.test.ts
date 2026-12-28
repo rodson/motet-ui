@@ -132,8 +132,10 @@ describe('skills/motet/SKILL.md', () => {
     expect(skill()).toMatch(/\/en\/docs\/components\//)
   })
 
-  it('states the optional AI SDK peer range', () => {
+  it('states the optional AI SDK peer range, the favicon exception and the tokenizer', () => {
     expect(skill()).toContain('^7.1.5')
+    expect(skill()).toContain('favicon')
+    expect(skill()).toContain('tokenizer')
   })
 })
 
@@ -174,7 +176,7 @@ describe('apps/docs/public/llms.txt', () => {
     }
   })
 
-  it('carries both install commands and the boundaries', () => {
+  it('carries both install commands, the boundaries and the rendering exceptions', () => {
     expect(llms()).toContain('pnpm add motet-ui')
     expect(llms()).toContain('npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json')
     expect(llms()).toContain(NAMESPACE_ADD)
@@ -183,6 +185,8 @@ describe('apps/docs/public/llms.txt', () => {
     expect(llms()).toMatch(/no chat runtime/i)
     expect(llms()).toMatch(/no adapter in the core/i)
     expect(llms()).toContain('motet-ui/ai-sdk')
+    expect(llms()).toContain('favicon')
+    expect(llms()).toContain('tokenizer')
   })
 })
 
@@ -257,6 +261,16 @@ describe.each(['en', 'zh'])('content/%s/getting-started.mdx', (lang) => {
   })
 })
 
+describe.each(['en', 'zh'])('content/%s/ai-sdk.mdx', (lang) => {
+  const page = () => read('apps/docs/content', lang, 'ai-sdk.mdx')
+
+  it('states the adapter part order and its answer/text rule', () => {
+    expect(page()).toContain('`file` → `plan` → `artifact` → `interjection` → `process` → `text` → `sources`')
+    expect(page()).toContain('`rules.answer`')
+    expect(page()).not.toMatch(/at the front of the message|消息最前面的一个/)
+  })
+})
+
 describe('check-export.mjs', () => {
   const script = join(DOCS, 'scripts/check-export.mjs')
   let tmp: string
@@ -289,5 +303,28 @@ describe('check-export.mjs', () => {
     mkdirSync(join(tmp, 'r'))
     writeFileSync(join(tmp, 'r/registry.json'), '{"name":"motet-ui","items":[]}')
     expect(run().stderr).toContain('r/registry.json has no version')
+  })
+
+  it('fails an export whose registry index version does not match the package', () => {
+    writeFileSync(join(tmp, 'llms.txt'), readFileSync(join(DOCS, 'public/llms.txt')))
+    mkdirSync(join(tmp, 'r'))
+    writeFileSync(join(tmp, 'r/registry.json'), '{"name":"motet-ui","version":"0.1.0","items":[]}')
+    expect(run().stderr).toContain('does not match package version')
+  })
+
+  it('fails an export whose index lists an item that was not exported', () => {
+    writeFileSync(join(tmp, 'llms.txt'), readFileSync(join(DOCS, 'public/llms.txt')))
+    mkdirSync(join(tmp, 'r'))
+    writeFileSync(join(tmp, 'r/registry.json'), '{"name":"motet-ui","version":"0.8.1","items":[{"name":"ghost"}]}')
+    expect(run().stderr).toContain('r/ghost.json is missing')
+  })
+
+  it('fails when the exported llms.txt drops the namespace URL template', () => {
+    const llms = readFileSync(join(DOCS, 'public/llms.txt'), 'utf8').replace(
+      '"@motet": "https://rodson.github.io/motet-ui/r/{name}.json"',
+      '"@motet": "https://example.test/{name}.json"',
+    )
+    writeFileSync(join(tmp, 'llms.txt'), llms)
+    expect(run().stderr).toContain('@motet namespace')
   })
 })
