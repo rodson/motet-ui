@@ -727,7 +727,9 @@ function SourcePopover({ sources }: { sources: CitationSource[] }) {
           ))}
         </span>
         <span>
-          {sources.length} {sources.length === 1 ? 'source' : 'sources'}
+          {sources.length} {sources.length === 1
+            ? (providerLabels.sourceOne ?? DEFAULT_MOTET_LABELS.sourceOne)
+            : (providerLabels.sourcesMany ?? DEFAULT_MOTET_LABELS.sourcesMany)}
         </span>
         <ChevronDown
           className={cn(

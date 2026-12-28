@@ -22,6 +22,16 @@ const THEME = 'motet-theme'
 const THEME_URL = `${BASE_URL}/r/${THEME}.json`
 
 describe('item shape', () => {
+  it('keeps motion-reduce:animate-none next to every spinner utility', async () => {
+    for (const [name, item] of Object.entries(await readItems())) {
+      for (const file of item.files ?? []) {
+        if (!/animate-(spin|ping)/.test(file.content)) continue
+        expect(file.content, name).toContain('motion-reduce:animate-none')
+      }
+    }
+  })
+
+
   it('validates every item against the shadcn registry-item schema', async () => {
     const items = await readItems()
     expect(Object.keys(items).length).toBeGreaterThan(40)

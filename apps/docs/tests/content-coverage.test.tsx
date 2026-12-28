@@ -518,6 +518,12 @@ describe('MotetProvider nested labels', () => {
     expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(FALLBACK[lang])
   })
 
+  it.each(LANGS)('%s states that plurals and templated words are composed from labels', (lang) => {
+    expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(
+      lang === 'en' ? 'Plural and templated words' : '复数与模板词',
+    )
+  })
+
   it.each(LANGS)('%s states that aria-labels are covered by provider labels', (lang) => {
     expect(page(lang), `content/${lang}/components/foundation/motet-provider.mdx`).toContain(
       lang === 'en' ? 'aria-labels are part of the same map' : 'aria-label 也在同一份映射里',

@@ -23,7 +23,7 @@ export const BrandGlyph = forwardRef<SVGSVGElement, BrandGlyphProps>(function Br
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={cn(spinning && 'animate-spin', className)}
+      className={cn(spinning && 'animate-spin motion-reduce:animate-none', className)}
       aria-hidden="true"
       {...props}
     >

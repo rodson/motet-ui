@@ -284,7 +284,9 @@ function DataTableInner<T extends { id: string }>(
               {selectedIds.length}
             </span>
             <span className="font-medium text-[var(--mt-text-primary)]">
-              {selectedIds.length === 1 ? 'row selected' : 'rows selected'}
+              {selectedIds.length === 1
+                ? (providerLabels.rowSelected ?? DEFAULT_MOTET_LABELS.rowSelected)
+                : (providerLabels.rowsSelected ?? DEFAULT_MOTET_LABELS.rowsSelected)}
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -316,7 +318,7 @@ function DataTableInner<T extends { id: string }>(
                     setActiveFilter('all')
                   }}
                 >
-                  Reset Filters
+                  {providerLabels.resetFilters ?? DEFAULT_MOTET_LABELS.resetFilters}
                 </Button>
               )
             }
@@ -334,7 +336,7 @@ function DataTableInner<T extends { id: string }>(
                         checked={allVisibleSelected}
                         indeterminate={someVisibleSelected}
                         onChange={toggleAllVisible}
-                        ariaLabel="Select all rows on this page"
+                        ariaLabel={labelText(providerLabels.selectAllRowsOnPage, DEFAULT_MOTET_LABELS.selectAllRowsOnPage)}
                       />
                     </th>
                   )}
@@ -411,7 +413,7 @@ function DataTableInner<T extends { id: string }>(
                           <Checkbox
                             checked={selected}
                             onChange={() => toggleOne(row.id)}
-                            ariaLabel={`Select row ${row.id}`}
+                            ariaLabel={`${labelText(providerLabels.selectRow, DEFAULT_MOTET_LABELS.selectRow)} ${row.id}`}
                           />
                         </td>
                       )}

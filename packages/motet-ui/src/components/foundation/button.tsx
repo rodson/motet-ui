@@ -73,7 +73,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       {...props}
     >
       {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" aria-hidden="true" />
+        <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none shrink-0" aria-hidden="true" />
       ) : (
         leftIcon && <span className="shrink-0 inline-flex items-center">{leftIcon}</span>
       )}
