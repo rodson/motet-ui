@@ -52,11 +52,15 @@ import { ChatMessage } from '@/components/motet/chat-message'
 
 The CLI copies source into `components/motet/` and helpers into `lib/motet/`, and writes `--mt-*` tokens into global CSS. No stylesheet import, no `.motet` root: the theme follows the app's `.dark` class. `data-mt-theme` and `<MotetProvider theme>` do nothing here — the two theme mechanisms are mutually exclusive. A bare name such as `button` installs shadcn's own component; use `@motet/button` or the absolute URL.
 
-The machine-readable index of every item (`$schema`, `name`, `homepage`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+The machine-readable index of every item (`$schema`, `name`, `homepage`, `version`, dependencies and file targets) is `https://rodson.github.io/motet-ui/r/registry.json`; use it to enumerate what the namespace offers.
+
+## Upgrading
+
+Motet is on `0.x`: until 1.0, a minor release may change or remove public props and exports. Read `CHANGELOG.md` (its "Removed" section) and `SECURITY.md`'s supported version lines before bumping; pin an exact version if an API change would break your app. On the npm route run `pnpm update motet-ui --latest` (the caret range a normal install writes does not reach the next 0.x minor). Registry copies are source you own: `pnpm update` does not touch them, so re-add every installed item with `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite` (and the same for each other item, enumerated by the index) and review the diffs together; shared theme tokens and lib helpers are overwritten, so mixing releases is unsupported. The index's `version` says which npm release those files came from, and there is no automatic migration. See `https://rodson.github.io/motet-ui/en/docs/getting-started/#upgrading` (Chinese: `https://rodson.github.io/motet-ui/zh/docs/getting-started/#upgrading`).
 
 ## AI SDK messages
 
-`ChatMessage` takes an ordered `parts` array of seven kinds: `text`, `process` (a collapsible `ProcessTimeline` of thinking, tool, skill and nested `agent` steps), `plan` (a `PlanList` whose steps may carry an `assignee`), `artifact`, `interjection` (a user message sent mid-turn, queued or delivered), `file` and `sources`. `ProcessStep` also accepts `children` for nested steps (capped at `MAX_STEP_DEPTH`) and a `waiting` status. To render AI SDK UI messages, install `ai` (`ai@7.1` or newer, an optional peer of Motet) and import `toMotetParts` from `motet-ui/ai-sdk`:
+`ChatMessage` takes an ordered `parts` array of seven kinds: `text`, `process` (a collapsible `ProcessTimeline` of thinking, tool, skill and nested `agent` steps), `plan` (a `PlanList` whose steps may carry an `assignee`), `artifact`, `interjection` (a user message sent mid-turn, queued or delivered), `file` and `sources`. `ProcessStep` also accepts `children` for nested steps (capped at `MAX_STEP_DEPTH`) and a `waiting` status. To render AI SDK UI messages, install `ai` (optional peer `^7.1.5`) and import `toMotetParts` from `motet-ui/ai-sdk`:
 
 ```sh
 pnpm add ai

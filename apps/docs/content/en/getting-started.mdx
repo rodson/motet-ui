@@ -205,6 +205,26 @@ import { ChatMessage, ProcessTimeline } from 'motet-ui/ai'
 import { DataTable } from 'motet-ui/console'
 ```
 
+## Upgrading [#upgrading]
+
+Motet is on `0.x`. Until 1.0, a minor release may change or remove public props and exports; read the [changelog](https://rodson.github.io/motet-ui/en/docs/changelog/) before bumping, and check [SECURITY.md](https://github.com/rodson/motet-ui/blob/main/SECURITY.md) for the supported version lines. Breaking changes are listed under "Removed" in `CHANGELOG.md`. Pin an exact version if your app cannot take an API change.
+
+On the npm route, update the package with `--latest`: a normal install writes `^0.8.1`, whose range does not reach the next 0.x minor, and `pnpm update` stays inside that range.
+
+```bash
+pnpm update motet-ui --latest
+```
+
+The stylesheet entry and the component imports do not change between releases; `import 'motet-ui/styles.css'` stays a one-time setup.
+
+Registry copies are source you own, so `pnpm update` does not touch them. The index at `https://rodson.github.io/motet-ui/r/registry.json` carries the `version` of the npm release its files were generated from. To upgrade, re-add every installed item with `--overwrite` and review the diff in your project; the index enumerates those items. Do them together: an install also overwrites the shared `motet-theme` tokens and `lib/motet/` helpers, so mixing releases is unsupported.
+
+```bash
+npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite
+```
+
+The CLI also brings in the item's dependencies. There is no automatic migration for registry copies.
+
 ## Next steps [#next-steps]
 
 <Cards>

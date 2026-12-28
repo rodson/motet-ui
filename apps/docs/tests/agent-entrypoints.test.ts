@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -69,6 +69,14 @@ describe.each(ENTRYPOINTS)('%s', (file) => {
       expect(read(file), `${file} is missing ${url}`).toContain(url)
     }
   })
+
+  it('points at the upgrade guide and the 0.x stability policy', () => {
+    const text = read(file)
+    expect(text).toContain('https://rodson.github.io/motet-ui/en/docs/getting-started/#upgrading')
+    expect(text).toMatch(/[Uu]pgrading|升级/)
+    expect(text).toContain('pnpm update motet-ui --latest')
+    expect(text).toMatch(/every installed item|re-add each installed item|已安装的每个条目/)
+  })
 })
 
 describe('AGENTS.md', () => {
@@ -122,6 +130,10 @@ describe('skills/motet/SKILL.md', () => {
     expect(skill()).toMatch(/mapper|ai-sdk/i)
     expect(skill()).toContain('motet-ui/ai-sdk')
     expect(skill()).toMatch(/\/en\/docs\/components\//)
+  })
+
+  it('states the optional AI SDK peer range', () => {
+    expect(skill()).toContain('^7.1.5')
   })
 })
 
@@ -235,6 +247,14 @@ describe.each(['en', 'zh'])('content/%s/getting-started.mdx', (lang) => {
     expect(page()).toContain(REGISTRY_INDEX)
     expect(page()).toContain('npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json')
   })
+
+  it('documents upgrading and the 0.x stability policy', () => {
+    expect(page()).toContain('[#upgrading]')
+    expect(page()).toContain('--overwrite')
+    expect(page()).toContain('CHANGELOG.md')
+    expect(page()).toContain('pnpm update motet-ui --latest')
+    expect(page()).toMatch(/every installed item|已安装的每个条目/)
+  })
 })
 
 describe('check-export.mjs', () => {
@@ -262,5 +282,12 @@ describe('check-export.mjs', () => {
     expect(run().stderr).not.toContain('missing llms.txt')
     expect(run().stderr).not.toContain('llms.txt is empty')
     expect(run().stderr).not.toContain('llms.txt does not link the registry index')
+  })
+
+  it('fails an export whose registry index has no version', () => {
+    writeFileSync(join(tmp, 'llms.txt'), readFileSync(join(DOCS, 'public/llms.txt')))
+    mkdirSync(join(tmp, 'r'))
+    writeFileSync(join(tmp, 'r/registry.json'), '{"name":"motet-ui","items":[]}')
+    expect(run().stderr).toContain('r/registry.json has no version')
   })
 })

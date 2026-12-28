@@ -82,13 +82,15 @@ for (const lang of ['en', 'zh']) {
 const REGISTRY_URL = 'https://rodson.github.io/motet-ui/r/'
 const registryIndex = read('r/registry.json')
 const chatMessage = read('r/chat-message.json')
+let registryJson
 if (registryIndex) {
   try {
-    JSON.parse(registryIndex)
+    registryJson = JSON.parse(registryIndex)
   } catch {
     fail('r/registry.json is not JSON')
   }
 }
+if (registryJson && !registryJson.version) fail('r/registry.json has no version')
 if (chatMessage) {
   try {
     const item = JSON.parse(chatMessage)

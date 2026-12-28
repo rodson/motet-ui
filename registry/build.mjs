@@ -81,7 +81,9 @@ export async function build({
 
   const pkg = JSON.parse(await readFile(join(srcDir, '../package.json'), 'utf8'))
   const template = JSON.parse(
-    (await readFile(join(HERE, 'registry.json.template'), 'utf8')).replaceAll('{{REGISTRY_BASE_URL}}', baseUrl),
+    (await readFile(join(HERE, 'registry.json.template'), 'utf8'))
+      .replaceAll('{{REGISTRY_BASE_URL}}', baseUrl)
+      .replaceAll('{{VERSION}}', pkg.version),
   )
 
   const publicComponents = await findPublicComponents(srcDir)

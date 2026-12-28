@@ -148,6 +148,10 @@ import { ChatMessage } from '@/components/motet/chat-message'
 - 所有组件都能在服务端渲染而不访问 `window`，每个模块都带有 `'use client'`。
 - 组件带有角色与标签；标签页、菜单和滑块支持方向键；对话框锁定焦点，可用 Esc 关闭；焦点环清晰可见。
 
+## 升级
+
+Motet 目前是 `0.x`：在 1.0 之前，次版本可能改动或删除公开属性与导出。升级前先看 [CHANGELOG.md](./CHANGELOG.md) 和[升级指南](https://rodson.github.io/motet-ui/zh/docs/getting-started/#upgrading)，[SECURITY.md](./SECURITY.md) 列出受支持的版本行。npm 路线用 `pnpm update motet-ui --latest`（普通安装写入的 caret 范围到不了下一个 0.x 次版本）；shadcn registry 复制的是你自己拥有的源码，需把已安装的每个条目都用 `npx shadcn@latest add https://rodson.github.io/motet-ui/r/chat-message.json --overwrite` 这样的命令重新装一次，并一起检查 diff，因为共享的主题令牌会被覆盖。
+
 ## 文档
 
 文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了边界、取舍与不适用场景。
