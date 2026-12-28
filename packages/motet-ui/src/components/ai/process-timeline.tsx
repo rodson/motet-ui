@@ -250,8 +250,11 @@ function Row({
   const status = step.status ?? 'done'
   const running = status === 'running'
   const waiting = status === 'waiting'
+  const providerLabels = useMotetLabels()
   const waitingLabel = waiting ? (
-    <span className="shrink-0 text-[11px] text-[var(--mt-text-tertiary)]">Waiting</span>
+    <span className="shrink-0 text-[11px] text-[var(--mt-text-tertiary)]">
+      {providerLabels.waiting ?? DEFAULT_MOTET_LABELS.waiting}
+    </span>
   ) : undefined
   const nested =
     depth < MAX_STEP_DEPTH && (step.children?.length ?? 0) > 0 ? (
@@ -276,7 +279,7 @@ function Row({
 
   const toolCall = step.kind === 'toolCall' || step.kind === 'skill' || step.kind === 'agent'
   const icon = running ? (
-    <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />
+    <Loader2 className={cn(iconClass, 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
   ) : (
     <KindIcon kind={step.kind} error={status === 'error'} />
   )
@@ -517,7 +520,7 @@ export const ProcessTimeline = forwardRef<HTMLDivElement, ProcessTimelineProps>(
             darkens the two cues rather than painting a background on the row. */}
         <span className="flex min-w-0 items-center gap-2">
           {isRunning ? (
-            <Loader2 className={cn(iconClass, 'animate-spin')} aria-hidden="true" />
+            <Loader2 className={cn(iconClass, 'animate-spin motion-reduce:animate-none')} aria-hidden="true" />
           ) : (
             headerIcon
           )}

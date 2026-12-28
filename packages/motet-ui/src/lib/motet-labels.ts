@@ -45,6 +45,17 @@ export interface MotetLabels {
   closePreview?: ReactNode
   hideApiKey?: ReactNode
   revealApiKey?: ReactNode
+  // Visible words and templated aria-label prefixes
+  previewAttachment?: ReactNode
+  removeAttachment?: ReactNode
+  selectAllRowsOnPage?: ReactNode
+  selectRow?: ReactNode
+  rowSelected?: ReactNode
+  rowsSelected?: ReactNode
+  sourceOne?: ReactNode
+  sourcesMany?: ReactNode
+  waiting?: ReactNode
+  resetFilters?: ReactNode
   // Empty state
   noMatchingRecords?: ReactNode
 }
@@ -85,6 +96,16 @@ export const DEFAULT_MOTET_LABELS = {
   closePreview: 'Close preview',
   hideApiKey: 'Hide API key',
   revealApiKey: 'Reveal API key',
+  previewAttachment: 'Preview',
+  removeAttachment: 'Remove',
+  selectAllRowsOnPage: 'Select all rows on this page',
+  selectRow: 'Select row',
+  rowSelected: 'row selected',
+  rowsSelected: 'rows selected',
+  sourceOne: 'source',
+  sourcesMany: 'sources',
+  waiting: 'Waiting',
+  resetFilters: 'Reset Filters',
   noMatchingRecords: 'No matching records',
 } satisfies Required<MotetLabels>
 

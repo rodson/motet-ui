@@ -35,7 +35,7 @@ export function App() {
 
 Roots nest, and each one chooses its own theme. A nested root without a `theme` is Obsidian, not its parent's theme. A nested provider without `labels` falls back to the English defaults instead of inheriting the outer labels. For the full picture of themes and tokens, see [Theming](../../theming.mdx).
 
-`labels` supplies the short built-in copy and `aria-label`s for the whole subtree. Pass only the keys you need; the exported `MotetLabels` type is the contract, and keys you leave out keep their English defaults. The composer's input and action names, the message action group, the preview close button and the API key reveal/hide buttons are covered too: aria-labels are part of the same map.
+`labels` supplies the short built-in copy and `aria-label`s for the whole subtree. Pass only the keys you need; the exported `MotetLabels` type is the contract, and keys you leave out keep their English defaults. The composer's input and action names, the message action group, the preview close button and the API key reveal/hide buttons are covered too: aria-labels are part of the same map. Plural and templated words (`Preview <name>`, `Select row <id>`, `1 source` / `2 sources`, `Waiting`, `Reset Filters`) are composed by the components from these keys, so a translation stays a short word or prefix.
 
 ```tsx
 <MotetProvider labels={{ copy: 'Copy text', approve: 'Allow', deny: 'Block' }}>

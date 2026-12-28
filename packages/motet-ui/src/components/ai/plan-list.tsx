@@ -33,7 +33,7 @@ function StatusIcon({ status }: { status: PlanStep['status'] }): ReactNode {
     return <Check className="h-3.5 w-3.5 text-[var(--mt-status-success)]" aria-hidden="true" />
   }
   if (status === 'in_progress') {
-    return <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--mt-status-warning)]" aria-hidden="true" />
+    return <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none text-[var(--mt-status-warning)]" aria-hidden="true" />
   }
   return <Circle className="h-3.5 w-3.5 text-[var(--mt-text-tertiary)]" aria-hidden="true" />
 }

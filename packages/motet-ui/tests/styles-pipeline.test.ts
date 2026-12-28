@@ -610,3 +610,20 @@ describe('reduced motion', () => {
     )
   })
 })
+
+describe('reduced motion for utility animations', () => {
+  it('compiles motion-reduce:animate-none into the motet components layer', async () => {
+    const { root } = await shippedPromise
+    let hits = 0
+    root.walkAtRules('media', (atRule) => {
+      if (atRule.params.replace(/\s+/g, ' ') !== '(prefers-reduced-motion: reduce)') return
+      atRule.walkRules((rule) => {
+        if (layerOf(rule) !== 'components.motet') return
+        if (!rule.selector.includes('motion-reduce\\:animate-none')) return
+        hits++
+        rule.walkDecls('animation', (decl) => expect(decl.value).toBe('none'))
+      })
+    })
+    expect(hits, 'no motion-reduce:animate-none rule in components.motet').toBeGreaterThan(0)
+  })
+})

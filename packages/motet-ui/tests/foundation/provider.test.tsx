@@ -5,6 +5,8 @@ import { ChatMessage } from '@/components/ai/chat-message'
 import { PromptComposer } from '@/components/ai/prompt-composer'
 import { AttachmentThumbnail } from '@/components/ai/attachment-thumbnail'
 import { ApiKeyInput } from '@/components/foundation/api-key-input'
+import { DataTable } from '@/components/console/data-table'
+import { ProcessTimeline } from '@/components/ai/process-timeline'
 import { MotetProvider } from '@/components/foundation/provider'
 import type { MotetLabels as PublicMotetLabels } from '@/index'
 import { DEFAULT_MOTET_LABELS, useMotetLabels } from '@/lib/motet-labels'
@@ -46,6 +48,16 @@ const ENGLISH_LABELS: Required<PublicMotetLabels> = {
   closePreview: 'Close preview',
   hideApiKey: 'Hide API key',
   revealApiKey: 'Reveal API key',
+  previewAttachment: 'Preview',
+  removeAttachment: 'Remove',
+  selectAllRowsOnPage: 'Select all rows on this page',
+  selectRow: 'Select row',
+  rowSelected: 'row selected',
+  rowsSelected: 'rows selected',
+  sourceOne: 'source',
+  sourcesMany: 'sources',
+  waiting: 'Waiting',
+  resetFilters: 'Reset Filters',
   noMatchingRecords: 'No matching records',
 }
 
@@ -226,5 +238,73 @@ describe('provider aria labels', () => {
     expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
     expect(screen.getByRole('group', { name: 'Message actions' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Reveal API key' })).toBeInTheDocument()
+  })
+})
+
+describe('provider visible and templated labels', () => {
+  const zh: MotetLabels = {
+    previewAttachment: '预览',
+    removeAttachment: '移除',
+    selectAllRowsOnPage: '选中本页全部',
+    selectRow: '选中行',
+    rowSelected: '行已选',
+    rowsSelected: '行已选',
+    sourceOne: '个来源',
+    sourcesMany: '个来源',
+    waiting: '等待中',
+    resetFilters: '重置筛选',
+  }
+  const rows = [{ id: 'r1', name: 'Alpha' }]
+  const columns = [{ key: 'name', header: 'Name', render: (row: { name: string }) => row.name }]
+
+  it('overrides templated aria-labels, plurals and visible words', () => {
+    render(
+      <MotetProvider labels={zh}>
+        <AttachmentThumbnail name="shot.png" url="data:image/png;base64,AAAA" onRemove={() => {}} />
+        <DataTable rows={rows} columns={columns} selectable defaultSelectedIds={['r1']} />
+        <DataTable rows={rows} columns={columns} query="zzz" searchFilter={() => false} />
+        <ChatMessage
+          id="m"
+          role="assistant"
+          content="Answer"
+          parts={[{ type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://x.test/a' }] }]}
+        />
+        <ProcessTimeline
+          status="running"
+          durationSeconds={null}
+          steps={[{ id: 'w', kind: 'toolCall', badge: 'x', status: 'waiting' }]}
+          defaultOpen
+        />
+      </MotetProvider>,
+    )
+    expect(screen.getByRole('button', { name: '预览 shot.png' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '移除 shot.png' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: '选中本页全部' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: '选中行 r1' })).toBeInTheDocument()
+    expect(screen.getByText('行已选')).toBeInTheDocument()
+    expect(screen.getByText('1 个来源')).toBeInTheDocument()
+    expect(screen.getByText('等待中')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '重置筛选' })).toBeInTheDocument()
+  })
+
+  it('keeps the English strings byte for byte without provider labels', () => {
+    render(
+      <div>
+        <AttachmentThumbnail name="shot.png" url="data:image/png;base64,AAAA" onRemove={() => {}} />
+        <DataTable rows={rows} columns={columns} selectable defaultSelectedIds={['r1']} />
+        <ChatMessage
+          id="m"
+          role="assistant"
+          content="Answer"
+          parts={[{ type: 'sources', sources: [{ id: 's1', title: 'A', url: 'https://x.test/a' }] }]}
+        />
+      </div>,
+    )
+    expect(screen.getByRole('button', { name: 'Preview shot.png' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove shot.png' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Select all rows on this page' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Select row r1' })).toBeInTheDocument()
+    expect(screen.getByText('row selected')).toBeInTheDocument()
+    expect(screen.getByText('1 source')).toBeInTheDocument()
   })
 })

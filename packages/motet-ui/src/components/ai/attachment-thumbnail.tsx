@@ -35,6 +35,7 @@ export function AttachmentThumbnail({
   url?: string
   onRemove?: () => void
 }) {
+  const providerLabels = useMotetLabels()
   const [failed, setFailed] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
   return (
@@ -52,7 +53,7 @@ export function AttachmentThumbnail({
         <button
           type="button"
           onClick={() => setPreviewOpen(true)}
-          aria-label={`Preview ${name}`}
+          aria-label={`${labelText(providerLabels.previewAttachment, DEFAULT_MOTET_LABELS.previewAttachment)} ${name}`}
           className="h-16 w-16 cursor-pointer overflow-hidden rounded-xl border border-[var(--mt-border-default)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
         >
           <img
@@ -67,7 +68,7 @@ export function AttachmentThumbnail({
         <button
           type="button"
           onClick={onRemove}
-          aria-label={`Remove ${name}`}
+          aria-label={`${labelText(providerLabels.removeAttachment, DEFAULT_MOTET_LABELS.removeAttachment)} ${name}`}
           className="absolute -right-1.5 -top-1.5 inline-flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--mt-border-default)] bg-[var(--mt-bg-elevated)] text-[var(--mt-text-secondary)] hover:text-[var(--mt-text-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)]"
         >
           <X className="h-3 w-3" aria-hidden="true" />
@@ -111,7 +112,7 @@ function PreviewPanel({ name, url, onClose }: { name: string; url?: string; onCl
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        aria-label={`Preview ${name}`}
+        aria-label={`${labelText(providerLabels.previewAttachment, DEFAULT_MOTET_LABELS.previewAttachment)} ${name}`}
         className="flex max-h-full max-w-full flex-col items-center gap-3"
       >
         <img
