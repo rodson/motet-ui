@@ -1,0 +1,44 @@
+name: Try-it feedback
+description: You tried Motet in an app (or in the starter) and something was unclear, slow or broken
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying it. Short, specific notes are more useful than a review:
+        what you were building, which step you reached, and where you stopped.
+        For a reproducible defect, use **Bug report** instead.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Which route, example or component, and what you wanted it to do.
+      placeholder: 'Ran the starter on StackBlitz, then swapped its scripted parts for my own agent events...'
+    validations:
+      required: true
+  - type: textarea
+    id: friction
+    attributes:
+      label: Where you got stuck
+      description: The first thing that was unclear, wrong or missing. Include the exact wording or error if you have it.
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Install route
+      options:
+        - npm package
+        - shadcn registry
+        - starter / StackBlitz
+        - just reading the docs
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: motet-ui version (if installed)
+  - type: input
+    id: link
+    attributes:
+      label: Link to a sandbox, repo or screenshot (optional)

@@ -156,6 +156,15 @@ Motet 目前是 `0.x`：在 1.0 之前，次版本可能改动或删除公开属
 
 文档站有中英两种语言，每个组件都有实时预览、属性说明和安装命令：<https://rodson.github.io/motet-ui/zh/>。机器可读的 [shadcn registry 索引](https://rodson.github.io/motet-ui/r/registry.json)与 [llms.txt](https://rodson.github.io/motet-ui/llms.txt) 供 coding agent 使用。[可运行的示例](./examples/starter/)不需要 API key 就能演示聊天与控制台；[为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/)写了边界、取舍与不适用场景。
 
+## 试用与反馈
+
+按你想了解的东西，选一条五分钟路径：
+
+1. **看完整的一轮 agent 回合：**在 StackBlitz 打开[可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)——不需要 API key、服务端或 Tailwind。展开 `export_report` 步骤并选择批准或拒绝，再切到 Console 标签看另一半组件。
+2. **先装一个组件：**`pnpm add motet-ui`，照[快速开始](#快速开始)渲染 `<ChatMessage>`；已有 `components.json` 的项目也可以走 shadcn 路线。之后按[接入 agent 运行时](https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/#custom-mapper)，把 `parts` 换成你自己 runtime 的事件。
+
+如果哪里不清楚或卡住了，[告诉我们你试了什么](https://github.com/rodson/motet-ui/issues/new?template=try_it_feedback.yml)——表单会问安装方式、版本和第一个摩擦点。做成了真实项目？[提交到展示区](https://github.com/rodson/motet-ui/issues/new?template=showcase.yml)。
+
 ## 参与贡献
 
 欢迎提交 issue 和 pull request。[CONTRIBUTING.md](./CONTRIBUTING.md) 介绍了开发环境、CI 运行的检查和 changeset。安全问题请按 [SECURITY.md](./SECURITY.md) 私下报告。本项目遵循[行为准则](./CODE_OF_CONDUCT.md)。
@@ -167,7 +176,7 @@ Motet 目前是 `0.x`：在 1.0 之前，次版本可能改动或删除公开属
 - [Starter](./examples/starter/) —— 浏览器里同时演示对话界面与控制台、七种片段，不需要 API key 或服务端。[在 StackBlitz 直接运行](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)。
 - [AI SDK chat](./examples/ai-sdk-chat/) —— 同一套视图层接真实模型，用 `useChat` 和可选的 `motet-ui/ai-sdk` 映射器；API key 只留在小型 Node 服务端。
 
-用 Motet 做了东西？开个 issue 贴个链接，我们会收进展示区。
+用 Motet 做了东西？[提交到展示区](https://github.com/rodson/motet-ui/issues/new?template=showcase.yml)，我们会把链接收进这里。
 
 ## 许可证
 

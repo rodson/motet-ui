@@ -1,0 +1,28 @@
+name: Add to the showcase
+description: Share a real app or site built with Motet so it can be listed in the README
+labels: [showcase]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The showcase lists real projects, not the examples in this repository.
+        A public link and one sentence about what you built are enough.
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: A public URL or repository for the project.
+    validations:
+      required: true
+  - type: textarea
+    id: about
+    attributes:
+      label: What it uses
+      description: 'One or two sentences: which parts or components, and which install route.'
+    validations:
+      required: true
+  - type: input
+    id: screenshot
+    attributes:
+      label: Screenshot (optional)
+      description: A link to an image, if you have one.

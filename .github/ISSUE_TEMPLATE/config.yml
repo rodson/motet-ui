@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation and live demo
+    url: https://rodson.github.io/motet-ui/en/
+    about: Every component, its props, a live preview and the two install routes.
+  - name: Ask a question or discuss an idea
+    url: https://github.com/rodson/motet-ui/discussions
+    about: Open-ended questions and design discussions belong here, not in an issue.
+  - name: Report a security issue privately
+    url: https://github.com/rodson/motet-ui/security/advisories/new
+    about: Please do not open a public issue for a vulnerability; see SECURITY.md.
