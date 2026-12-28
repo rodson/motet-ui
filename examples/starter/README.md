@@ -86,6 +86,11 @@ talk to your own app state instead of local `useState`. The console tab needs no
 `MetricCard`, `UsageQuotaBar`, `ApiKeyInput`, `AlertBanner` and `DataTable` already use
 the same tokens.
 
+## Tell us where it broke
+
+The most useful feedback is the first confusing step. [Open a try-it feedback issue](https://github.com/rodson/motet-ui/issues/new?template=try_it_feedback.yml)
+with what you tried and where you stopped; a reproducible defect belongs in the bug report form instead.
+
 ## Where things live
 
 | File | Role |

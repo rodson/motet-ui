@@ -156,6 +156,15 @@ Motet is on `0.x`: a minor release may change or remove public props and exports
 
 The docs site, in English and Chinese, has a live preview, the props and the install commands for every component: <https://rodson.github.io/motet-ui/>. The machine-readable [shadcn registry index](https://rodson.github.io/motet-ui/r/registry.json) and [llms.txt](https://rodson.github.io/motet-ui/llms.txt) are there for coding agents. The [starter](./examples/starter/) runs a chat and a console without an API key; [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) covers the scope, boundaries and when Motet is the wrong choice.
 
+## Try it
+
+Two five-minute paths, depending on what you want to learn:
+
+1. **See a whole agent turn:** open the [starter on StackBlitz](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) — no API key, no server, no Tailwind. Expand the `export_report` step and approve or deny it; switch to the Console tab for the other half of the kit.
+2. **Install one component:** `pnpm add motet-ui` and render `<ChatMessage>` from the [Quick start](#quick-start), or use the shadcn route if you already have a `components.json`. Then swap its `parts` for your own runtime's events with the [agent runtimes guide](https://rodson.github.io/motet-ui/en/docs/agent-runtimes/#custom-mapper).
+
+If anything is unclear or in your way, [tell us what you tried](https://github.com/rodson/motet-ui/issues/new?template=try_it_feedback.yml) — the form asks for the route, the version and the first friction point. Built something real? [Submit it for the showcase](https://github.com/rodson/motet-ui/issues/new?template=showcase.yml).
+
 ## Contributing
 
 Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) covers setup, the checks CI runs and changesets. Security issues can be reported privately as described in [SECURITY.md](./SECURITY.md). This project follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
@@ -167,7 +176,7 @@ Apps and sites built with Motet. These are the runnable examples in this reposit
 - [Starter](./examples/starter/) — a chat surface and a console in the browser, all seven part kinds, no API key or server. [Run it on StackBlitz](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter).
 - [AI SDK chat](./examples/ai-sdk-chat/) — the same view layer behind a real model, using `useChat` and the optional `motet-ui/ai-sdk` mapper; the API key stays on its tiny Node server.
 
-Built something with Motet? Open an issue with a link and we'll add it to a showcase.
+Built something with Motet? [Submit it for the showcase](https://github.com/rodson/motet-ui/issues/new?template=showcase.yml) and we'll add the link here.
 
 ## License
 

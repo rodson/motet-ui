@@ -33,6 +33,8 @@ Issues labelled `good first issue` are scoped to be small. Typos, doc fixes, a n
 
 If you want to propose a component or a prop, the [feature request template](.github/ISSUE_TEMPLATE/feature_request.yml) asks what you were trying to build and what got in the way — that's more useful than an API sketch on its own; [Why Motet](apps/docs/content/en/why-motet.mdx) covers what the library deliberately leaves to its host.
 
+Trying the library in your own app and reporting where you got stuck also helps: the [try-it feedback template](.github/ISSUE_TEMPLATE/try_it_feedback.yml) collects the install route, version and first friction point, and the [showcase template](.github/ISSUE_TEMPLATE/showcase.yml) collects real projects for the README.
+
 ## Changesets
 
 User-facing changes need a changeset, which becomes the changelog entry and drives the version bump:
