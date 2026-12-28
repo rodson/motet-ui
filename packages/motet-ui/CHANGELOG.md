@@ -1,5 +1,15 @@
 # motet-ui
 
+## 0.11.0
+
+### Minor Changes
+
+- [#31](https://github.com/rodson/motet-ui/pull/31) [`af1a439`](https://github.com/rodson/motet-ui/commit/af1a439fa35d0593effe19185904ae9c4748ee5f) Thanks [@rodson](https://github.com/rodson)! - Extend `MotetLabels` with ten optional keys for visible words and templated accessible names: `previewAttachment`, `removeAttachment`, `selectAllRowsOnPage`, `selectRow`, `rowSelected`, `rowsSelected`, `sourceOne`, `sourcesMany`, `waiting` and `resetFilters`. Components compose plural and interpolated strings from short words or prefixes, so a host translation needs no formatter API and `MotetLabels` stays a map of React nodes. English defaults, DOM, per-component override priority and the non-string `labelText` fallback are unchanged.
+
+### Patch Changes
+
+- [#31](https://github.com/rodson/motet-ui/pull/31) [`af1a439`](https://github.com/rodson/motet-ui/commit/af1a439fa35d0593effe19185904ae9c4748ee5f) Thanks [@rodson](https://github.com/rodson)! - Add `motion-reduce:animate-none` to the six `animate-spin` / `animate-ping` class strings (Badge, Button, BrandGlyph, PlanList, ProcessTimeline). Tailwind compiles the guard into the `components.motet` layer for the npm route and into the host's utilities for registry copies, complementing the built-in keyframes guard from 0.10.1.
+
 ## 0.10.1
 
 ### Patch Changes
