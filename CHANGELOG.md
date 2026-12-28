@@ -2,6 +2,14 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.10.1 — unreleased
+
+Release notes for 0.10.1; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Fixed
+
+- Honour `prefers-reduced-motion: reduce` for the built-in shimmer, streaming cursor, voice bar and fade-in animations: they now render their static state with `animation: none`. The guard ships in both install routes (npm's `components.motet-base` layer and the registry `motet-theme` css), and the DOM, class names and default styles are unchanged.
+
 ## 0.10.0 — unreleased
 
 Release notes for 0.10.0; edit this paragraph and replace `unreleased` with the publish date before merging.

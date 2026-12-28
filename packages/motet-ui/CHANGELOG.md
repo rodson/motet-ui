@@ -1,5 +1,11 @@
 # motet-ui
 
+## 0.10.1
+
+### Patch Changes
+
+- [#29](https://github.com/rodson/motet-ui/pull/29) [`82413fd`](https://github.com/rodson/motet-ui/commit/82413fdb8833c58bfbceed84fc40977ef033ef39) Thanks [@rodson](https://github.com/rodson)! - Honour `prefers-reduced-motion: reduce` for the built-in shimmer, streaming cursor, voice bar and fade-in animations: they now render their static state with `animation: none`. The guard ships in both install routes (npm's `components.motet-base` layer and the registry `motet-theme` css), and the DOM, class names and default styles are unchanged.
+
 ## 0.10.0
 
 ### Minor Changes
