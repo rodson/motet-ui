@@ -2,6 +2,14 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.10.0 — unreleased
+
+Release notes for 0.10.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Added
+
+- Give the console tables host-owned state without changing their defaults.
+
 ## 0.9.0 — unreleased
 
 Release notes for 0.9.0; edit this paragraph and replace `unreleased` with the publish date before merging.
