@@ -36,6 +36,10 @@ describe('Badge', () => {
     )
     expect(container.querySelector('.animate-ping')).not.toBeNull()
   })
+  it('keeps the label on one line', () => {
+    render(<Badge dot variant="success">Connected</Badge>)
+    expect(screen.getByText('Connected')).toHaveClass('whitespace-nowrap')
+  })
   it('renders no dot by default', () => {
     const { container } = render(<Badge>x</Badge>)
     expect(container.querySelector('[aria-hidden="true"]')).toBeNull()

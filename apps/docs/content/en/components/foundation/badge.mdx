@@ -38,7 +38,7 @@ Add `dot` for a status dot and `pulse` to animate it, for something that is happ
 
 ## Props [#props]
 
-`Badge` renders a `<span>` and forwards its ref and any other span attribute. `className` is merged onto the pill.
+`Badge` renders a `<span>` and forwards its ref and any other span attribute. `className` is merged onto the pill. Labels stay on one line (`whitespace-nowrap`), so a badge does not inherit wrapping from a narrow table cell; pass `className="whitespace-normal"` if a specific label should wrap.
 
 <PropsTable props={PROPS.Badge} id="props" />
 

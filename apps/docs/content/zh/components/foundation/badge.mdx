@@ -38,7 +38,7 @@ import { Badge } from 'motet-ui/foundation'
 
 ## 属性 [#props]
 
-`Badge` 渲染一个 `<span>`，并转发 ref 与其他 span 属性。`className` 会合并到胶囊上。
+`Badge` 渲染一个 `<span>`，并转发 ref 与其他 span 属性。`className` 会合并到胶囊上。文字保持单行（`whitespace-nowrap`），窄表格单元格的换行不会作用到徽章内部；如需让某个标签换行，传 `className="whitespace-normal"`。
 
 <PropsTable props={PROPS.Badge} id="props" />
 
