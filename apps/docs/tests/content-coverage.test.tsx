@@ -472,6 +472,12 @@ describe('AI SDK adapter guide', () => {
     }
   })
 
+  it.each(LANGS)('%s documents preserveOrder as the default-off stream-order option', (lang) => {
+    const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
+    expect(guide).toContain('`preserveOrder`')
+    expect(guide).toContain(lang === 'en' ? 'Three options:' : '可选项有三个：')
+  })
+
   it.each(LANGS)('%s documents the waiting-step slot exception', (lang) => {
     const guide = readFileSync(join(CONTENT, lang, 'ai-sdk.mdx'), 'utf8')
     expect(guide).toContain(

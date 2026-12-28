@@ -2,7 +2,7 @@ import type { DynamicToolUIPart, UIDataTypes, UIMessage, UIMessagePart, UITools 
 import { describe, expect, it } from 'vitest'
 import type { ArtifactFile, ChatMessagePart, PlanStep } from '../../src/ai'
 import * as adapter from '../../src/ai-sdk'
-import { toMotetParts, type ChatUIMessage } from '../../src/ai-sdk'
+import { toMotetParts, type ChatUIMessage, type MotetPartRules } from '../../src/ai-sdk'
 
 type Part = UIMessagePart<UIDataTypes, UITools>
 
@@ -829,5 +829,45 @@ describe('toMotetParts', () => {
 
   it('exports only toMotetParts at runtime', () => {
     expect(Object.keys(adapter)).toEqual(['toMotetParts'])
+  })
+})
+
+describe('toMotetParts preserveOrder', () => {
+  const stream = message(
+    { type: 'text', text: 'Before' },
+    { type: 'reasoning', text: 'Think', state: 'done' },
+    { type: 'text', text: 'Middle' },
+    { ...toolPart('output-available', 'updatePlan'), toolCallId: 'plan' },
+    { type: 'text', text: 'After' },
+    { type: 'source-url', sourceId: 's1', url: 'https://x.test/a', title: 'A' },
+  )
+  const rules: MotetPartRules = {
+    tool: (part) =>
+      part.toolCallId === 'plan'
+        ? { parts: [{ type: 'plan', steps: [{ id: '1', label: 'Read', status: 'completed' }] }] as ChatMessagePart[] }
+        : {},
+  }
+
+  it('keeps the fixed assembly when the option is not set', () => {
+    expect(toMotetParts(stream, { rules }).map((part) => part.type)).toEqual([
+      'plan',
+      'process',
+      'text',
+      'text',
+      'text',
+      'sources',
+    ])
+  })
+
+  it('places whole blocks at their stream position', () => {
+    const parts = toMotetParts(stream, { rules, preserveOrder: true })
+    expect(parts.map((part) => part.type)).toEqual(['text', 'process', 'text', 'plan', 'text', 'sources'])
+    expect(parts.filter((part) => part.type === 'text').map((part) => part.text)).toEqual([
+      'Before',
+      'Middle',
+      'After',
+    ])
+    expect(parts[1]).toMatchObject({ type: 'process', status: 'done' })
+    expect(parts.at(-1)).toMatchObject({ type: 'sources' })
   })
 })

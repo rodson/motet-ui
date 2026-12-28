@@ -56,6 +56,13 @@ export interface ToMotetPartsOptions<METADATA = unknown> {
   thoughtFor?: number
   /** Host-owned content policy; see `MotetPartRules`. */
   rules?: MotetPartRules<METADATA>
+  /**
+   * Places each assembled block at its position in `message.parts` instead of
+   * using the fixed `file → plan → artifact → interjection → process → text →
+   * sources` order. The one `process` and one `sources` part still aggregate
+   * the whole turn; text parts keep their own positions. Default `false`.
+   */
+  preserveOrder?: boolean
 }
 
 /** Convenience alias for hosts that attach reasoning time to assistant messages;
@@ -147,14 +154,18 @@ function collectToolParts(
   parts: ChatMessagePart[],
   planSteps: Map<string, PlanStep>,
   artifacts: Map<string, ArtifactFile>,
+  origins?: { process: number; plan: number; artifact: number; sources: number },
+  index = 0,
 ): void {
   for (const part of parts) {
     if (part.type === 'plan') {
       // Full snapshot: clear before setting, then let the array order stand.
       planSteps.clear()
       for (const step of part.steps) planSteps.set(step.id, step)
+      if (origins && origins.plan === Infinity) origins.plan = index
     } else if (part.type === 'artifact') {
       for (const artifact of part.artifacts) artifacts.set(artifact.id, artifact)
+      if (origins && origins.artifact === Infinity) origins.artifact = index
     }
   }
 }
@@ -164,17 +175,29 @@ export function toMotetParts<METADATA = unknown>(
   message: UIMessage<METADATA>,
   options: ToMotetPartsOptions<METADATA> = {},
 ): ChatMessagePart[] {
-  const { thoughtFor, rules = {} } = options
+  const { thoughtFor, rules = {}, preserveOrder = false } = options
   const texts: string[] = []
+  const textOrigins: number[] = []
   const parts: ChatMessagePart[] = []
   const files: ChatMessagePart[] = []
+  const fileOrigins: number[] = []
   const steps: ProcessStep[] = []
   const sources: CitationSource[] = []
   const planSteps = new Map<string, PlanStep>()
   const artifacts = new Map<string, ArtifactFile>()
   const interjections: InterjectionPart[] = []
+  const interjectionOrigins: number[] = []
+  const origins = {
+    process: Infinity,
+    plan: Infinity,
+    artifact: Infinity,
+    sources: Infinity,
+  }
   const seen = new Set<string>()
   const seenInterjections = new Set<string>()
+  const noteStep = (index: number) => {
+    if (preserveOrder) origins.process = Math.min(origins.process, index)
+  }
 
   // Steering messages are collected in stream order. A candidate is validated
   // here whether it came from the default mapping or a host rule: empty text
@@ -199,23 +222,28 @@ export function toMotetParts<METADATA = unknown>(
       text: candidate.text,
       state: candidate.state === 'queued' ? 'queued' : 'delivered',
     })
+    if (preserveOrder) interjectionOrigins.push(index)
   }
 
   // An answer rule needs the whole text of the turn before any part is mapped.
-  for (const part of message.parts) {
-    if (!isToolUIPart(part) && part.type === 'text') texts.push(part.text)
-  }
+  message.parts.forEach((part, index) => {
+    if (!isToolUIPart(part) && part.type === 'text') {
+      texts.push(part.text)
+      textOrigins.push(index)
+    }
+  })
   const answerPolicy = rules.answer !== undefined
   const picked = answerPolicy ? rules.answer!(texts) : -1
   const answerIndex = Number.isInteger(picked) && picked >= 0 && picked < texts.length ? picked : -1
 
-  const addSource = (source: { id?: string; title?: string; url: string; favicon?: string }) => {
+  const addSource = (source: { id?: string; title?: string; url: string; favicon?: string }, index: number) => {
     const url = rules.url?.(source.url) ?? source.url
     if (!isWebUrl(url) || seen.has(url)) return
     seen.add(url)
     const citation: CitationSource = { id: source.id || url, title: source.title || url, url }
     if (source.favicon && isWebUrl(source.favicon)) citation.favicon = source.favicon
     sources.push(citation)
+    if (preserveOrder) origins.sources = Math.min(origins.sources, index)
   }
 
   let textCount = 0
@@ -224,18 +252,20 @@ export function toMotetParts<METADATA = unknown>(
     if (isToolUIPart(part)) {
       const mapped = rules.tool?.(part) ?? { steps: [toolStep(part)] }
       steps.push(...(mapped.steps ?? []))
-      for (const source of mapped.sources ?? []) addSource(source)
-      collectToolParts(mapped.parts ?? [], planSteps, artifacts)
+      if (preserveOrder && (mapped.steps?.length ?? 0) > 0) origins.process = Math.min(origins.process, index)
+      for (const source of mapped.sources ?? []) addSource(source, index)
+      collectToolParts(mapped.parts ?? [], planSteps, artifacts, preserveOrder ? origins : undefined, index)
       return
     }
     if (part.type === 'source-url') {
-      addSource({ id: part.sourceId, title: part.title, url: part.url })
+      addSource({ id: part.sourceId, title: part.title, url: part.url }, index)
       return
     }
     switch (part.type) {
       case 'text':
         if (answerPolicy && textCount !== answerIndex && part.text.trim() !== '') {
           steps.push({ id: `note-${index}`, kind: 'note', label: part.text })
+          noteStep(index)
         }
         textCount++
         break
@@ -249,7 +279,10 @@ export function toMotetParts<METADATA = unknown>(
               detail: part.text || undefined,
               status: 'done' as const,
             }
-        if (step) steps.push(step)
+        if (step) {
+          steps.push(step)
+          if (preserveOrder) origins.process = Math.min(origins.process, index)
+        }
         break
       }
       case 'file': {
@@ -260,6 +293,7 @@ export function toMotetParts<METADATA = unknown>(
           ...(part.url !== undefined ? { url: part.url } : {}),
         }
         files.push(file)
+        if (preserveOrder) fileOrigins.push(index)
         break
       }
       case 'steering-message': {
@@ -284,33 +318,65 @@ export function toMotetParts<METADATA = unknown>(
     return readThoughtFor(message.metadata) ?? null
   }
 
-  parts.push(...files)
-  // One plan and one artifact part per turn, after files and before the process.
-  if (planSteps.size > 0) parts.push({ type: 'plan', steps: [...planSteps.values()] })
-  if (artifacts.size > 0) parts.push({ type: 'artifact', artifacts: [...artifacts.values()] })
-  parts.push(...interjections)
-
   // Notes alone are not a process: a turn with only text stays plain text.
   const hasProcess = steps.length > 0 && (!answerPolicy || steps.some((step) => step.kind !== 'note'))
-  if (hasProcess) {
-    parts.push({
-      type: 'process',
-      // Always `done`: `ChatMessage`'s `streaming` flag owns liveness. Part states are not
-      // trusted for it — an aborted or failed stream leaves reasoning at `streaming`.
-      status: 'done',
-      durationSeconds: duration(),
-      steps,
-    })
-  }
-  if (answerPolicy && hasProcess) {
-    if (answerIndex !== -1) parts.push({ type: 'text', text: texts[answerIndex] })
-  } else {
-    for (const text of texts) {
-      if (answerPolicy && text.trim() === '') continue
-      parts.push({ type: 'text', text })
+  const processPart: ChatMessagePart | undefined = hasProcess
+    ? {
+        type: 'process',
+        // Always `done`: `ChatMessage`'s `streaming` flag owns liveness. Part states are not
+        // trusted for it — an aborted or failed stream leaves reasoning at `streaming`.
+        status: 'done',
+        durationSeconds: duration(),
+        steps,
+      }
+    : undefined
+
+  if (!preserveOrder) {
+    parts.push(...files)
+    // One plan and one artifact part per turn, after files and before the process.
+    if (planSteps.size > 0) parts.push({ type: 'plan', steps: [...planSteps.values()] })
+    if (artifacts.size > 0) parts.push({ type: 'artifact', artifacts: [...artifacts.values()] })
+    parts.push(...interjections)
+    if (processPart) parts.push(processPart)
+    if (answerPolicy && hasProcess) {
+      if (answerIndex !== -1) parts.push({ type: 'text', text: texts[answerIndex] })
+    } else {
+      for (const text of texts) {
+        if (answerPolicy && text.trim() === '') continue
+        parts.push({ type: 'text', text })
+      }
     }
+    if (sources.length > 0) parts.push({ type: 'sources', sources })
+    return parts
   }
 
-  if (sources.length > 0) parts.push({ type: 'sources', sources })
-  return parts
+  // Rank mirrors the fixed assembly, so parts with the same origin keep it.
+  const rank: Record<ChatMessagePart['type'], number> = {
+    file: 0,
+    plan: 1,
+    artifact: 2,
+    interjection: 3,
+    process: 4,
+    text: 5,
+    sources: 6,
+  }
+  const queue: { at: number; part: ChatMessagePart }[] = []
+  const place = (at: number, part: ChatMessagePart) => queue.push({ at, part })
+  files.forEach((part, i) => place(fileOrigins[i], part))
+  if (planSteps.size > 0) place(origins.plan, { type: 'plan', steps: [...planSteps.values()] })
+  if (artifacts.size > 0) place(origins.artifact, { type: 'artifact', artifacts: [...artifacts.values()] })
+  interjections.forEach((part, i) => place(interjectionOrigins[i], part))
+  if (processPart) place(origins.process, processPart)
+  const drawnTexts =
+    answerPolicy && hasProcess
+      ? answerIndex !== -1
+        ? [{ text: texts[answerIndex], at: textOrigins[answerIndex] }]
+        : []
+      : texts.flatMap((text, i) =>
+          answerPolicy && text.trim() === '' ? [] : [{ text, at: textOrigins[i] }],
+        )
+  for (const { text, at } of drawnTexts) place(at, { type: 'text', text })
+  if (sources.length > 0) place(origins.sources, { type: 'sources', sources })
+  queue.sort((a, b) => a.at - b.at || rank[a.part.type] - rank[b.part.type])
+  return queue.map(({ part }) => part)
 }
