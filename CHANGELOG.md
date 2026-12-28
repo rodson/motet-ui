@@ -2,6 +2,20 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.9.0 — unreleased
+
+Release notes for 0.9.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Added
+
+- Add `preserveOrder` to `ToMotetPartsOptions` in `motet-ui/ai-sdk`. When true, `toMotetParts` places each assembled block at its position in `message.parts` instead of the fixed `file → plan → artifact → interjection → process → text → sources` order; text parts keep their own positions. The single `process` and `sources` parts still aggregate the whole turn, and `rules.answer`, note suppression, `rules.duration`, http(s) validation and deduplication are unchanged. The default `false` keeps the existing order and output byte for byte.
+- Let `MotetProvider.labels` override aria-labels that were previously hardcoded. `MotetLabels` gains `message`, `attachFiles`, `stopGenerating`, `sendMessage`, `messageActions`, `closePreview`, `hideApiKey` and `revealApiKey`; the composer's input and action buttons, the message action group, the attachment preview close button and the API key reveal/hide button read them behind their own override props. Leaving a key out keeps its English default, and a non-string ReactNode keeps the English accessible name through the existing `labelText` fallback.
+
+### Fixed
+
+- Guard the console tables against host-supplied page sizes and counts: `DataTable` falls back to a page size of 10 when `pageSize` is zero, negative, fractional-invalid or non-finite, and `Pagination` renders no numbered buttons for a non-finite `pageCount` instead of throwing a `RangeError`. Typing a search query now reports the reset to page 1 once, not on every keystroke.
+- Keep a streamed turn's expanded step bodies in place when a new part kind is inserted before them: `ChatMessage` now keys parts by kind and occurrence instead of array index.
+
 ## 0.8.1 — 2026-12-27
 
 Console tables now expose grid semantics, timeline labels follow their plot's container, tooltips carry status icons, and the three console components share one label picker. No props or exports change; a `label-copy` registry lib item ships for shadcn installs.

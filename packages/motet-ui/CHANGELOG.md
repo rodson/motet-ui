@@ -1,5 +1,21 @@
 # motet-ui
 
+## 0.9.0
+
+### Minor Changes
+
+- [#26](https://github.com/rodson/motet-ui/pull/26) [`42c3306`](https://github.com/rodson/motet-ui/commit/42c33062d7dbb2df25971c6f852906bcb014c508) Thanks [@rodson](https://github.com/rodson)! - Add `preserveOrder` to `ToMotetPartsOptions` in `motet-ui/ai-sdk`. When true, `toMotetParts` places each assembled block at its position in `message.parts` instead of the fixed `file → plan → artifact → interjection → process → text → sources` order; text parts keep their own positions. The single `process` and `sources` parts still aggregate the whole turn, and `rules.answer`, note suppression, `rules.duration`, http(s) validation and deduplication are unchanged. The default `false` keeps the existing order and output byte for byte.
+
+- [#24](https://github.com/rodson/motet-ui/pull/24) [`de330eb`](https://github.com/rodson/motet-ui/commit/de330ebcc9a67a11a3088590847d56acf0b37238) Thanks [@rodson](https://github.com/rodson)! - Let `MotetProvider.labels` override aria-labels that were previously hardcoded. `MotetLabels` gains `message`, `attachFiles`, `stopGenerating`, `sendMessage`, `messageActions`, `closePreview`, `hideApiKey` and `revealApiKey`; the composer's input and action buttons, the message action group, the attachment preview close button and the API key reveal/hide button read them behind their own override props. Leaving a key out keeps its English default, and a non-string ReactNode keeps the English accessible name through the existing `labelText` fallback.
+
+### Patch Changes
+
+- [#26](https://github.com/rodson/motet-ui/pull/26) [`3db7b63`](https://github.com/rodson/motet-ui/commit/3db7b6306484d9272d97e4b892050849c6dc73f0) Thanks [@rodson](https://github.com/rodson)! - Guard the console tables against host-supplied page sizes and counts: `DataTable` falls back to a page size of 10 when `pageSize` is zero, negative, fractional-invalid or non-finite, and `Pagination` renders no numbered buttons for a non-finite `pageCount` instead of throwing a `RangeError`. Typing a search query now reports the reset to page 1 once, not on every keystroke.
+
+- [#24](https://github.com/rodson/motet-ui/pull/24) [`de330eb`](https://github.com/rodson/motet-ui/commit/de330ebcc9a67a11a3088590847d56acf0b37238) Thanks [@rodson](https://github.com/rodson)! - Keep a streamed turn's expanded step bodies in place when a new part kind is inserted before them: `ChatMessage` now keys parts by kind and occurrence instead of array index.
+  
+  Call `renderStepDetail` for a `waiting` process step that has no `detail` or `sections`, and make the row expandable when the slot returns a node. A host-owned `ToolApproval` card in that slot now appears without adding a placeholder body or expanding the row first; steps without a body and no slot keep their previous DOM.
+
 ## 0.8.1
 
 ### Patch Changes
