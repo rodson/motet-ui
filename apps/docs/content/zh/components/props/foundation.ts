@@ -119,6 +119,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'value', type: 'T', description: '当前选中的标签页，用于受控模式。' },
     { name: 'defaultValue', type: 'T', description: '非受控模式下的初始标签页，默认为第一项。' },
     { name: 'onChange', type: '(value: T) => void', description: '选择变化时以新值调用。' },
+    { name: 'size', type: "'sm' | 'md'", default: "'md'", description: '标签密度。`sm` 采用更紧凑的内边距与字号，让窄容器里容纳更多标签。' },
   ],
   Toast: [
     { name: 'message', type: 'ReactNode', required: true, description: '提示的文字内容。' },

@@ -64,6 +64,12 @@ describe('Tabs', () => {
     expect(screen.getByRole('tab', { name: 'Three' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  it('supports a compact size for dense tab rows', () => {
+    render(<Tabs items={items} size="sm" />)
+    expect(screen.getByRole('tablist')).toHaveClass('gap-0.5')
+    expect(screen.getByRole('tab', { name: 'One' })).toHaveClass('px-2', 'py-2', 'text-xs', 'shrink-0', 'whitespace-nowrap')
+  })
+
   it('merges className on the root', () => {
     render(<Tabs items={items} className="custom-x" />)
     expect(screen.getByRole('tablist').classList.contains('custom-x')).toBe(true)

@@ -17,10 +17,12 @@ export interface TabsProps<T extends string>
   value?: T
   defaultValue?: T
   onChange?: (value: T) => void
+  /** `'sm'` fits more tabs in a narrow row; defaults to `'md'`. */
+  size?: 'sm' | 'md'
 }
 
 function TabsInner<T extends string>(
-  { items = [], value: valueProp, defaultValue, onChange, className, ...props }: TabsProps<T>,
+  { items = [], value: valueProp, defaultValue, onChange, size = 'md', className, ...props }: TabsProps<T>,
   ref: React.ForwardedRef<HTMLDivElement>,
 ) {
   const [value, setValue] = useControllableState<T | undefined>({
@@ -52,7 +54,7 @@ function TabsInner<T extends string>(
     <div
       ref={ref}
       role="tablist"
-      className={cn('flex items-center gap-1 border-b border-[var(--mt-border-subtle)]', className)}
+      className={cn('flex items-center border-b border-[var(--mt-border-subtle)]', size === 'sm' ? 'gap-0.5' : 'gap-1', className)}
       {...props}
     >
       {items.map((item, index) => {
@@ -66,8 +68,9 @@ function TabsInner<T extends string>(
             {...getItemProps(index)}
             onClick={() => select(item.value)}
             className={cn(
-              'relative flex items-center gap-1.5 px-3 py-2.5 text-[13px] font-medium transition-colors cursor-pointer',
+              'relative flex shrink-0 items-center whitespace-nowrap font-medium transition-colors cursor-pointer',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mt-border-strong)] rounded-sm',
+              size === 'sm' ? 'gap-1 px-2 py-2 text-xs' : 'gap-1.5 px-3 py-2.5 text-[13px]',
               active
                 ? 'text-[var(--mt-text-primary)]'
                 : 'text-[var(--mt-text-tertiary)] hover:text-[var(--mt-text-secondary)]',
@@ -82,7 +85,10 @@ function TabsInner<T extends string>(
             {active && (
               <span
                 aria-hidden="true"
-                className="absolute bottom-0 left-2 right-2 h-[2px] rounded-full bg-[var(--mt-text-primary)]"
+                className={cn(
+                  'absolute bottom-0 h-[2px] rounded-full bg-[var(--mt-text-primary)]',
+                  size === 'sm' ? 'left-1.5 right-1.5' : 'left-2 right-2',
+                )}
               />
             )}
           </button>

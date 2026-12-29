@@ -119,6 +119,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'value', type: 'T', description: 'Selected tab, for controlled use.' },
     { name: 'defaultValue', type: 'T', description: 'Initial tab when uncontrolled. Defaults to the first item.' },
     { name: 'onChange', type: '(value: T) => void', description: 'Called with the new value when the selection changes.' },
+    { name: 'size', type: "'sm' | 'md'", default: "'md'", description: 'Tab density. `sm` uses tighter padding and font so more tabs fit in a narrow row.' },
   ],
   Toast: [
     { name: 'message', type: 'ReactNode', required: true, description: 'The text of the toast.' },

@@ -69,3 +69,5 @@ interface TabItem<T extends string> {
 ## 备注 [#notes]
 
 `count` 以小数字的形式显示在标签文字之后，属于标签文本的一部分，因此会和标签一起被朗读（“API 密钥 3”）。
+
+`size="sm"` 收紧标签内边距与字号，适合标签较多的场景；空间仍不足时可经 `className` 加 `overflow-x-auto` 横向滚动。
