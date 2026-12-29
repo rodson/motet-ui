@@ -99,6 +99,35 @@ describe('Slider', () => {
     expect(ref.current?.classList.contains('custom-x')).toBe(true)
   })
 
+  it('supports a disabled state that blocks interaction', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    const { container } = render(<Slider label="T" defaultValue={20} disabled onChange={onChange} />)
+    const input = screen.getByRole('slider', { name: 'T' })
+    expect(input).toBeDisabled()
+    expect(container.firstElementChild?.className).toContain('opacity-50')
+    input.focus()
+    await user.keyboard('{ArrowRight}')
+    expect(onChange).not.toHaveBeenCalled()
+    expect(input).toHaveValue('20')
+  })
+
+  it('renders marks at their percentage positions and highlights the active one', async () => {
+    const marks = [
+      { value: 0, label: 'low' },
+      { value: 1, label: 'medium' },
+      { value: 2, label: 'high' },
+    ]
+    const { container } = render(<Slider label="T" min={0} max={2} defaultValue={1} marks={marks} />)
+    const rendered = marks.map((mark) => screen.getByText(mark.label))
+    expect(rendered[0]).toHaveStyle({ left: '0%' })
+    expect(rendered[1]).toHaveStyle({ left: '50%' })
+    expect(rendered[2]).toHaveStyle({ left: '100%' })
+    expect(rendered[0]!.parentElement).toHaveAttribute('aria-hidden', 'true')
+    expect(rendered[1]!.className).toContain('text-[var(--mt-text-primary)]')
+    expect(await axe(container)).toHaveNoViolations()
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<Slider label="Temperature" defaultValue={5} />)
     expect(await axe(container)).toHaveNoViolations()

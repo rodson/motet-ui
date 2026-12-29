@@ -99,6 +99,8 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'step', type: 'number', default: '1', description: '键盘与指针操作的步长。' },
     { name: 'onChange', type: '(value: number) => void', description: '值变化时以新值调用。' },
     { name: 'formatValue', type: '(value: number) => string', description: '格式化读数，并提供 `aria-valuetext`。' },
+    { name: 'disabled', type: 'boolean', default: 'false', description: '禁用原生 range 输入框，使控件变暗并阻止键盘与指针交互。' },
+    { name: 'marks', type: 'readonly SliderMark[]', description: '轨道下方的装饰性刻度标签，每项为 `{ value, label }`，按 `((value - min) / (max - min)) * 100%` 定位，首项左对齐、末项右对齐；非 `disabled` 时高亮当前项。刻度带 `aria-hidden`，当前值由读数与 `aria-valuetext` 表达。' },
   ],
   Switch: [
     { name: 'checked', type: 'boolean', description: '开关状态，用于受控模式。' },

@@ -4,6 +4,11 @@ import { forwardRef, type HTMLAttributes, type KeyboardEvent } from 'react'
 import { cn } from '../../lib/utils'
 import { useControllableState } from '../../lib/use-controllable-state'
 
+export interface SliderMark {
+  value: number
+  label: string
+}
+
 export interface SliderProps
   extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
   /** Accessible name for the range input, shown as the on-screen label. */
@@ -16,6 +21,10 @@ export interface SliderProps
   onChange?: (value: number) => void
   /** Formats the readout and supplies `aria-valuetext`. */
   formatValue?: (value: number) => string
+  /** Disables the native range input and dims the whole control. */
+  disabled?: boolean
+  /** Decorative tick labels positioned along the track, from `min` to `max`. */
+  marks?: readonly SliderMark[]
 }
 
 function decimalsOf(n: number): number {
@@ -34,6 +43,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     step = 1,
     onChange,
     formatValue,
+    disabled = false,
+    marks,
     className,
     ...props
   },
@@ -50,12 +61,14 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const text = formatValue ? formatValue(value) : step < 1 ? value.toFixed(2) : String(value)
 
   const commit = (raw: number) => {
+    if (disabled) return
     const digits = Math.max(decimalsOf(step), decimalsOf(value), decimalsOf(min))
     const next = Number(Math.max(min, Math.min(max, raw)).toFixed(digits))
     if (next !== value) setValue(next)
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (disabled) return
     let next: number
     switch (event.key) {
       case 'ArrowLeft':
@@ -86,7 +99,11 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   }
 
   return (
-    <div ref={ref} className={cn('flex flex-col gap-2 w-full', className)} {...props}>
+    <div
+      ref={ref}
+      className={cn('flex flex-col gap-2 w-full', disabled && 'opacity-50', className)}
+      {...props}
+    >
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-[var(--mt-text-secondary)]">{label}</span>
         <span className="font-mono text-[12px] text-[var(--mt-text-primary)] bg-[var(--mt-bg-subtle)] border border-[var(--mt-border-subtle)] rounded-md px-1.5 py-0.5">
@@ -106,11 +123,12 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
           max={max}
           step={step}
           value={value}
+          disabled={disabled}
           aria-label={label}
           aria-valuetext={formatValue ? text : undefined}
           onChange={(event) => commit(parseFloat(event.target.value))}
           onKeyDown={onKeyDown}
-          className="peer absolute inset-0 w-full opacity-0 cursor-pointer"
+          className="peer absolute inset-0 w-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
         />
         <div
           aria-hidden="true"
@@ -118,6 +136,27 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
           style={{ left: `${percent}%` }}
         />
       </div>
+      {marks && marks.length > 0 && (
+        <div aria-hidden="true" className="relative h-4 w-full text-[10px] font-medium text-[var(--mt-text-tertiary)]">
+          {marks.map((mark, index) => {
+            const markPercent = span > 0 ? ((mark.value - min) / span) * 100 : 0
+            const align = index === 0 ? '' : index === marks.length - 1 ? '-translate-x-full' : '-translate-x-1/2'
+            return (
+              <span
+                key={mark.value}
+                style={{ left: `${markPercent}%` }}
+                className={cn(
+                  'absolute top-0 whitespace-nowrap transition-colors',
+                  align,
+                  !disabled && mark.value === value && 'text-[var(--mt-text-primary)]',
+                )}
+              >
+                {mark.label}
+              </span>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 })

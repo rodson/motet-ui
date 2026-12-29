@@ -99,6 +99,8 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'step', type: 'number', default: '1', description: 'Increment for the keyboard and the pointer.' },
     { name: 'onChange', type: '(value: number) => void', description: 'Called with the new value when it changes.' },
     { name: 'formatValue', type: '(value: number) => string', description: 'Formats the readout and supplies `aria-valuetext`.' },
+    { name: 'disabled', type: 'boolean', default: 'false', description: 'Disables the native range input, dims the control and blocks keyboard and pointer changes.' },
+    { name: 'marks', type: 'readonly SliderMark[]', description: 'Decorative tick labels rendered below the track, each `{ value, label }`, positioned by `((value - min) / (max - min)) * 100%` with the first flush left and the last flush right. The active mark is highlighted unless `disabled`; the labels carry `aria-hidden` because the readout and `aria-valuetext` already convey the value.' },
   ],
   Switch: [
     { name: 'checked', type: 'boolean', description: 'On state, for controlled use.' },
