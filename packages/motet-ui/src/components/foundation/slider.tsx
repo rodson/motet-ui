@@ -23,7 +23,7 @@ export interface SliderProps
   formatValue?: (value: number) => string
   /** Disables the native range input and dims the whole control. */
   disabled?: boolean
-  /** Decorative tick labels positioned along the track, from `min` to `max`. */
+  /** Decorative tick markers on the track and labels below it, from `min` to `max`. */
   marks?: readonly SliderMark[]
 }
 
@@ -121,7 +121,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
           <div aria-hidden="true" className="pointer-events-none absolute inset-0">
             {marks.map((mark) => {
               const markPercent = span > 0 ? ((mark.value - min) / span) * 100 : 0
-              const reached = mark.value <= value
+              const reached = !disabled && mark.value <= value
               return (
                 <span
                   key={mark.value}

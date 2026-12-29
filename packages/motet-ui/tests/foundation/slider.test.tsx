@@ -146,6 +146,20 @@ describe('Slider', () => {
     expect(ticks[0]!.parentElement).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('does not fill any stop marker when disabled', () => {
+    const marks = [
+      { value: 0, label: 'low' },
+      { value: 1, label: 'medium' },
+      { value: 2, label: 'high' },
+    ]
+    const { container } = render(<Slider label="T" min={0} max={2} defaultValue={2} disabled marks={marks} />)
+    const ticks = container.querySelectorAll('[data-mt-slider-tick]')
+    expect(ticks).toHaveLength(3)
+    for (const tick of ticks) {
+      expect(tick.className).not.toContain('bg-[var(--mt-accent-solid)]')
+    }
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<Slider label="Temperature" defaultValue={5} />)
     expect(await axe(container)).toHaveNoViolations()
