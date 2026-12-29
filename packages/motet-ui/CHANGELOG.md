@@ -1,5 +1,19 @@
 # motet-ui
 
+## 0.11.1
+
+### Patch Changes
+
+- [`1cad9de`](https://github.com/rodson/motet-ui/commit/1cad9deb8b04a4bd49356c8db9b078758968d19b) Thanks [@rodson](https://github.com/rodson)! - fix(foundation): keep Badge labels on a single line so a narrow wrapping table cell cannot split a status word
+
+- [`dca7f3b`](https://github.com/rodson/motet-ui/commit/dca7f3b1b587e4ae0ebcda9071dbadc3323f340a) Thanks [@rodson](https://github.com/rodson)! - feat(foundation): add `size="sm"` to Tabs for compact, dense tab rows
+
+- [`c94539b`](https://github.com/rodson/motet-ui/commit/c94539b6e0f7e0bc6436c286b258dc671d080e90) Thanks [@rodson](https://github.com/rodson)! - feat(console): add DataTable `layout="wrap"` so narrow containers can wrap cells instead of scrolling horizontally
+
+- [`0b3574f`](https://github.com/rodson/motet-ui/commit/0b3574f03489c3efa7bcbaff82c99c466c6f8d7b) Thanks [@rodson](https://github.com/rodson)! - feat(ai): add `menuFooter` to ModelSelector and `modelMenuFooter` to PromptComposer so hosts can place settings below the model list without crowding the composer row
+
+- [`d62118d`](https://github.com/rodson/motet-ui/commit/d62118de2430976fa2095a7b35cb2a29ba8d1c51) Thanks [@rodson](https://github.com/rodson)! - feat(foundation): add `disabled`, `marks` and per-stop markers to Slider, and export `SliderMark` so hosts can render fixed, labelled steps with a disabled state
+
 ## 0.11.0
 
 ### Minor Changes
