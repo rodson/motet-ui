@@ -26,7 +26,7 @@ export type { AvatarProps } from './components/foundation/avatar'
 export { Switch } from './components/foundation/switch'
 export type { SwitchProps, SwitchSize } from './components/foundation/switch'
 export { Slider } from './components/foundation/slider'
-export type { SliderProps } from './components/foundation/slider'
+export type { SliderMark, SliderProps } from './components/foundation/slider'
 export { SegmentedControl } from './components/foundation/segmented-control'
 export type {
   SegmentedControlProps,

@@ -117,6 +117,27 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
             style={{ width: `${percent}%` }}
           />
         </div>
+        {marks && marks.length > 0 && (
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {marks.map((mark) => {
+              const markPercent = span > 0 ? ((mark.value - min) / span) * 100 : 0
+              const reached = mark.value <= value
+              return (
+                <span
+                  key={mark.value}
+                  data-mt-slider-tick
+                  style={{ left: `${markPercent}%` }}
+                  className={cn(
+                    'absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border transition-colors',
+                    reached
+                      ? 'border-[var(--mt-bg-canvas)] bg-[var(--mt-accent-solid)]'
+                      : 'border-[var(--mt-border-default)] bg-[var(--mt-bg-subtle)]',
+                  )}
+                />
+              )
+            })}
+          </div>
+        )}
         <input
           type="range"
           min={min}

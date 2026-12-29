@@ -2,4 +2,4 @@
 "motet-ui": patch
 ---
 
-feat(foundation): add `disabled` and `marks` to Slider so hosts can render fixed, labelled steps and a disabled state
+feat(foundation): add `disabled`, `marks` and per-stop markers to Slider, and export `SliderMark` so hosts can render fixed, labelled steps with a disabled state
