@@ -2,6 +2,18 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
+## 0.11.1 — unreleased
+
+Release notes for 0.11.1; edit this paragraph and replace `unreleased` with the publish date before merging.
+
+### Fixed
+
+- fix(foundation): keep Badge labels on a single line so a narrow wrapping table cell cannot split a status word
+- feat(foundation): add `size="sm"` to Tabs for compact, dense tab rows
+- feat(console): add DataTable `layout="wrap"` so narrow containers can wrap cells instead of scrolling horizontally
+- feat(ai): add `menuFooter` to ModelSelector and `modelMenuFooter` to PromptComposer so hosts can place settings below the model list without crowding the composer row
+- feat(foundation): add `disabled`, `marks` and per-stop markers to Slider, and export `SliderMark` so hosts can render fixed, labelled steps with a disabled state
+
 ## 0.11.0 — unreleased
 
 Release notes for 0.11.0; edit this paragraph and replace `unreleased` with the publish date before merging.
