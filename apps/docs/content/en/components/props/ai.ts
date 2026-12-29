@@ -74,6 +74,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'align', type: "'left' | 'right'", default: "'left'", description: 'Which edge of the button the menu lines up with.' },
     { name: 'compact', type: 'boolean', default: 'false', description: 'A smaller button that leaves out the tag.' },
     { name: 'itemLayout', type: "'detailed' | 'name-only'", default: "'detailed'", description: 'Option rows: the full icon, description and tag, or just the model name and a check on the selected row. The name-only menu is narrower and scrolls when the list is long.' },
+    { name: 'menuFooter', type: 'ReactNode', description: 'Optional host controls rendered below the option list inside the open menu, separated by a subtle divider and outside the `role="listbox"` subtree. The library renders and positions the node only; it is not a focus trap, so Tab still closes the menu as usual. A `menuFooter` widens a `name-only` menu to 280px.' },
   ],
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` shows a shimmering label and keeps the block open; `done` shows the finished label and closes the block, unless the reader toggled it.' },
@@ -100,6 +101,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'onModesChange', type: '(next: ComposerModes) => void', description: 'Called with the whole modes object when a chip is toggled. Without it no chips render.' },
     { name: 'extraModes', type: 'ComposerModeChip[]', description: 'Host-owned mode chips rendered after the built-in Think and Search chips, each `{ id, label, active, disabled?, onToggle }`. Renders with or without `modes` / `onModesChange`. Clicking a non-disabled chip calls `onToggle(!active)` with the toggled value; a `disabled` chip is a native disabled button that reports nothing. Ids `think` and `web` are reserved: a chip with either id is ignored and logs a `console.warn`. `disabledModes` applies only to the built-in chips.' },
     { name: 'models', type: 'AIModelOption[]', description: 'With `onModelChange`, renders a `ModelSelector` from these options. The built-in picker is compact and shows names only. An empty list shows a disabled `noModelsLabel` button instead, and a non-empty list with no enabled option disables the trigger automatically. The host owns the list and which options are `disabled`.' },
+    { name: 'modelMenuFooter', type: 'ReactNode', description: 'Forwarded as `menuFooter` to the built-in `ModelSelector`, rendering host controls below the option list in the open model menu. Ignored when no picker renders.' },
     { name: 'model', type: 'string', description: 'Selected model id for the controlled picker.' },
     { name: 'onModelChange', type: '(id: string) => void', description: 'Called with the id of the chosen model. Without it no picker renders.' },
     { name: 'disabledModes', type: 'Partial<Record<keyof ComposerModes, boolean>>', description: 'Disables a mode chip by key and stops it from reporting a toggle.' },

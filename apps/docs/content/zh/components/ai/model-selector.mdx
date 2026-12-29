@@ -33,7 +33,7 @@ const models: AIModelOption[] = [
 
 ## 变体 [#variants]
 
-`compact` 会使用更小、不带标签的按钮。`align="right"` 让菜单与按钮的右边缘对齐。第三个选择器使用自定义列表。`itemLayout="name-only"` 会去掉每行的图标、说明与标签，只留下名称和选中行的勾。最后一个选择器还把某个模型标为 `disabled`，因此计数显示为“3 available”。
+`compact` 会使用更小、不带标签的按钮。`align="right"` 让菜单与按钮的右边缘对齐。第三个选择器使用自定义列表。`itemLayout="name-only"` 会去掉每行的图标、说明与标签，只留下名称和选中行的勾。最后一个选择器还把某个模型标为 `disabled`，因此计数显示为“3 available”。传入 `menuFooter` 可在选项列表下方渲染宿主自有控件（例如按模型生效的设置），以分隔线隔开，位于 `role="listbox"` 子树之外。
 
 <Preview title="compact、align、name-only 与自定义列表">
   <ModelSelectorVariants />
@@ -60,4 +60,4 @@ const models: AIModelOption[] = [
 
 ## 备注 [#notes]
 
-菜单通过 portal 渲染到 `document.body`，并采用按钮最近的 `.motet` 祖先元素的主题，因此不会被 `overflow: hidden` 裁剪。默认 `detailed` 布局宽 316px，`itemLayout="name-only"` 时为 240px。非受控模式下，状态从 `defaultValue` 开始，没有则从第一个可选模型开始。`value` 若匹配不到任何模型，则显示第一个可选模型。
+菜单通过 portal 渲染到 `document.body`，并采用按钮最近的 `.motet` 祖先元素的主题，因此不会被 `overflow: hidden` 裁剪。默认 `detailed` 布局宽 316px，`itemLayout="name-only"` 时为 240px（同时提供 `menuFooter` 时为 280px）。非受控模式下，状态从 `defaultValue` 开始，没有则从第一个可选模型开始。`value` 若匹配不到任何模型，则显示第一个可选模型。

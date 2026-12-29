@@ -104,7 +104,7 @@ const models: AIModelOption[] = [
 - 输入区是原生 `<textarea>`，无障碍名称固定为 "Message"；`placeholder` 只是提示，不作为名称。
 - Enter 提交，Shift+Enter 换行。输入法组合期间、`isStreaming` 为 true、文字为空或 `canSubmit` 为 false 时，Enter 不生效。
 - 模式标签是带可见文字的原生按钮，用 `aria-pressed` 表达状态。`disabledModes` 里的键对应按钮带原生 `disabled`，会退出 tab 顺序且不上报任何切换。`extraModes` 的额外 chip 复用同一按钮与 `aria-pressed`；`disabled` 的 chip 带原生 `disabled` 属性。id 与 `think` 或 `web` 冲突的额外 chip 不渲染。
-- 内置 `ModelSelector` 是带 `aria-haspopup="listbox"` 与 `aria-expanded` 的按钮；菜单通过 portal 渲染到 `document.body`，取最近的 `.motet` 祖先主题。键盘操作与「N available」计数来自该组件。
+- 内置 `ModelSelector` 是带 `aria-haspopup="listbox"` 与 `aria-expanded` 的按钮；菜单通过 portal 渲染到 `document.body`，取最近的 `.motet` 祖先主题。键盘操作与「N available」计数来自该组件。`modelMenuFooter` 会透传给选择器的 `menuFooter` 插槽，让宿主控件放在模型列表下方，而不挤占输入行。
 - `models` 为空数组时改为渲染带 `noModelsLabel` 的禁用按钮，未配置的宿主不会看到一个空菜单。
 - 只有图标的按钮带 `aria-label`："Send message"、"Stop generating"，以及启用附件时的 "Attach files"。文字为空或 `canSubmit` 为 false 时 Send 带 `disabled`，退出 tab 顺序。
 - 启用附件时，文件输入框在视觉上隐藏，带 `aria-hidden` 且不在 tab 顺序中，由回形针按钮打开。缩略图用文件名作 `alt`，外层是标签为 "Preview" 加文件名的按钮；大图预览是带焦点陷阱的 `aria-modal` 对话框；每个 chip 显示文件名（截断时完整名在 `title` 中）；传入 `onRemoveAttachment` 时还会带一个移除按钮，其标签为 "Remove" 加文件名。类型图标带 `aria-hidden`，体积与媒体类型文字不渲染。

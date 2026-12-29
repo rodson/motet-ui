@@ -56,6 +56,8 @@ export interface PromptComposerProps
   toolbar?: ReactNode
   /** With `onModelChange`, renders a `ModelSelector` from these options. */
   models?: AIModelOption[]
+  /** Optional host controls rendered below the picker's option list. */
+  modelMenuFooter?: ReactNode
   model?: string
   onModelChange?: (id: string) => void
   disabledModes?: Partial<Record<keyof ComposerModes, boolean>>
@@ -94,6 +96,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
       extraModes,
       toolbar,
       models,
+      modelMenuFooter,
       model,
       onModelChange,
       disabledModes,
@@ -246,6 +249,7 @@ export const PromptComposer = forwardRef<HTMLDivElement, PromptComposerProps>(
                     models={models}
                     value={model}
                     onChange={onModelChange}
+                    menuFooter={modelMenuFooter}
                   />
                 )}
               </div>

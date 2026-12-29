@@ -29,7 +29,7 @@ const models: AIModelOption[] = [
 <ModelSelector models={models} value={model} onChange={setModel} />
 ```
 
-`icon` is one of `reasoning`, `fast`, `flagship` and `compute`; anything else shows the flagship icon. The menu lists `description`, `tag`, `contextWindow` and `latency` when present. An option with `disabled` stays in the list but cannot be chosen.
+`icon` is one of `reasoning`, `fast`, `flagship` and `compute`; anything else shows the flagship icon. The menu lists `description`, `tag`, `contextWindow` and `latency` when present. An option with `disabled` stays in the list but cannot be chosen. Pass `menuFooter` to render host-owned controls below the option list — for example a per-model setting — separated by a divider and outside the `role="listbox"` subtree.
 
 ## Variants [#variants]
 
@@ -60,4 +60,4 @@ const models: AIModelOption[] = [
 
 ## Notes [#notes]
 
-The menu is portalled to `document.body` and takes the theme of the nearest `.motet` ancestor of the button, so it is not clipped by `overflow: hidden`. It is 316px wide in the default `detailed` layout and 240px with `itemLayout="name-only"`. In uncontrolled mode the state starts at `defaultValue`, or at the first enabled model. A `value` that matches no model shows the first enabled one.
+The menu is portalled to `document.body` and takes the theme of the nearest `.motet` ancestor of the button, so it is not clipped by `overflow: hidden`. It is 316px wide in the default `detailed` layout and 240px with `itemLayout="name-only"` (280px when `menuFooter` is also given). In uncontrolled mode the state starts at `defaultValue`, or at the first enabled model. A `value` that matches no model shows the first enabled one.

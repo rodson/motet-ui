@@ -10,6 +10,7 @@ import {
   useState,
   type ButtonHTMLAttributes,
   type KeyboardEvent,
+  type ReactNode,
 } from 'react'
 import { cn } from '../../lib/utils'
 import { scrollOptionIntoView } from '../../lib/scroll-into-view'
@@ -99,6 +100,8 @@ export interface ModelSelectorProps
   compact?: boolean
   /** Option rows: full details (default) or just the model name. */
   itemLayout?: 'detailed' | 'name-only'
+  /** Optional host controls rendered below the option list, outside the listbox. */
+  menuFooter?: ReactNode
 }
 
 export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
@@ -111,6 +114,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
       align = 'left',
       compact = false,
       itemLayout = 'detailed',
+      menuFooter,
       className,
       disabled = false,
       onKeyDown,
@@ -294,7 +298,9 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
               style={{ ...floatingStyles, zIndex, boxShadow: 'var(--mt-shadow-popover)' }}
               className={cn(
                 'rounded-2xl border border-[var(--mt-border-default)] bg-[var(--mt-bg-surface)] p-1.5 motet-animate-fade-in',
-                itemLayout === 'name-only' ? 'w-[240px]' : 'w-[316px]',
+                itemLayout === 'name-only'
+                  ? menuFooter ? 'w-[280px]' : 'w-[240px]'
+                  : 'w-[316px]',
               )}
             >
               <div className="px-2.5 py-1.5 flex items-center justify-between">
@@ -398,6 +404,11 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
                   )
                 })}
               </div>
+              {menuFooter && (
+                <div className="mt-1.5 border-t border-[var(--mt-border-subtle)] px-1 pt-2.5 pb-1">
+                  {menuFooter}
+                </div>
+              )}
             </div>
           </MotetPortal>
         )}

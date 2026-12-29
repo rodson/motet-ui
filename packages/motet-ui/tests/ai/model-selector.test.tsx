@@ -344,6 +344,75 @@ describe('ModelSelector', () => {
     expect(screen.queryByRole('listbox')).toBeNull()
   })
 
+  it('renders menuFooter outside the listbox only while open', async () => {
+    const user = userEvent.setup()
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        menuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Adjust effort' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    const list = await screen.findByRole('listbox')
+    const footerButton = screen.getByRole('button', { name: 'Adjust effort' })
+    expect(footerButton).toBeVisible()
+    expect(list.contains(footerButton)).toBe(false)
+  })
+
+  it('keeps the menu open and selection unchanged when a menuFooter control is clicked', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        onChange={onChange}
+        menuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    await screen.findByRole('listbox')
+    await user.click(screen.getByRole('button', { name: 'Adjust effort' }))
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /Alpha/ })).toHaveAttribute('aria-selected', 'true')
+  })
+
+  it('renders a multi-button menuFooter without adding listbox options', async () => {
+    const user = userEvent.setup()
+    const levels = ['low', 'medium', 'high', 'xhigh', 'max']
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        itemLayout="name-only"
+        menuFooter={levels.map((level) => <button key={level} type="button">{level}</button>)}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    await screen.findByRole('listbox')
+    expect(screen.getAllByRole('option')).toHaveLength(models.length)
+    for (const level of levels) {
+      expect(screen.getByRole('button', { name: level })).toBeInTheDocument()
+    }
+  })
+
+  it('has no a11y violations with menuFooter open', async () => {
+    const user = userEvent.setup()
+    const { baseElement } = render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        menuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    await screen.findByRole('listbox')
+    expect(await axe(baseElement, { rules: { region: { enabled: false } } })).toHaveNoViolations()
+  })
+
   it('has no a11y violations with disabled options', async () => {
     const user = userEvent.setup()
     const gated: AIModelOption[] = [models[0]!, { ...models[1]!, disabled: true }, models[2]!]

@@ -667,6 +667,26 @@ describe('PromptComposer', () => {
     expect(await axe(container)).toHaveNoViolations()
   })
 
+  it('forwards modelMenuFooter to the built-in picker only when the picker renders', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(
+      <Harness
+        models={[{ id: 'a', name: 'Alpha' }]}
+        model="a"
+        onModelChange={() => {}}
+        modelMenuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: 'Adjust effort' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /Alpha/ }))
+    await screen.findByRole('listbox')
+    expect(screen.getByRole('button', { name: 'Adjust effort' })).toBeInTheDocument()
+    unmount()
+
+    render(<Harness modelMenuFooter={<button type="button">Adjust effort</button>} />)
+    expect(screen.queryByRole('button', { name: 'Adjust effort' })).toBeNull()
+  })
+
   it('has no a11y violations', async () => {
     const { container } = render(<Harness value="hello" modes={modes} />)
     expect(await axe(container)).toHaveNoViolations()
