@@ -73,7 +73,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'align', type: "'left' | 'right'", default: "'left'", description: '菜单与按钮的哪一侧边缘对齐。' },
     { name: 'compact', type: 'boolean', default: 'false', description: '更小的按钮，不显示标签。' },
     { name: 'itemLayout', type: "'detailed' | 'name-only'", default: "'detailed'", description: '选项行的布局：完整显示图标、说明与标签，或只显示模型名称并在选中行加勾。仅名称的菜单更窄，列表较长时可滚动。' },
-    { name: 'menuFooter', type: 'ReactNode', description: '可选的宿主控件，渲染在打开菜单的选项列表下方，以细分隔线隔开，位于 `role="listbox"` 子树之外。库只负责渲染和定位，菜单不是焦点陷阱，Tab 仍按原样关闭菜单。提供 `menuFooter` 时 `name-only` 菜单加宽到 280px。' },
+    { name: 'menuFooter', type: 'ReactNode', description: '可选的宿主控件，渲染在打开菜单的选项列表下方，以细分隔线隔开，位于 `role="listbox"` 子树之外。库只负责渲染和定位，菜单不是焦点陷阱；但当 `menuFooter` 内有可聚焦控件时，在列表上按 Tab 会进入 footer，Shift+Tab 返回列表，在最后一个控件上按 Tab 关闭菜单。提供 `menuFooter` 时 `name-only` 菜单加宽到 280px。' },
   ],
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` 显示闪动的标签并保持展开；`done` 显示完成后的标签并收起过程块，读者手动切换过则保持原样。' },

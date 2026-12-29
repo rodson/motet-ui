@@ -89,6 +89,9 @@ function ModelIcon({ kind }: { kind: AIModelOption['icon'] }) {
   }
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 export interface ModelSelectorProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'value' | 'defaultValue' | 'onChange'> {
   models?: AIModelOption[]
@@ -140,6 +143,7 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
     const [activeIndex, setActiveIndex] = useState(0)
     const triggerRef = useRef<HTMLButtonElement | null>(null)
     const menuRef = useRef<HTMLDivElement>(null)
+    const footerRef = useRef<HTMLDivElement>(null)
     const uid = useId()
     const listId = `${uid}-list`
     const labelId = `${uid}-label`
@@ -216,6 +220,9 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
       }
     }
 
+    const footerFocusables = () =>
+      footerRef.current ? Array.from(footerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)) : []
+
     const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
       if (pickerDisabled) return
       switch (event.key) {
@@ -240,10 +247,30 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
           event.preventDefault()
           choose(activeIndex)
           break
-        case 'Tab':
-          // Hand focus back to the button and let Tab move on from there.
-          closeMenu()
+        case 'Tab': {
+          const firstFooter = !event.shiftKey ? footerFocusables()[0] : undefined
+          if (firstFooter) {
+            event.preventDefault()
+            firstFooter.focus()
+          } else {
+            // Hand focus back to the button and let Tab move on from there.
+            closeMenu()
+          }
           break
+        }
+      }
+    }
+
+    const handleFooterKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+      if (event.key !== 'Tab') return
+      const focusables = footerFocusables()
+      const current = focusables.indexOf(document.activeElement as HTMLElement)
+      if (event.shiftKey && current <= 0) {
+        event.preventDefault()
+        menuRef.current?.querySelector<HTMLElement>('[role="listbox"]')?.focus()
+      } else if (!event.shiftKey && current === focusables.length - 1) {
+        event.preventDefault()
+        closeMenu()
       }
     }
 
@@ -405,7 +432,11 @@ export const ModelSelector = forwardRef<HTMLButtonElement, ModelSelectorProps>(
                 })}
               </div>
               {menuFooter && (
-                <div className="mt-1.5 border-t border-[var(--mt-border-subtle)] px-1 pt-2.5 pb-1">
+                <div
+                  ref={footerRef}
+                  onKeyDown={handleFooterKeyDown}
+                  className="mt-1.5 border-t border-[var(--mt-border-subtle)] px-1 pt-2.5 pb-1"
+                >
                   {menuFooter}
                 </div>
               )}

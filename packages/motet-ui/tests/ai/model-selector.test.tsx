@@ -399,6 +399,72 @@ describe('ModelSelector', () => {
     }
   })
 
+  it('lets Tab move from the listbox into menuFooter and Shift+Tab back', async () => {
+    const user = userEvent.setup()
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        menuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    await user.click(trigger)
+    const list = await screen.findByRole('listbox')
+    await waitFor(() => expect(list).toHaveFocus())
+
+    await user.tab()
+    const footerButton = screen.getByRole('button', { name: 'Adjust effort' })
+    expect(footerButton).toHaveFocus()
+    expect(list).toBeInTheDocument()
+
+    await user.tab({ shift: true })
+    expect(list).toHaveFocus()
+  })
+
+  it('closes the menu when Tab leaves the last menuFooter control', async () => {
+    const user = userEvent.setup()
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        menuFooter={[
+          <button key="a" type="button">First</button>,
+          <button key="b" type="button">Last</button>,
+        ]}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    await user.click(trigger)
+    await screen.findByRole('listbox')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'First' })).toHaveFocus()
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Last' })).toHaveFocus()
+    await user.tab()
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
+  it('closes on Escape from menuFooter', async () => {
+    const user = userEvent.setup()
+    render(
+      <ModelSelector
+        models={models}
+        defaultValue="a"
+        menuFooter={<button type="button">Adjust effort</button>}
+      />,
+    )
+    const trigger = screen.getByRole('button', { name: /Alpha/ })
+    await user.click(trigger)
+    await screen.findByRole('listbox')
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Adjust effort' })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(trigger).toHaveFocus()
+  })
+
   it('has no a11y violations with menuFooter open', async () => {
     const user = userEvent.setup()
     const { baseElement } = render(

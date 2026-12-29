@@ -74,7 +74,7 @@ export const PROPS: Record<string, PropDoc[]> = {
     { name: 'align', type: "'left' | 'right'", default: "'left'", description: 'Which edge of the button the menu lines up with.' },
     { name: 'compact', type: 'boolean', default: 'false', description: 'A smaller button that leaves out the tag.' },
     { name: 'itemLayout', type: "'detailed' | 'name-only'", default: "'detailed'", description: 'Option rows: the full icon, description and tag, or just the model name and a check on the selected row. The name-only menu is narrower and scrolls when the list is long.' },
-    { name: 'menuFooter', type: 'ReactNode', description: 'Optional host controls rendered below the option list inside the open menu, separated by a subtle divider and outside the `role="listbox"` subtree. The library renders and positions the node only; it is not a focus trap, so Tab still closes the menu as usual. A `menuFooter` widens a `name-only` menu to 280px.' },
+    { name: 'menuFooter', type: 'ReactNode', description: 'Optional host controls rendered below the option list inside the open menu, separated by a subtle divider and outside the `role="listbox"` subtree. The library renders and positions the node only; it is not a focus trap, but Tab from the listbox moves into the focusable controls inside the footer when there are any, Shift+Tab returns to the listbox, and Tab past the last control closes the menu. A `menuFooter` widens a `name-only` menu to 280px.' },
   ],
   ProcessTimeline: [
     { name: 'status', type: "'running' | 'done'", required: true, description: '`running` shows a shimmering label and keeps the block open; `done` shows the finished label and closes the block, unless the reader toggled it.' },
