@@ -1,0 +1,90 @@
+---
+title: 搭一条完整的聊天回合
+description: 把 useChat 接到 ChatMessage，加上粘性滚动、审批卡片和可重试的错误状态。
+---
+
+从装好包到一轮带审批步骤的流式回合，走一遍完整路径。请求、消息列表与决策都留在你的应用里，Motet 只渲染传入的属性。样式表还没配好，先看[快速开始](../getting-started.mdx)。
+
+## 要做出什么 [#goal]
+
+一个可滚动的消息列表、输入框、流式到达的 Markdown 回答、带批准/拒绝卡片的 `waiting` 工具步骤，以及带重试的错误状态。[AI SDK 示例](https://github.com/rodson/motet-ui/tree/main/examples/ai-sdk-chat)是前两步的可运行版本（它用 `useStickyScroll` 接自己的滚动容器，而不是 `Conversation`）；映射规则的细节在 [AI SDK 指南](../ai-sdk.mdx)。
+
+## 1. 安装并接入运行时 [#install]
+
+```sh
+pnpm add motet-ui
+pnpm add ai@7.1.5 @ai-sdk/react@4.0.201
+```
+
+```tsx
+import 'motet-ui/styles.css' // 在全局 CSS 旁引入一次
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, Conversation, MotetProvider, PromptComposer } from 'motet-ui'
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const { messages, sendMessage, status, stop, error } = useChat()
+const busy = status === 'submitted' || status === 'streaming'
+```
+
+`toMotetParts` 位于可选的适配入口；`ai` 由宿主安装，核心入口不会导入它。只需要聊天组时，从 `motet-ui/ai` 导入即可。
+
+## 2. 画出这一轮 [#render]
+
+```tsx
+<MotetProvider theme="obsidian">
+  <Conversation aria-label="消息列表" deps={[messages]} stickThreshold={48}>
+    {messages.map((message) => (
+      <ChatMessage
+        key={message.id}
+        id={message.id}
+        role={message.role === 'user' ? 'user' : 'assistant'}
+        parts={toMotetParts(message)}
+        streaming={busy && message.role === 'assistant' && message.id === messages.at(-1)?.id}
+        error={error && message.id === messages.at(-1)?.id ? { message: error.message, onRetry: retry } : undefined}
+      />
+    ))}
+  </Conversation>
+  <PromptComposer
+    value={input}
+    onChange={setInput}
+    onSubmit={() => void sendMessage({ text: input })}
+    onStop={() => void stop()}
+    isStreaming={busy}
+  />
+</MotetProvider>
+```
+
+`input`、`setInput` 与 `retry` 是宿主自己的状态和回调，不是 Motet 的属性。`onSubmit` 不接收参数：输入框是受控的，只报告「发送」发生了。`Conversation` 是 `role="log"` 容器，`deps` 指明哪些值代表新内容；读者滚离底部时跟随会暂停。`streaming` 只加一个光标，并暂时收起消息操作和来源，助手文本仍按 Markdown（GFM）渲染；想换渲染器用 `renderText` 接管两种角色。属性见 [ChatMessage](../components/ai/chat-message.mdx) 与 [Conversation](../components/ai/conversation.mdx)。
+
+## 3. 回应等待中的步骤 [#approval]
+
+`status` 为 `waiting` 的步骤，是一次由宿主掌控的决策请求。从 `ChatMessage` 的 `renderStepDetail` 返回卡片：
+
+```tsx
+import { ToolApproval, type ProcessStep } from 'motet-ui/ai'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title="运行命令"
+      description={step.label}
+      args={{ command: step.meta ?? '' }}
+      status={decisions[step.id] ?? 'pending'}
+      onApprove={() => answer(step.id, true)}
+      onDeny={() => answer(step.id, false)}
+    />
+  ) : undefined
+```
+
+回调本身不会改变 `status`：由你的应用把决定写回自己的状态，下一次渲染时传入 `approved` 或 `denied`。`args` 是有长度上限的纯文本，不会被解析。见 [ToolApproval](../components/ai/tool-approval.mdx) 与[审批 recipe](../ai-sdk.mdx#approval)。
+
+## 4. 补齐边角 [#finish]
+
+- **重试**：`ChatMessage` 的 `error` 状态可带 `onRetry`，重试逻辑放回你自己的 `sendMessage` 路径。
+- **复制与反馈**：`onRegenerate`、`onEdit`、`feedback` / `onFeedback`、`branch` 全部由宿主掌控；不传就不显示操作栏。
+- **代码块**：围栏代码交给 `CodeBlock`，它自带轻量分词器，另有 `highlight` 插槽接 Shiki 或 Prism。
+- **文案**：`MotetProvider.labels` 覆盖子树内简短的内置文案和 `aria-label`，优先级是组件自身的覆盖属性 > provider labels > 英文默认值。
+
+## 接下来 [#next]
+
+[可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)不需要 API key 或服务端就能展示七种片段。运行时不是 AI SDK 时，照[映射运行时事件](./custom-runtime.mdx)自己写 mapper，不要去找另一个适配包。

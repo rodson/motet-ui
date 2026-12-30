@@ -2,23 +2,23 @@
 
 # Motet
 
-### One agent turn, seven kinds of parts.
+### The agent turn, and the console around it.
 
-React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+React components for an agent product's two front ends — the chat and the console — drawn from one set of typed parts. No chat runtime; scoped CSS; an optional AI SDK adapter entry.
 
-A `ChatMessage` draws one turn from typed parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources`. `process` parts nest `agent` steps under `children` and use `waiting` as a step status; steering sent while a turn runs arrives as an `interjection` part. Motet renders what you give it: no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and no AI SDK dependency in the core — connecting `useChat` uses the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/).
+**Two front ends, one voice.** An AI product ends up with a chat surface and, later, a developer console for keys, usage, request logs and traces — usually from different kits. Motet gives both halves one package, one set of `--mt-*` tokens and one set of keyboard rules. `ChatMessage` draws one turn; `RequestLog`, `TraceTimeline` and `Playground` draw the console beside it.
 
-**Bring your own runtime.** Streaming, persistence and agent state stay in your app; Motet draws the turn and the console around them.
+**A turn is a contract, not a string.** `ChatMessage` takes parts of seven kinds — `text`, `process`, `plan`, `artifact`, `interjection`, `file` and `sources` — with nested `agent` steps under `children`, `waiting` as a step status and mid-turn steering as an `interjection`. Any runtime can emit those parts: the [optional `motet-ui/ai-sdk` adapter](https://rodson.github.io/motet-ui/en/docs/ai-sdk/) maps `useChat` messages with `toMotetParts`, and the [agent runtimes guide](https://rodson.github.io/motet-ui/en/docs/agent-runtimes/) is the event → part contract for a mapper of your own.
 
-**The chat and the console, in one voice.** Both halves share one set of `--mt-*` tokens, one type scale and one set of keyboard rules. Every rule lives inside `.motet`, with a defined override order.
+**Bring your own runtime.** Streaming, persistence and agent state stay in your app. Motet makes no library-initiated network requests (a host-supplied `favicon` on a sources part is the only browser-loaded image) and the core has no AI SDK dependency. Every rule lives inside `.motet`, with a defined override order.
 
 [![npm version](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[Live docs & demo](https://rodson.github.io/motet-ui/en/) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [Changelog](./CHANGELOG.md)
+[Live docs & demo](https://rodson.github.io/motet-ui/en/) · [Watch the demo](https://rodson.github.io/motet-ui/en/#demo) · [Getting started](https://rodson.github.io/motet-ui/en/docs/getting-started/) · [Why Motet](https://rodson.github.io/motet-ui/en/docs/why-motet/) · [Starter app](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [Changelog](./CHANGELOG.md)
 
-![The Motet docs home page in the Obsidian theme: the headline “One agent turn, seven kinds of parts.”, the install command, and the top of a live demo with a plan list](./docs/assets/hero.png)
+![The Motet docs home page in the Obsidian theme: the headline “The agent turn, and the console around it.”, the install command, and the top of a live demo with a plan list](./docs/assets/hero.png)
 
 **See a whole agent turn in nine seconds:** a question is typed, a plan lands, steps and a nested agent step stream in, an approval step settles, an artifact diff appears, and the answer streams in as Markdown with a code block: every piece a Motet component. The loop then moves to the console side — RequestLog's status filter, TraceTimeline's chart and table views, and Playground's status and Run controls, captured from their exported docs pages.
 

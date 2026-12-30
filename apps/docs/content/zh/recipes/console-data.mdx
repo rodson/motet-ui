@@ -1,0 +1,88 @@
+---
+title: 把控制台接到真实数据
+description: 用宿主状态喂给 RequestLog、TraceTimeline 与 Playground，再调整令牌和文案。
+---
+
+AI 产品的控制台那一半，是由只做展示的组件绘制宿主自有数据。本篇把三个视图接到这些数据上，并按[主题规则](../theming.mdx)做定制，同时不破坏样式表的覆盖顺序。
+
+## 要做出什么 [#goal]
+
+带状态筛选的请求日志、表格视图能列出全部 span 的链路图、Run / Reset 回调归宿主的 playground，以及一轮令牌与文案调整，让聊天界面和控制台读起来像同一个产品。这里没有任何组件会请求、轮询或持久化数据。
+
+## 1. 喂请求日志 [#entries]
+
+```tsx
+import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+
+const entries: RequestLogEntry[] = rowsFromYourApi() // { id, timestamp, method, path?, status, latencyMs, tokens?, detail? }
+const [filter, setFilter] = useState<RequestLogFilter>('all')
+
+<RequestLog
+  entries={entries}
+  statusFilter={filter}
+  onStatusFilterChange={setFilter}
+  labels={{ detailLabel: '请求体' }}
+/>
+```
+
+`status` 取 `success`、`warning`、`error` 或 `running`。筛选行在内存中处理 `entries`；`statusFilter` 让你可以把值放进 URL 或自己的状态。选中一行会以有长度上限的纯文本显示 `detail`（2000 字符，最多画 50 行），绝不解析 HTML；`renderDetail(entry, clippedText)` 可以用你自己的主体替换那个 `<pre>`。见 [RequestLog](../components/console/request-log.mdx)。
+
+## 2. 喂链路数据 [#spans]
+
+```tsx
+import { TraceTimeline, type TraceSpan } from 'motet-ui/console'
+
+const spans: TraceSpan[] = spansFromYourTracer() // { id, label, startMs, durationMs, status?, meta? }
+const [view, setView] = useState<'chart' | 'table'>('chart')
+
+<TraceTimeline spans={spans} durationMs={1000} view={view} onViewChange={setView} />
+```
+
+`durationMs` 是**最小**窗口：`total = Math.max(provided, derivedTotal)`，所以不会裁掉任何 span。图表最多画 50 行，而**表格视图会渲染全部 span**，把标签、起点、时长、状态和 meta 以文本列出——tooltip 从来不是读取数值的唯一途径。条形用单一中性填充、共享一条轴；状态是图标加可见文字，不只靠颜色。见 [TraceTimeline](../components/console/trace-timeline.mdx)。
+
+## 3. 自己掌控 playground 动作 [#playground]
+
+```tsx
+import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+
+const [status, setStatus] = useState<PlaygroundStatus>('idle')
+
+<Playground
+  title="提示词试验台"
+  status={status}
+  controls={<PromptComposer value={prompt} onChange={setPrompt} onSubmit={run} />}
+  output={output}
+  onRun={() => { setStatus('running'); run() }}
+  onReset={() => { setStatus('idle'); setOutput(undefined) }}
+/>
+```
+
+`controls` 和 `output` 是插槽：请求、接口、状态全都归你。组件只画外壳、状态 chip 和 Run / Reset 按钮。见 [Playground](../components/console/playground.mdx)。
+
+## 4. 调整令牌与文案 [#theme]
+
+在**不放进任何 `@layer`** 的 CSS 里覆盖 `.motet` 上的令牌，这样才会胜过库的声明：
+
+```css title="app/globals.css"
+@import 'motet-ui/styles.css';
+
+.motet {
+  --mt-accent-solid: #5b5bd6;
+  --mt-accent-solid-hover: #4c4cc4;
+  --mt-accent-solid-fg: #ffffff;
+}
+```
+
+再用 `MotetLabels` 的键为整棵子树设置简短文案与无障碍名称：
+
+```tsx
+<MotetProvider theme="obsidian" labels={{ waiting: '等待决策', retry: '重试' }}>
+  {/* 聊天界面与控制台放在一起 */}
+</MotetProvider>
+```
+
+所谓优先级（组件自身的覆盖属性 > `MotetProvider.labels` > 英文默认值）针对的是 `MotetLabels` 的键。控制台组件各有自己的文案映射：第 1 步里的 `detailLabel` 属于 `RequestLog` 的 `labels` 属性，不会从 provider 读取。配色刻意保持黑白：令牌虽可覆盖，但组件是按接近黑、接近白的表面绘制的。不要把覆盖写进 `@layer base`，不要把 `motet` 类名放到 `<html>` 或 `<body>`，也不要改内部类名。registry 方式下主题跟随应用的 `.dark` 类名而不是 `data-mt-theme`，两套开关互斥。见[主题中的禁忌](../theming.mdx#dont)。
+
+## 接下来 [#next]
+
+[可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter)用本地常量展示这些视图，[控制台区块](../blocks/console.mdx)给出由它们拼出的整页。聊天那一半见[搭一条完整的聊天回合](./full-chat.mdx)。

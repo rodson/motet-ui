@@ -2,23 +2,23 @@
 
 # Motet
 
-### 一次 agent 回合，七种片段。
+### 一轮 agent 回合，和它旁边的控制台。
 
-面向 AI 对话界面与开发者控制台的 React 组件。一个包，样式限定在 `.motet` 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。
+面向 AI agent 产品两个前端的 React 组件：聊天界面与开发者控制台，都由同一组带类型的片段绘制。不带聊天运行时，样式限定在 `.motet` 内；另提供可选的 AI SDK 适配入口。
 
-`ChatMessage` 用七种带类型的片段画出一轮消息：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`。`process` 片段通过 `children` 嵌套 `agent` 步骤，并以 `waiting` 表示等待中的步骤状态；回合进行中发出的引导消息以 `interjection` 片段呈现。Motet 只渲染你传入的数据：库自身不发网络请求（`sources` 片段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；接 `useChat` 可用[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/)。
+**两个前端，同一种声音。** AI 产品最终会有用户对话的聊天界面，以及后来才补上的开发者控制台——密钥、用量、请求日志与链路追踪。它们通常由不同组件库拼成，读起来像两个产品。Motet 让两半共用同一个包、同一组 `--mt-*` 令牌和同一套键盘规则：`ChatMessage` 画一轮回合，`RequestLog`、`TraceTimeline` 与 `Playground` 画旁边的控制台。
 
-**运行时由你自带。** 流式输出、持久化和 agent 状态都留在你的应用里；Motet 只把这一轮回合和外围控制台画出来。
+**一轮回合是契约，不是字符串。** `ChatMessage` 接收七种片段：`text`、`process`、`plan`、`artifact`、`interjection`、`file` 和 `sources`；`children` 里可嵌套 `agent` 步骤，`waiting` 是一种步骤状态，回合进行中的干预消息是 `interjection`。任何运行时都可以输出这组片段：[可选的 `motet-ui/ai-sdk` 适配入口](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/) 用 `toMotetParts` 映射 `useChat` 消息，[接入 agent 运行时](https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/) 给出宿主自写 mapper 的事件→片段契约。
 
-**对话界面与控制台，用同一种声音说话。** 两半来自同一个包，共用一组 `--mt-*` 令牌、同一套字号层级和键盘规则。所有规则都限定在 `.motet` 内，覆盖顺序有明确定义。
+**运行时由你自带。** 流式输出、持久化和 agent 状态都留在你的应用里。库自身不发网络请求（`sources` 片段里宿主提供的 favicon 是唯一由浏览器加载的图片），核心不依赖任何 AI SDK；所有规则都限定在 `.motet` 内，覆盖顺序有明确定义。
 
 [![npm 版本](https://img.shields.io/npm/v/motet-ui)](https://www.npmjs.com/package/motet-ui)
 [![CI](https://github.com/rodson/motet-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/rodson/motet-ui/actions/workflows/ci.yml)
 [![许可证](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
-[在线文档与演示](https://rodson.github.io/motet-ui/zh/) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [更新日志](./CHANGELOG.md)
+[在线文档与演示](https://rodson.github.io/motet-ui/zh/) · [看演示](https://rodson.github.io/motet-ui/zh/#demo) · [快速开始](https://rodson.github.io/motet-ui/zh/docs/getting-started/) · [为什么用 Motet](https://rodson.github.io/motet-ui/zh/docs/why-motet/) · [可运行的示例](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) · [更新日志](./CHANGELOG.md)
 
-![Obsidian 主题下的 Motet 文档首页：标题“One agent turn, seven kinds of parts.”、安装命令，以及带计划列表的实时演示上半部分](./docs/assets/hero.png)
+![Obsidian 主题下的 Motet 文档首页：标题“The agent turn, and the console around it.”、安装命令，以及带计划列表的实时演示上半部分](./docs/assets/hero.png)
 
 **九秒钟看完一轮 agent 回合**：问题被输入，计划落地，步骤与嵌套的 agent 步骤依次流入，等待审批的步骤随后结算，产物 diff 出现，最后回答以 Markdown 流式到达并带出代码块——每一块都是一个 Motet 组件。循环随后切到控制台一侧：RequestLog 的状态筛选、TraceTimeline 的图表与表格视图，以及 Playground 的状态与 Run 控件，画面取自它们已导出的文档页面。
 

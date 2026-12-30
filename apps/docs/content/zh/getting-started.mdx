@@ -209,7 +209,7 @@ import { DataTable } from 'motet-ui/console'
 
 Motet 目前是 `0.x`。在 1.0 之前，次版本可能改动或删除公开属性与导出；升级前先看[更新日志](https://rodson.github.io/motet-ui/zh/docs/changelog/)，并在 [SECURITY.md](https://github.com/rodson/motet-ui/blob/main/SECURITY.md) 里确认受支持的版本行。破坏性改动列在 `CHANGELOG.md` 的 "Removed" 一节。如果你的应用无法承受 API 变化，就锁定精确版本。
 
-npm 路线更新包时要加 `--latest`：普通安装写入的是 `^0.8.1`，这个范围到不了下一个 0.x 次版本，而 `pnpm update` 只会留在范围内。
+npm 路线更新包时要加 `--latest`：普通安装写入的是锁定在某个 0.x 次版本上的 caret 范围，到不了下一个次版本，而 `pnpm update` 只会留在范围内。
 
 ```bash
 pnpm update motet-ui --latest

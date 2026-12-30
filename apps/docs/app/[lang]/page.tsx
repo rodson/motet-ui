@@ -69,8 +69,40 @@ export default async function HomePage({ params }: { params: Promise<{ lang: str
         </div>
       </section>
 
-      <section aria-labelledby="demo-heading" className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
+      <section id="demo" aria-labelledby="demo-heading" className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-6">
         <ChatDemo lang={lang} headingId="demo-heading" script={getDemoScript(lang)} />
+      </section>
+
+      <section
+        aria-labelledby="why-heading"
+        className="border-t border-fd-border bg-fd-background"
+      >
+        <div className="mx-auto w-full max-w-6xl px-6 py-20">
+          <div className="mb-10 max-w-2xl">
+            <h2
+              id="why-heading"
+              className="text-2xl font-semibold tracking-tight text-fd-foreground sm:text-[1.75rem]"
+            >
+              {copy.why.heading}
+            </h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-fd-muted-foreground">{copy.why.sub}</p>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-3">
+            {copy.why.items.map((item) => (
+              <li key={item.title} className="rounded-xl border border-fd-border bg-fd-card/40 p-5">
+                <h3 className="text-[15px] font-medium text-fd-foreground">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-fd-muted-foreground">{item.text}</p>
+              </li>
+            ))}
+          </ul>
+          <Link
+            href={`/${lang}/docs/why-motet/`}
+            className="mt-8 inline-flex items-center gap-2 text-sm font-medium text-fd-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+          >
+            {copy.why.link}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
       </section>
 
       <section

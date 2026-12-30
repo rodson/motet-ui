@@ -1,6 +1,6 @@
 # motet-ui
 
-React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+React components for an agent product's two front ends — the chat and the console — drawn from one set of typed parts. No chat runtime; scoped CSS; an optional AI SDK adapter entry.
 
 ```sh
 pnpm add motet-ui

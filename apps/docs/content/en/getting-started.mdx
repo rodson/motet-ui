@@ -209,7 +209,7 @@ import { DataTable } from 'motet-ui/console'
 
 Motet is on `0.x`. Until 1.0, a minor release may change or remove public props and exports; read the [changelog](https://rodson.github.io/motet-ui/en/docs/changelog/) before bumping, and check [SECURITY.md](https://github.com/rodson/motet-ui/blob/main/SECURITY.md) for the supported version lines. Breaking changes are listed under "Removed" in `CHANGELOG.md`. Pin an exact version if your app cannot take an API change.
 
-On the npm route, update the package with `--latest`: a normal install writes `^0.8.1`, whose range does not reach the next 0.x minor, and `pnpm update` stays inside that range.
+On the npm route, update the package with `--latest`: a normal install writes a caret range pinned to one 0.x minor, which does not reach the next minor, and `pnpm update` stays inside that range.
 
 ```bash
 pnpm update motet-ui --latest

@@ -2,6 +2,12 @@
 
 Images for the READMEs. Nothing here ships in the npm package or the docs site.
 
+## Launch drafts
+
+`docs/launch/` holds unpublished technical launch posts (en + zh-CN), one about the scoped-style pipeline and one about the event → part contract. Both attach `demo.gif`; the style post also uses `hero.png`. Neither draft publishes numbers that are not verifiable from the repo.
+
+`hero.png` shows the home headline, so recapture it and `apps/docs/public/og.png` whenever `apps/docs/lib/home-copy.ts` changes the title; the og:image:alt strings in `apps/docs/public/index.html` and `apps/docs/app/[lang]/layout.tsx` must match.
+
 ## hero.png
 
 The README hero: the docs home page (`/en/`) in Obsidian, 2880×1800 (a 1440×900 viewport at device scale factor 2). It shows the nav, the headline, the install box and the top of the live demo.

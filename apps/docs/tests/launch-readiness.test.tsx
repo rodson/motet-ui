@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { FrameworkProvider } from 'fumadocs-core/framework'
@@ -18,8 +18,8 @@ const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8')
 const version: string = JSON.parse(read('packages/motet-ui/package.json')).version
 const minor = version.split('.').slice(0, 2).join('.')
 const DESCRIPTION =
-  'React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.'
-const DESCRIPTION_ZH = '面向 AI 对话界面与开发者控制台的 React 组件。一个包，样式限定在 .motet 内，不带聊天运行时；另提供可选的 AI SDK 适配入口。'
+  "React components for an agent product's two front ends — the chat and the console — drawn from one set of typed parts. No chat runtime; scoped CSS; an optional AI SDK adapter entry."
+const DESCRIPTION_ZH = '面向 AI agent 产品两个前端的 React 组件：聊天界面与开发者控制台，都由同一组带类型的片段绘制。不带聊天运行时，样式限定在 .motet 内；另提供可选的 AI SDK 适配入口。'
 const STARTER_URL = 'https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter'
 const EN_HOME = 'https://rodson.github.io/motet-ui/en/'
 const ZH_HOME = 'https://rodson.github.io/motet-ui/zh/'
@@ -53,6 +53,11 @@ describe('release metadata stays in sync', () => {
     expect(read('apps/docs/public/index.html')).toContain(title)
     expect(read('apps/docs/app/[lang]/layout.tsx')).toContain(title)
   })
+
+  it('the home headline names both front ends, in both locales', () => {
+    expect(getHomeCopy('en').title).toMatch(/console/i)
+    expect(getHomeCopy('zh').title).toMatch(/控制台/)
+  })
 })
 
 describe('one description, no dependency-count ambiguity', () => {
@@ -68,6 +73,12 @@ describe('one description, no dependency-count ambiguity', () => {
     expect(read(file).replace(/`/g, '')).toContain(DESCRIPTION_ZH)
   })
 
+  it('the agent-facing entrypoints lead with the two front ends', () => {
+    for (const file of ['AGENTS.md', 'skills/motet/SKILL.md']) {
+      expect(read(file), `${file} does not name the two front ends`).toMatch(/two front ends/i)
+    }
+  })
+
   it('no public-facing file still claims a single dependency', () => {
     const files = [
       'README.md',
@@ -81,6 +92,82 @@ describe('one description, no dependency-count ambiguity', () => {
     for (const file of files) {
       expect(read(file), `${file} still says "one dependency"`).not.toMatch(/One dependency|one dependency|一个依赖/i)
     }
+  })
+})
+
+describe('positioning content', () => {
+  const headingIds = (file: string) => [...read(file).matchAll(/\[#([\w-]+)\]/g)].map((m) => m[1])
+
+  it.each(['en', 'zh'])('%s why-motet covers capabilities, questions and next steps', (lang) => {
+    const ids = headingIds(`apps/docs/content/${lang}/why-motet.mdx`)
+    for (const id of ['capabilities', 'faq', 'whats-next']) {
+      expect(ids, `${lang}/why-motet.mdx is missing [#${id}]`).toContain(id)
+    }
+  })
+
+  it('why-motet keeps the same heading id sequence in both locales', () => {
+    expect(headingIds('apps/docs/content/en/why-motet.mdx')).toEqual(
+      headingIds('apps/docs/content/zh/why-motet.mdx'),
+    )
+  })
+
+  it.each(['en', 'zh'])('%s upgrading prose stays version-free', (lang) => {
+    expect(read(`apps/docs/content/${lang}/getting-started.mdx`)).not.toMatch(/\^0\.\d+\.\d+/)
+  })
+
+  it('English component prose carries no Chinese strings', () => {
+    expect(read('apps/docs/content/en/components/ai/process-timeline.mdx')).not.toMatch(/\p{Script=Han}/u)
+  })
+
+  it('Chinese component prose carries no English copy strings', () => {
+    expect(read('apps/docs/content/zh/components/console/modal.mdx')).not.toContain('The secret is shown once')
+  })
+
+  it.each(['en', 'zh'])('%s home copy explains why in its own language', (lang) => {
+    const copy = getHomeCopy(lang) as unknown as { why?: { heading: string; items: unknown[] } }
+    expect(copy.why?.items, `${lang} home has no why section`).toHaveLength(3)
+    expect(copy.why?.heading).toMatch(lang === 'zh' ? /\p{Script=Han}/u : /^[\x00-\x7F]+$/u)
+  })
+})
+
+describe('launch and recipe accuracy', () => {
+  const launch = (file: string) => read('docs/launch', file)
+  const recipes = (lang: string, file: string) => read('apps/docs/content', lang, 'recipes', file)
+
+  it('launch drafts link only to drafts that exist', () => {
+    const dir = join(ROOT, 'docs/launch')
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.md'))) {
+      for (const [, target] of launch(file).matchAll(/\]\(\.\/([\w.-]+\.md)\)/g)) {
+        expect(existsSync(join(dir, target)), `${file} links a missing ${target}`).toBe(true)
+      }
+    }
+  })
+
+  it('launch drafts quote no token count that can go stale', () => {
+    for (const file of ['2026-12-30-scoped-styles.en.md', '2026-12-30-scoped-styles.zh-CN.md']) {
+      expect(launch(file), `${file} claims ~50 tokens`).not.toMatch(/[~约]\s*50/)
+    }
+  })
+
+  it.each(['en', 'zh'])('%s console recipe keeps component labels on the component', (lang) => {
+    const page = recipes(lang, 'console-data.mdx')
+    expect(page).toContain('labels={{ detailLabel:')
+    const provider = page.split('\n').find((line) => line.includes('<MotetProvider'))
+    expect(provider, `${lang} has no MotetProvider example`).toBeTruthy()
+    expect(provider).toContain('waiting')
+    expect(provider).not.toContain('detailLabel')
+  })
+
+  it.each(['en', 'zh'])('%s chat recipe claims only what the example runs', (lang) => {
+    const page = recipes(lang, 'full-chat.mdx')
+    expect(page).toMatch(lang === 'zh' ? /前两步/ : /first two steps/)
+    expect(page).not.toMatch(/first three steps|前三步/)
+    expect(page).toContain('ai@7.1.5')
+    expect(page).toContain('@ai-sdk/react@4.0.201')
+  })
+
+  it.each(['en', 'zh'])('%s runtime recipe separates the default order from preserveOrder', (lang) => {
+    expect(recipes(lang, 'custom-runtime.mdx')).toMatch(/preserveOrder/)
   })
 })
 

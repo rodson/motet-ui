@@ -34,6 +34,20 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 - **两种安装方式渲染出的 DOM 相同。** 想完全拥有源码就复制，想一个样式表搞定、无需构建配置就装包。
 - **可服务端渲染，键盘可用。** 渲染时不访问 `window`，每个模块都带 `'use client'`；列表支持方向键，对话框带焦点陷阱，焦点环清晰可见。
 
+## 能力边界一览 [#capabilities]
+
+用表格看边界更清楚：哪些由 Motet 绘制，哪些由宿主提供。
+
+| 能力 | Motet 提供 | 你的应用提供 |
+| --- | --- | --- |
+| 一轮 agent 回合 | 带七种片段的 `ChatMessage`、`ProcessTimeline`、`ToolApproval`、`Conversation` | 事件、消息列表与决策 |
+| 运行时事件 → 片段 | AI SDK UI 消息用 [`toMotetParts`](./ai-sdk.mdx#mapper)；其他运行时用[映射契约](./agent-runtimes.mdx#contract) | 运行时、传输层，以及必要时自写的 mapper |
+| 流式输出、持久化、agent 状态 | — | 你的聊天运行时（例如 `useChat`）与存储 |
+| 聊天旁边的控制台 | `RequestLog`、`TraceTimeline`、`Playground`、`DataTable`、`MetricCard`、`UsageQuotaBar` | 真实的条目、span、行与回调 |
+| 样式与主题 | 限定在 `.motet` 内的样式表、Obsidian / Paper、`--mt-*` 覆盖 | 全局 CSS；registry 方式还需要 Tailwind CSS v4 |
+| Markdown、代码与高亮 | 默认 GFM、`CodeBlock` 分词器、`highlight` / `renderText` 插槽 | 内置语言集合不够时的高亮器 |
+| 键盘、ARIA、服务端渲染 | role、标签、方向键、焦点陷阱、每个模块的 `'use client'` | 承载回调与 render props 的客户端组件 |
+
 ## 与同类方案对比 [#comparison]
 
 每个方案覆盖 AI 应用的不同部分。下面各行按场景说明该用哪个。
@@ -53,6 +67,19 @@ description: Motet 解决什么问题、它的边界与取舍，以及什么时�
 - 品牌需要彩色。配色刻意保持黑白，令牌虽可覆盖，但组件是按接近黑、接近白的表面绘制的。
 - 你用的是 Tailwind v3、React 17 或非 React 框架。[两种安装方式都不支持 v3](./getting-started.mdx)，要求 React 18 或 19，组件仅支持 React。
 - 你想要尽可能全的基础组件集合。Motet 的基础组是为了服务 AI 组和控制台组而存在的，并不是通用的基础组件库。
+
+## 常见问题 [#faq]
+
+- **这是聊天框架吗？** 不是，它只是视图层：不负责请求、流式接收、持久化或 agent 状态。[边界](#boundaries)写清了它到哪为止。
+- **运行时必须是 AI SDK 吗？** 不必。[映射契约](./agent-runtimes.mdx#contract)就是接口：把你的事件折叠成七种片段，或者用可选的 [`motet-ui/ai-sdk`](./ai-sdk.mdx#mapper) 入口处理 `useChat` 消息。
+- **`0.x` 可以放心用吗？** 次版本可能改动或删除公开属性。升级前看[升级指南](./getting-started.mdx#upgrading)，用 `SECURITY.md` 确认受支持的版本行；无法承受 API 变化就锁定精确版本。破坏性改动列在[更新日志](./changelog.mdx)的 "Removed" 一节。
+- **需要 Tailwind 吗？** npm 方式不需要：一份样式表在纯 CSS 项目里就能用。registry 方式要求 Tailwind CSS v4；只要项目用了 Tailwind，两种方式都不支持 v3。
+- **发版前检查什么？** CI 依次跑类型检查、lint、测试、版本与工作流检查、打包测试、库构建、生成 registry、静态文档导出和两个示例。库测试还会把每个导出在服务端渲染一遍、对交互组件做 axe 断言，并检查核心入口不导入 `ai`。参见[贡献指南](./contributing.mdx)。
+- **能改外观吗？** 令牌可覆盖，`className` 优先，但配色刻意保持黑白，见[主题](./theming.mdx)；品牌需要彩色时，这大概是[不合适的选择](#when-not)。
+
+## 接下来做什么 [#whats-next]
+
+没有固定的发布日程：改动按 changeset 切成小批上线，下一批来自真实接入中遇到的问题——更多端到端 recipe、不安装也能打开的演示，以及把现有检查实际断言的结果公开出来。[更新日志](./changelog.mdx)记录已发布的内容，`good first issue` / `help wanted` 标签和[贡献指南](./contributing.mdx)是参与入口。如果试用时卡住，仓库的 issue 表单会询问版本、安装方式和第一个阻塞点。
 
 ## 先跑起来 [#try]
 

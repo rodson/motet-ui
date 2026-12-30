@@ -1,0 +1,91 @@
+---
+title: 映射运行时的事件
+description: 用宿主自有的 reducer 把任意 agent 运行时的事件折叠成 ChatMessage 的片段。
+---
+
+除了 AI SDK，其他运行时没有适配包，核心入口也不该有适配器。接口就是片段模型本身：由你的应用把自己的事件流归约成七种 `ChatMessagePart`，Motet 负责绘制。本篇是[映射契约](../agent-runtimes.mdx#contract)的端到端版本。
+
+## 要做出什么 [#goal]
+
+一个宿主自有的 reducer：消费运行时事件，随步骤到达逐步长出 `process` 片段，容纳嵌套的 `agent` 步骤、等待审批的 `waiting` 步骤，最后由 `ChatMessage` 渲染结果。这一页不安装任何运行时包；事件名来自你的运行时，输出形状来自 Motet。
+
+## 1. 先把契约定下来 [#contract]
+
+| 你的事件 | 产出的片段 |
+| --- | --- |
+| 文本增量 | 追加到本轮唯一的 `text` 片段 |
+| 推理或工具开始 | 一个带 `kind`、`badge`、`meta`、`status: 'running'` 的 `process` 步骤 |
+| 工具结果 | 按 `id` 找到该步骤，设置 `status`，填入 `detail` 或 `sections` |
+| 子 agent 事件 | 一个 `kind: 'agent'` 步骤，子步骤放在 `children` |
+| 计划 / 产物 / 文件 / 引用 | `plan`、`artifact`、`file` 或 `sources` 片段 |
+| 用户中途发言 | `interjection` 片段，`state` 为 `queued` 或 `delivered` |
+| 审批请求 | 步骤的 `status: 'waiting'` |
+
+每轮只保留一个 `process` 片段和一个 `sources` 片段；[`toMotetParts`](../ai-sdk.mdx#mapper) 默认使用的固定顺序是 `file → plan → artifact → interjection → process → text → sources`；开启 `preserveOrder: true` 时，组合出的块保留在 `message.parts` 中的位置，文本片段保留自己的位置。`process` 内的步骤是 `ProcessStep`，嵌套层数受 `motet-ui/ai` 导出的 `MAX_STEP_DEPTH` 限制。
+
+## 2. 把事件归约成片段 [#reducer]
+
+```tsx
+import type { ChatMessagePart, ProcessStep } from 'motet-ui/ai'
+
+type TurnState = { parts: ChatMessagePart[]; steps: Map<string, ProcessStep> }
+
+function reduceEvent(state: TurnState, event: YourEvent): TurnState {
+  if (event.type === 'text-delta') {
+    return appendText(state, event.text)
+  }
+  if (event.type === 'tool-start') {
+    const step: ProcessStep = {
+      id: event.id,
+      kind: event.kind, // 'command' | 'edit' | 'read' | 'search' | 'toolCall' | 'skill'
+      badge: event.name,
+      meta: event.argumentPreview,
+      status: 'running',
+    }
+    return upsertStep(state, step)
+  }
+  if (event.type === 'tool-result') {
+    return upsertStep(state, {
+      ...state.steps.get(event.id)!,
+      status: event.ok ? 'done' : 'error',
+      detail: event.output,
+    })
+  }
+  if (event.type === 'approval-request') {
+    return upsertStep(state, { ...state.steps.get(event.id)!, status: 'waiting' })
+  }
+  return state
+}
+```
+
+`appendText` 和 `upsertStep` 由你实现：`upsertStep` 要保持步骤顺序稳定、按 `id` 替换，并按顺序从 `steps` 重建唯一的 `process` 片段。子 agent 事件只是把它的子步骤放进 `kind: 'agent'` 步骤的 `children`；时间线把递归限制在四层，自引用的子步骤不会把调用栈撑爆。[接入 agent 运行时](../agent-runtimes.mdx#custom-mapper)有更完整的 reducer，包括 `plan`、`artifact`、`sources` 和 `interjection` 的处理。
+
+## 3. 画步骤主体 [#bodies]
+
+`ProcessStep.sections` 画带标签的文本块，`detail` 是有长度上限的纯文本，`copy` 提供行尾复制操作。想画 diff 或终端输出，就从 `ChatMessage` 的 `renderStepDetail` 返回自己的主体：
+
+```tsx
+const renderStepDetail = (step: ProcessStep) =>
+  step.kind === 'edit' ? <DiffView lines={step.detail ?? ''} /> : undefined
+```
+
+渲染器收到的是 `ProcessStep`；Motet 不会把 `detail` 当成标记解析，也不会发起任何请求。对 `waiting` 步骤可以像[搭一条完整的聊天回合](./full-chat.mdx#approval)那样返回 `ToolApproval`。
+
+## 4. 接起来 [#wire]
+
+```tsx
+<ChatMessage
+  id={turn.id}
+  role="assistant"
+  parts={turn.parts}
+  streaming={turn.running}
+  renderStepDetail={renderStepDetail}
+  processLabels={{ formatDone: ({ durationSeconds }) => `耗时 ${durationSeconds} 秒` }}
+/>
+```
+
+`streaming` 只是加光标、暂时收起操作与来源，传输层仍归你。可选的消息操作、编辑、反馈、分支与错误状态见 [ChatMessage 属性](../components/ai/chat-message.mdx)，步骤种类、内联片段与标签见 [ProcessTimeline](../components/ai/process-timeline.mdx)。
+
+## 接下来 [#next]
+
+运行时如果是 AI SDK 7，跳过 reducer 直接用[可选适配入口](../ai-sdk.mdx)。如果有事件塞不进上面这张表，该补的是文档 recipe，而不是加适配依赖——见[为什么用 Motet](../why-motet.mdx#boundaries)。

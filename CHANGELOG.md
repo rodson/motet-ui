@@ -2,9 +2,9 @@
 
 All notable changes to `motet-ui` are recorded here, newest first. Versions follow [semantic versioning](https://semver.org). The docs site renders this file as its Changelog page.
 
-## 0.11.0 — unreleased
+## 0.11.0 — 2026-12-28
 
-Release notes for 0.11.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+Ten more `MotetLabels` keys for visible copy and templated accessible names, plus reduced-motion guards on spinner class strings. Additive: English defaults, DOM and override priority are unchanged.
 
 ### Added
 
@@ -14,25 +14,25 @@ Release notes for 0.11.0; edit this paragraph and replace `unreleased` with the 
 
 - Add `motion-reduce:animate-none` to the six `animate-spin` / `animate-ping` class strings (Badge, Button, BrandGlyph, PlanList, ProcessTimeline). Tailwind compiles the guard into the `components.motet` layer for the npm route and into the host's utilities for registry copies, complementing the built-in keyframes guard from 0.10.1.
 
-## 0.10.1 — unreleased
+## 0.10.1 — 2026-12-28
 
-Release notes for 0.10.1; edit this paragraph and replace `unreleased` with the publish date before merging.
+Honour `prefers-reduced-motion: reduce` for the built-in shimmer, streaming cursor, voice bar and fade-in animations in both install routes. DOM, class names and default styles are unchanged.
 
 ### Fixed
 
 - Honour `prefers-reduced-motion: reduce` for the built-in shimmer, streaming cursor, voice bar and fade-in animations: they now render their static state with `animation: none`. The guard ships in both install routes (npm's `components.motet-base` layer and the registry `motet-theme` css), and the DOM, class names and default styles are unchanged.
 
-## 0.10.0 — unreleased
+## 0.10.0 — 2026-12-28
 
-Release notes for 0.10.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+Let the console tables take host-owned state without changing their defaults: `RequestLog` gets `renderDetail`, and `DataTable` gets controlled query and sort props.
 
 ### Added
 
 - Give the console tables host-owned state without changing their defaults.
 
-## 0.9.0 — unreleased
+## 0.9.0 — 2026-12-28
 
-Release notes for 0.9.0; edit this paragraph and replace `unreleased` with the publish date before merging.
+Add `preserveOrder` to `toMotetParts`, let `MotetProvider.labels` override aria-labels, guard console tables against host-supplied sizes and counts, and keep expanded step bodies in place during streaming.
 
 ### Added
 

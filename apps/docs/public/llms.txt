@@ -1,6 +1,6 @@
 # Motet
 
-> React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.
+> React components for an agent product's two front ends — the chat and the console — drawn from one set of typed parts. No chat runtime; scoped CSS; an optional AI SDK adapter entry.
 >
 > Motet makes no network requests (the sole exception is a browser-loaded `CitationSource.favicon` http(s) URL on a `sources` part), and there is no adapter in the core: the core entries carry no AI SDK / LLM dependency. `motet-ui/ai-sdk` is the optional adapter that ships `toMotetParts` and needs the host to install `ai` (optional peer).
 >
@@ -29,6 +29,9 @@ Motet is on `0.x`: until 1.0, a minor release may change or remove public props 
 - [AI SDK](https://rodson.github.io/motet-ui/en/docs/ai-sdk/): the optional `motet-ui/ai-sdk` adapter that maps AI SDK message parts to `ChatMessage`'s seven part kinds — text, process, plan, artifact, interjection, file and sources — with tool, skill and nested `agent` steps in one `ProcessTimeline`.
 - [Agent runtimes](https://rodson.github.io/motet-ui/en/docs/agent-runtimes/): the contract for folding events from any runtime into the seven part kinds, a host-owned mapper, named runtime entry points, file diff and terminal step bodies, and what stays outside the library.
 - [Theming](https://rodson.github.io/motet-ui/en/docs/theming/): Obsidian and Paper, the `--mt-*` tokens, and cascade-safe overrides.
+- [Build a full chat turn](https://rodson.github.io/motet-ui/en/docs/recipes/full-chat/): useChat + toMotetParts, sticky scrolling, an approval card and a retryable error state.
+- [Map your runtime's events](https://rodson.github.io/motet-ui/en/docs/recipes/custom-runtime/): a host-owned reducer from runtime events to the seven part kinds, with diff and terminal step bodies.
+- [Wire the console to real data](https://rodson.github.io/motet-ui/en/docs/recipes/console-data/): host-owned entries, spans, playground actions, then tokens and labels.
 
 ## 中文文档
 
@@ -39,6 +42,9 @@ Motet is on `0.x`: until 1.0, a minor release may change or remove public props 
 - [AI SDK](https://rodson.github.io/motet-ui/zh/docs/ai-sdk/): 通过可选的 `motet-ui/ai-sdk` 适配入口，把 AI SDK 消息 part 映射到 `ChatMessage` 的七种片段——文本、过程、计划、产物、插话、文件与来源，工具、技能与嵌套 `agent` 步骤收进一个 `ProcessTimeline`。
 - [接入 agent 运行时](https://rodson.github.io/motet-ui/zh/docs/agent-runtimes/): 把任意 runtime 事件折叠成七种分段的映射契约、宿主自写 mapper、具名运行时的事件入口、文件 diff 与终端输出的步骤主体，以及不进组件库的边界。
 - [主题](https://rodson.github.io/motet-ui/zh/docs/theming/): Obsidian 与 Paper、`--mt-*` 令牌与安全的覆盖方式。
+- [搭一条完整的聊天回合](https://rodson.github.io/motet-ui/zh/docs/recipes/full-chat/): useChat + toMotetParts、粘性滚动、审批卡片与可重试的错误状态。
+- [映射运行时的事件](https://rodson.github.io/motet-ui/zh/docs/recipes/custom-runtime/): 宿主自写的 reducer，把运行时事件归约成七种片段，含 diff 与终端输出步骤主体。
+- [把控制台接到真实数据](https://rodson.github.io/motet-ui/zh/docs/recipes/console-data/): 宿主自有的条目、span 与 playground 动作，再加令牌和文案。
 
 ## Optional
 

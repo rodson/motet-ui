@@ -381,7 +381,8 @@ describe('home page chat demo', () => {
     })
     // Both ledes state the same fact; the en one is not an imperative.
     expect(en.lede).not.toMatch(/^Draw\b/)
-    expect(en.lede).toContain('seven typed parts')
+    expect(en.lede).toContain('typed parts')
+    expect(en.lede).toContain('console')
     expect(zh.lede).toMatch(/[一-龥]/)
     expect(zh.lede).toContain('interjection')
   })

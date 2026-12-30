@@ -49,6 +49,7 @@ export interface HomeCopy {
     score: { phase: Exclude<DemoPhase, 'idle'>; components: string; text: string }[]
   }
   groups: { heading: string; sub: string; browse: string; items: ComponentGroup[] }
+  why: { heading: string; sub: string; link: string; items: { title: string; text: string }[] }
   footer: string
 }
 
@@ -61,10 +62,10 @@ const CONSOLE = namesIn('console')
 
 const en: HomeCopy = {
   eyebrow: 'MIT · React 18 and 19',
-  title: 'One agent turn, seven kinds of parts.',
-  lede: 'One turn is made of seven typed parts: text, process, plan, artifact, interjection, file and sources.',
+  title: 'The agent turn, and the console around it.',
+  lede: 'One turn is a list of typed parts: text, process, plan, artifact, interjection, file and sources. The chat surface and the developer console share one token set.',
   detail:
-    'The chat and the console, in one voice. One package, one token set, one set of keyboard rules. No chat runtime; an optional AI SDK adapter entry. CSS is scoped to .motet.',
+    'An AI product has two front ends. Motet draws both from one package, one set of --mt-* tokens and one set of keyboard rules. Bring your own runtime; motet-ui/ai-sdk is an optional adapter, and CSS is scoped to .motet.',
   getStarted: 'Get started',
   starter: 'Run the starter',
   github: 'GitHub',
@@ -134,14 +135,33 @@ const en: HomeCopy = {
       },
     ],
   },
+  why: {
+    heading: 'Why one kit for both front ends',
+    sub: 'The chat surface and the console are built from the same primitives, tokens and interaction rules.',
+    link: 'Read the scope and trade-offs',
+    items: [
+      {
+        title: 'The turn is a contract',
+        text: 'Seven typed parts are the interface between your runtime and the UI. Map your events once; Motet renders them.',
+      },
+      {
+        title: 'The console is part of the kit',
+        text: 'Request logs, trace timelines, quotas and tables sit beside the chat on the same token set, so both screens read as one product.',
+      },
+      {
+        title: 'You keep the runtime',
+        text: 'Streaming, persistence and agent state stay in your app. The optional ai-sdk entry maps useChat messages; CSS is scoped to .motet.',
+      },
+    ],
+  },
   footer: 'Released under the MIT License.',
 }
 
 const zh: HomeCopy = {
   eyebrow: 'MIT · React 18 / 19',
-  title: '一次 agent 回合，七种片段。',
-  lede: '一轮消息由七种带类型的片段拼成：text、process、plan、artifact、interjection、file 和 sources。',
-  detail: '对话界面与控制台，用同一种声音说话。一个包、一组令牌、一套键盘规则；不带聊天运行时，另提供可选的 AI SDK 适配入口，样式限定在 .motet 内。',
+  title: '一轮 agent 回合，和它旁边的控制台。',
+  lede: '一轮回合是一组带类型的片段：text、process、plan、artifact、interjection、file 和 sources。聊天界面与开发者控制台共用同一组令牌。',
+  detail: 'AI 产品有两个前端。Motet 用同一个包、同一组 --mt-* 令牌和同一套键盘规则把它们都画出来。运行时由你自带；motet-ui/ai-sdk 是可选适配入口，样式限定在 .motet 内。',
   getStarted: '开始使用',
   starter: '运行示例',
   github: 'GitHub',
@@ -206,6 +226,25 @@ const zh: HomeCopy = {
         title: '控制台',
         description: '用量、配额、数据表格与对话框：开发者每天打交道的后台。',
         components: CONSOLE,
+      },
+    ],
+  },
+  why: {
+    heading: '为什么两半要用同一套组件',
+    sub: '聊天界面与控制台出自同一组基础组件、令牌和交互规则。',
+    link: '读定位、边界与取舍',
+    items: [
+      {
+        title: '一轮回合是契约',
+        text: '七种带类型的片段是运行时与界面之间的接口：把事件映射一次，Motet 负责渲染。',
+      },
+      {
+        title: '控制台也在套件里',
+        text: '请求日志、链路时间线、配额与数据表格和聊天界面共用同一组令牌，两块屏幕读起来像同一个产品。',
+      },
+      {
+        title: '运行时仍归你',
+        text: '流式输出、持久化和 agent 状态留在你的应用里；可选的 ai-sdk 入口映射 useChat 消息，样式限定在 .motet 内。',
       },
     ],
   },

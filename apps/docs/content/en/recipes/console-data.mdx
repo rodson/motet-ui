@@ -1,0 +1,88 @@
+---
+title: Wire the console to real data
+description: Feed RequestLog, TraceTimeline and Playground from host-owned state, then tune tokens and labels.
+---
+
+The console half of an AI product is host-owned data drawn by presentation-only components. This recipe connects three views to that data and applies the [theming rules](../theming.mdx) without breaking the stylesheet's override order.
+
+## What you build [#goal]
+
+A status-filtered request log, a span chart whose table view lists every span, a playground whose Run / Reset callbacks belong to your app, and a token / label pass so both the chat and the console read as one product. No component here fetches, polls or persists anything.
+
+## 1. Feed the request log [#entries]
+
+```tsx
+import { RequestLog, type RequestLogEntry, type RequestLogFilter } from 'motet-ui/console'
+
+const entries: RequestLogEntry[] = rowsFromYourApi() // { id, timestamp, method, path?, status, latencyMs, tokens?, detail? }
+const [filter, setFilter] = useState<RequestLogFilter>('all')
+
+<RequestLog
+  entries={entries}
+  statusFilter={filter}
+  onStatusFilterChange={setFilter}
+  labels={{ detailLabel: 'Payload' }}
+/>
+```
+
+`status` is `success`, `warning`, `error` or `running`. The filter row works in memory over `entries`; `statusFilter` lets you keep the value in a URL or your own state. Selecting a row shows its `detail` as bounded plain text (2000 characters, 50 rows drawn) — never parsed HTML. `renderDetail(entry, clippedText)` replaces that `<pre>` with a body you own. See [RequestLog](../components/console/request-log.mdx).
+
+## 2. Feed the trace [#spans]
+
+```tsx
+import { TraceTimeline, type TraceSpan } from 'motet-ui/console'
+
+const spans: TraceSpan[] = spansFromYourTracer() // { id, label, startMs, durationMs, status?, meta? }
+const [view, setView] = useState<'chart' | 'table'>('chart')
+
+<TraceTimeline spans={spans} durationMs={1000} view={view} onViewChange={setView} />
+```
+
+`durationMs` is a **minimum** window: `total = Math.max(provided, derivedTotal)`, so no span is clipped. The chart draws at most 50 rows, and the **table view renders all spans** with label, start, duration, status and meta as text — the tooltip never gates a value. Bars use one neutral fill on a shared axis; status is an icon plus a visible word, not colour alone. See [TraceTimeline](../components/console/trace-timeline.mdx).
+
+## 3. Own the playground actions [#playground]
+
+```tsx
+import { Playground, type PlaygroundStatus } from 'motet-ui/console'
+
+const [status, setStatus] = useState<PlaygroundStatus>('idle')
+
+<Playground
+  title="Prompt playground"
+  status={status}
+  controls={<PromptComposer value={prompt} onChange={setPrompt} onSubmit={run} />}
+  output={output}
+  onRun={() => { setStatus('running'); run() }}
+  onReset={() => { setStatus('idle'); setOutput(undefined) }}
+/>
+```
+
+`controls` and `output` are slots: your request, your endpoint, your state. The component only draws the shell, a status chip and the Run / Reset buttons. See [Playground](../components/console/playground.mdx).
+
+## 4. Tune tokens and copy [#theme]
+
+Override tokens on `.motet` in CSS **outside any `@layer`**, so they beat the library's declarations:
+
+```css title="app/globals.css"
+@import 'motet-ui/styles.css';
+
+.motet {
+  --mt-accent-solid: #5b5bd6;
+  --mt-accent-solid-hover: #4c4cc4;
+  --mt-accent-solid-fg: #ffffff;
+}
+```
+
+Then set short copy and accessible names for the whole subtree with `MotetLabels` keys:
+
+```tsx
+<MotetProvider theme="obsidian" labels={{ waiting: 'Needs a decision', retry: 'Try again' }}>
+  {/* chat and console together */}
+</MotetProvider>
+```
+
+For that priority (per-component override prop > `MotetProvider.labels` > English default), the provider's `labels` accepts `MotetLabels` keys. Console components have their own label maps: `detailLabel` belongs to `RequestLog`'s `labels` prop, as in step 1, and is not read from the provider. The palette is deliberately monochrome: tokens are overridable, but components are drawn for near-black and near-white surfaces. Do not put overrides in `@layer base`, do not put `motet` on `<html>` or `<body>`, and do not restyle internal class names. On the registry route the theme follows your app's `.dark` class instead of `data-mt-theme`; the two switches are mutually exclusive. See [Theming](../theming.mdx#dont).
+
+## Where to go next [#next]
+
+The [starter](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) shows these views with local constants, and the [console block](../blocks/console.mdx) shows a whole page built from them. For the chat half, see [Build a full chat turn](./full-chat.mdx).

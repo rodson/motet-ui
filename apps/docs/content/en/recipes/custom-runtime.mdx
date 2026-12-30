@@ -1,0 +1,91 @@
+---
+title: Map your runtime's events
+description: Fold events from any agent runtime into ChatMessage parts with a reducer your app owns.
+---
+
+There is no adapter package for runtimes other than the AI SDK, and no adapter belongs in the core entries. The interface is the part model itself: your app reduces its own event stream into the seven `ChatMessagePart` kinds, and Motet draws them. This recipe is the end-to-end version of the [mapping contract](../agent-runtimes.mdx#contract).
+
+## What you build [#goal]
+
+A host-owned reducer that consumes runtime events, a `process` part that grows as steps arrive, a nested `agent` step, a `waiting` step for approval, and a `ChatMessage` that renders the result. Nothing in this page installs a runtime package; the event names are your runtime's, and the output shape is Motet's.
+
+## 1. Fix the contract [#contract]
+
+| Your event | Part to produce |
+| --- | --- |
+| Text delta | append to the turn's one `text` part |
+| Thought or tool start | one `process` step with `kind`, `badge`, `meta`, `status: 'running'` |
+| Tool result | find that step by `id`, set `status`, fill `detail` or `sections` |
+| Subagent event | one `kind: 'agent'` step with its steps in `children` |
+| Plan / artifact / file / citation | `plan`, `artifact`, `file` or `sources` part |
+| User speaks mid-turn | `interjection` part, `state: 'queued'` or `'delivered'` |
+| Approval request | `status: 'waiting'` on the step |
+
+Keep one `process` part and one `sources` part per turn; the default fixed order used by [`toMotetParts`](../ai-sdk.mdx#mapper) is `file → plan → artifact → interjection → process → text → sources`. With `preserveOrder: true` the assembled blocks keep their positions in `message.parts` and text parts keep their own positions. `process` steps are `ProcessStep`s; nested children are bounded by `MAX_STEP_DEPTH` from `motet-ui/ai`.
+
+## 2. Reduce events into parts [#reducer]
+
+```tsx
+import type { ChatMessagePart, ProcessStep } from 'motet-ui/ai'
+
+type TurnState = { parts: ChatMessagePart[]; steps: Map<string, ProcessStep> }
+
+function reduceEvent(state: TurnState, event: YourEvent): TurnState {
+  if (event.type === 'text-delta') {
+    return appendText(state, event.text)
+  }
+  if (event.type === 'tool-start') {
+    const step: ProcessStep = {
+      id: event.id,
+      kind: event.kind, // 'command' | 'edit' | 'read' | 'search' | 'toolCall' | 'skill'
+      badge: event.name,
+      meta: event.argumentPreview,
+      status: 'running',
+    }
+    return upsertStep(state, step)
+  }
+  if (event.type === 'tool-result') {
+    return upsertStep(state, {
+      ...state.steps.get(event.id)!,
+      status: event.ok ? 'done' : 'error',
+      detail: event.output,
+    })
+  }
+  if (event.type === 'approval-request') {
+    return upsertStep(state, { ...state.steps.get(event.id)!, status: 'waiting' })
+  }
+  return state
+}
+```
+
+`appendText` and `upsertStep` are yours. `upsertStep` should keep step order stable, replace by `id`, and rebuild the single `process` part from `steps` in order. A subagent event simply puts its child steps under a `kind: 'agent'` step's `children`; the timeline caps recursion at four levels so a self-referencing child cannot overflow the stack. The [agent runtimes guide](../agent-runtimes.mdx#custom-mapper) has a fuller reducer, including `plan`, `artifact`, `sources` and `interjection` handling.
+
+## 3. Draw step bodies [#bodies]
+
+`ProcessStep.sections` draws labelled text blocks, `detail` bounded plain text, and `copy` a clipboard action. For a diff or terminal transcript, return your own body from `ChatMessage`'s `renderStepDetail`:
+
+```tsx
+const renderStepDetail = (step: ProcessStep) =>
+  step.kind === 'edit' ? <DiffView lines={step.detail ?? ''} /> : undefined
+```
+
+Your renderer receives a `ProcessStep`; Motet never parses `detail` as markup and never fetches anything. `ToolApproval` can be returned for a `waiting` step as shown in [Build a full chat turn](./full-chat.mdx#approval).
+
+## 4. Wire it up [#wire]
+
+```tsx
+<ChatMessage
+  id={turn.id}
+  role="assistant"
+  parts={turn.parts}
+  streaming={turn.running}
+  renderStepDetail={renderStepDetail}
+  processLabels={{ formatDone: ({ durationSeconds }) => `Worked for ${durationSeconds}s` }}
+/>
+```
+
+`streaming` only adds a cursor and withholds actions and sources; the transport remains yours. Read the [ChatMessage props](../components/ai/chat-message.mdx) for the optional actions, editing, feedback, branches and error state, and [ProcessTimeline](../components/ai/process-timeline.mdx) for step kinds, segments and labels.
+
+## Where to go next [#next]
+
+If your runtime is AI SDK 7, skip the reducer and use the [optional adapter](../ai-sdk.mdx). If you have an event that does not fit the table above, that is a docs recipe to write, not a reason to add an adapter dependency — see [Why Motet](../why-motet.mdx#boundaries).

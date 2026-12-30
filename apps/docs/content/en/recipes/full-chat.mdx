@@ -1,0 +1,92 @@
+---
+title: Build a full chat turn
+description: Wire useChat to ChatMessage, add sticky scrolling, an approval card and a retryable error state.
+---
+
+An end-to-end path from an installed package to a streamed turn with an approval step. Every request, message list and decision stays in your app; Motet renders props. Start with [Getting started](../getting-started.mdx) if the stylesheet is not set up yet.
+
+## What you build [#goal]
+
+A page with a scrollable message list, a composer, a streamed Markdown answer, a `waiting` tool step that shows an approve / deny card, and an error state with retry. The [AI SDK example](https://github.com/rodson/motet-ui/tree/main/examples/ai-sdk-chat) is a runnable version of the first two steps (it uses `useStickyScroll` on its own scroll container rather than `Conversation`); [AI SDK](../ai-sdk.mdx) documents the mapper's rules in detail.
+
+## 1. Install and connect the runtime [#install]
+
+```sh
+pnpm add motet-ui
+pnpm add ai@7.1.5 @ai-sdk/react@4.0.201
+```
+
+```tsx
+import 'motet-ui/styles.css' // once, next to global CSS
+import { useChat } from '@ai-sdk/react'
+import { ChatMessage, Conversation, MotetProvider, PromptComposer } from 'motet-ui'
+import { toMotetParts } from 'motet-ui/ai-sdk'
+
+const { messages, sendMessage, status, stop, error } = useChat()
+const busy = status === 'submitted' || status === 'streaming'
+```
+
+`toMotetParts` lives in the optional adapter entry. The host installs `ai`; the core entries do not import it. Importing `motet-ui/ai` instead of the root is fine when you only need the chat group.
+
+## 2. Draw the turn [#render]
+
+```tsx
+<MotetProvider theme="obsidian">
+  <Conversation aria-label="Message list" deps={[messages]} stickThreshold={48}>
+    {messages.map((message) => (
+      <ChatMessage
+        key={message.id}
+        id={message.id}
+        role={message.role === 'user' ? 'user' : 'assistant'}
+        parts={toMotetParts(message)}
+        streaming={busy && message.role === 'assistant' && message.id === messages.at(-1)?.id}
+        error={error && message.id === messages.at(-1)?.id ? { message: error.message, onRetry: retry } : undefined}
+      />
+    ))}
+  </Conversation>
+  <PromptComposer
+    value={input}
+    onChange={setInput}
+    onSubmit={() => void sendMessage({ text: input })}
+    onStop={() => void stop()}
+    isStreaming={busy}
+  />
+</MotetProvider>
+```
+
+`input`, `setInput` and `retry` are host state and callbacks, not Motet props. `onSubmit` takes no arguments: the composer is controlled and reports that Send (or Enter) happened.
+
+`Conversation` is a `role="log"` container: `deps` says which values mean new content, and following pauses when the reader scrolls away from the bottom. `streaming` adds a cursor and withholds message actions and sources until the turn settles. Assistant text is Markdown with GFM; `renderText` takes over both roles when you need another renderer. See [ChatMessage](../components/ai/chat-message.mdx) and [Conversation](../components/ai/conversation.mdx) for the props.
+
+## 3. Answer a waiting step [#approval]
+
+A step whose `status` is `waiting` is a request for a host-owned decision. Return a card from `ChatMessage`'s `renderStepDetail`:
+
+```tsx
+import { ToolApproval, type ProcessStep } from 'motet-ui/ai'
+
+const renderStepDetail = (step: ProcessStep) =>
+  step.status === 'waiting' ? (
+    <ToolApproval
+      title="Run shell command"
+      description={step.label}
+      args={{ command: step.meta ?? '' }}
+      status={decisions[step.id] ?? 'pending'}
+      onApprove={() => answer(step.id, true)}
+      onDeny={() => answer(step.id, false)}
+    />
+  ) : undefined
+```
+
+The callbacks never change `status` by themselves: your app writes the decision back to its own state and passes `approved` or `denied` on the next render. `args` is bounded plain text, never parsed. See [ToolApproval](../components/ai/tool-approval.mdx) and the [approval recipe](../ai-sdk.mdx#approval).
+
+## 4. Finish the edges [#finish]
+
+- **Retry:** `ChatMessage`'s `error` state can carry a retry callback; keep the retry in your own `sendMessage` path.
+- **Copy and feedback:** `onRegenerate`, `onEdit`, `feedback` / `onFeedback` and `branch` are all host-owned; leaving them out hides the action bar.
+- **Code blocks:** fenced code goes to `CodeBlock`, which has a small built-in tokenizer and a `highlight` slot for Shiki or Prism.
+- **Labels:** `MotetProvider.labels` overrides short built-in copy and `aria-label`s for the subtree, with per-component override prop > provider labels > English default.
+
+## Where to go next [#next]
+
+The [starter](https://stackblitz.com/github/rodson/motet-ui/tree/main/examples/starter) shows all seven part kinds with no API key or server. For a runtime that is not the AI SDK, follow [Map your runtime's events](./custom-runtime.mdx) instead of looking for another adapter.

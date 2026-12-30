@@ -34,6 +34,20 @@ The claim is not "more components" or "better primitives". It is that both halve
 - **Both install routes render the same DOM.** Copy the source if you want to own it; install the package if you want one stylesheet and no build setup.
 - **Server-rendered and keyboard-ready.** No `window` access while rendering, every module is marked `'use client'`; arrow keys in lists, focus traps in dialogs, visible focus rings.
 
+## Capabilities at a glance [#capabilities]
+
+The boundary is easier to judge as a table: what Motet draws, and what the host supplies.
+
+| Capability | Motet | Your app |
+| --- | --- | --- |
+| One agent turn | `ChatMessage` with seven part kinds, `ProcessTimeline`, `ToolApproval`, `Conversation` | The events, the message list and the decisions |
+| Runtime events → parts | [`toMotetParts`](./ai-sdk.mdx#mapper) for AI SDK UI messages; the [mapping contract](./agent-runtimes.mdx#contract) for anything else | The runtime, its transport, and its own mapper if needed |
+| Streaming, persistence, agent state | — | Your chat runtime (for example `useChat`) and your storage |
+| The console around the chat | `RequestLog`, `TraceTimeline`, `Playground`, `DataTable`, `MetricCard`, `UsageQuotaBar` | Real entries, spans, rows and callbacks |
+| Styling and theming | `.motet`-scoped stylesheet, Obsidian / Paper, `--mt-*` overrides | Global CSS and, on the registry route, Tailwind CSS v4 |
+| Markdown, code, highlighting | GFM defaults, `CodeBlock` tokenizer, `highlight` / `renderText` slots | A highlighter when the built-in set is not enough |
+| Keyboard, ARIA, server rendering | Roles, labels, arrow keys, focus traps, `'use client'` on every module | Client components for callback and render props |
+
 ## Compared with other kits [#comparison]
 
 Each kit covers a different slice of an AI app. These lines say when to use which.
@@ -53,6 +67,19 @@ For where this scope stops, see [When Motet is the wrong choice](#when-not).
 - Your brand needs colour. The palette is deliberately monochrome, and tokens can be overridden but the components are drawn for near-black and near-white surfaces.
 - You are on Tailwind v3, React 17, or a non-React framework. v3 is [not supported by either route](./getting-started.mdx), React 18 or 19 is required, and the components are React only.
 - You want the broadest possible primitive set. Motet's foundation group exists to serve its AI and console groups; it is not a general-purpose primitive library.
+
+## Common questions [#faq]
+
+- **Is this a chat framework?** No. It is a view layer: no fetching, streaming, persistence or agent state. [Boundaries](#boundaries) spells out where it stops.
+- **Does my runtime have to be the AI SDK?** No. [The mapping contract](./agent-runtimes.mdx#contract) is the interface: fold your events into the seven part kinds yourself, or use the optional [`motet-ui/ai-sdk`](./ai-sdk.mdx#mapper) entry for `useChat` messages.
+- **Is `0.x` safe to adopt?** A minor may change or remove public props. Read the [upgrading guide](./getting-started.mdx#upgrading), check `SECURITY.md` for supported version lines, and pin an exact version if your app cannot take an API change. Breaking changes are listed under "Removed" in the [changelog](./changelog.mdx).
+- **Do I need Tailwind?** Not on the npm route: one stylesheet works in a plain CSS app. The registry route needs Tailwind CSS v4. If your app uses Tailwind at all, v3 is not supported by either route.
+- **What is verified before a release?** CI runs typecheck, lint, tests, version and workflow checks, packaging tests, the library build, the generated registry, the static docs export and both examples. The library suite also renders every export on the server, makes axe assertions on interactive components, and checks that the core entries never import `ai`. See [Contributing](./contributing.mdx).
+- **Can I change the look?** Tokens are overridable and `className` wins, but the palette is deliberately monochrome; see [Theming](./theming.mdx). For a coloured brand, this is probably [the wrong choice](#when-not).
+
+## What's next [#whats-next]
+
+There is no fixed release calendar: work ships as small, changeset-backed slices, and the next slices come from real integrations — more end-to-end recipes, a demo you can open without installing, and published measurements of what the checks already assert. The [changelog](./changelog.mdx) is the record of what shipped, and `good first issue` / `help wanted` labels plus the [contributing guide](./contributing.mdx) are where to join in. If you try a route and hit friction, the repository's issue forms ask for the version, the route and the first blocking point.
 
 ## Try it [#try]
 

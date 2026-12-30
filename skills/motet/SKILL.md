@@ -1,11 +1,11 @@
 ---
 name: motet
-description: Install and use Motet, the presentation-only React component library for AI chat surfaces and developer consoles. Use when adding chat messages, process steps, prompts, dashboards or console UI to a React/Next.js app, wiring AI SDK messages to Motet, or configuring the @motet shadcn registry namespace.
+description: Install and use Motet, the presentation-only React component library for an agent product's two front ends: the chat surface and the developer console. Use when adding chat messages, process steps, prompts, dashboards or console UI to a React/Next.js app, wiring AI SDK messages to Motet, or configuring the @motet shadcn registry namespace.
 ---
 
 # Use Motet in a React project
 
-Motet is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no adapter in the core entries (no AI SDK dependency for the default install), and no library-initiated network requests — the sole browser-loaded image is a host-supplied `CitationSource.favicon` http(s) URL on a `sources` part. `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
+Motet draws an agent product's two front ends — the chat and the console around it — from one set of typed parts. It is a monochrome React component library in three groups (foundation, AI, console), including `ChatMessage`, `Conversation`, `ToolApproval`, `PromptComposer`, `Checkbox`, `DropdownMenu`, `Skeleton`, `Avatar`, `DataTable`, `UsageQuotaBar`, `RequestLog`, `TraceTimeline` and `Playground`, sharing `--mt-*` tokens. It is a view layer: no chat runtime, no adapter in the core entries (no AI SDK dependency for the default install), and no library-initiated network requests — the sole browser-loaded image is a host-supplied `CitationSource.favicon` http(s) URL on a `sources` part. `motet-ui/ai-sdk` is an optional adapter entry that requires the host to install `ai`; see AI SDK messages below. You own fetching, streaming and message state. Requires React 18 or 19. `MotetProvider.labels` overrides short built-in copy and `aria-label`s for a subtree: per-component override prop > provider labels > English default.
 
 ## Route 1: npm (no Tailwind CSS needed)
 

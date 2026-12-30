@@ -554,3 +554,37 @@ describe('zh block frontmatter', () => {
     }
   })
 })
+
+describe('End-to-end recipes', () => {
+  const RECIPES = ['full-chat', 'custom-runtime', 'console-data'] as const
+
+  it.each(LANGS)('%s has the three recipe pages and lists them in the sidebar', (lang) => {
+    const pages = mdxPages(join(CONTENT, lang))
+    for (const recipe of RECIPES) {
+      expect(pages, `${lang} is missing recipes/${recipe}.mdx`).toContain(`recipes/${recipe}`)
+    }
+    const meta = readMeta(join(CONTENT, lang, 'recipes', 'meta.json'))
+    expect(meta?.pages, `${lang}/recipes/meta.json is missing`).toEqual([...RECIPES])
+    expect(readMeta(join(CONTENT, lang, 'meta.json'))?.pages).toContain('recipes')
+  })
+
+  it.each(RECIPES)('%s keeps the same heading id sequence in en and zh', (recipe) => {
+    const en = ids(join(CONTENT, 'en', 'recipes', `${recipe}.mdx`))
+    expect(en.length, `en/recipes/${recipe}.mdx has no heading ids`).toBeGreaterThan(0)
+    expect(ids(join(CONTENT, 'zh', 'recipes', `${recipe}.mdx`))).toEqual(en)
+  })
+
+  it.each(LANGS)('%s links every recipe from llms.txt', (lang) => {
+    const llms = readFileSync(join(import.meta.dirname, '../public/llms.txt'), 'utf8')
+    for (const recipe of RECIPES) {
+      expect(llms, `llms.txt is missing ${lang}/docs/recipes/${recipe}/`).toContain(
+        `https://rodson.github.io/motet-ui/${lang}/docs/recipes/${recipe}/`,
+      )
+    }
+  })
+
+  it.each(LANGS)('%s introduction links the recipes', (lang) => {
+    const intro = readFileSync(join(CONTENT, lang, 'index.mdx'), 'utf8')
+    expect(intro).toContain(`/${lang}/docs/recipes/full-chat/`)
+  })
+})

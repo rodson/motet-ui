@@ -1,7 +1,7 @@
 {
   "name": "motet-ui",
   "version": "0.11.0",
-  "description": "React components for AI chat surfaces and developer consoles. One package, scoped CSS, no chat runtime; an optional AI SDK adapter entry.",
+  "description": "React components for an agent product's two front ends — the chat and the console — drawn from one set of typed parts. No chat runtime; scoped CSS; an optional AI SDK adapter entry.",
   "license": "MIT",
   "repository": {
     "type": "git",

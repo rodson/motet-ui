@@ -70,7 +70,7 @@ interface ProcessDoneInfo {
   status="done"
   durationSeconds={47}
   steps={steps}
-  runningLabel="处理中…"
+  runningLabel="Working…"
   formatDoneLabel={({ durationSeconds, stepCount, kindCounts, errorCount }) =>
     `${durationSeconds ?? 0}s · ${stepCount} steps · ${kindCounts.edit ?? 0} edits · ${errorCount} failed`
   }
